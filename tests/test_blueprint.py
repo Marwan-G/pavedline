@@ -293,7 +293,7 @@ class Page(unittest.TestCase):
 
     def script(self, prefill):
         html = blueprint.build_page(blueprint.load_catalog(), prefill, "t", {"git": True})
-        return re.search(r"<script>(.*)</script>", html, re.S).group(1)
+        return html.split("<script>", 1)[1].rsplit("</script>", 1)[0]
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_script_parses(self):
