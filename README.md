@@ -1,9 +1,17 @@
 # Pavedline
 
-**Ship a multi-tenant SaaS to production with Claude Code, not a demo.**
+## Build your SaaS from scratch to production, inside Claude Code
 
-The GitOps software factory for serious builders: idea → market → spec → system design → Figma → tested code →
-local Kubernetes → cloud staging → production. Website, blog, web app and mobile app, built as one product.
+Bring an idea. Pavedline takes it all the way, and you approve each step:
+
+1. **Plan it.** Market research, the spec, the system design and every screen.
+2. **Build it.** Website, blog, web app, mobile app and API, as one product, with tests and security reviews on every change.
+3. **Run all of it on your own computer.** The complete stack: Kubernetes, GitOps with Argo CD, Helm, PostgreSQL,
+   backups. Free, with no cloud account.
+4. **Send it to production.** The same setup goes to your cloud, staging first, then live.
+
+Most AI builders hand you an app. Pavedline also gives you the infrastructure it runs on, ready for many customers,
+in your own repository.
 
 <p align="center"><img src="docs/blueprint-page.png" alt="The Pavedline blueprint page: a diagram of everything that will be built, with the user's choices beside it and one button to approve" width="100%"></p>
 
