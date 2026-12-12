@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 760" width="1240" height="760" role="img" aria-label="On your machine. Nothing here costs money and nothing is open to your network. One command removes it all." font-family="ui-rounded,&#x27;SF Pro Rounded&#x27;,&#x27;Avenir Next&#x27;,&#x27;Segoe UI&#x27;,system-ui,sans-serif">
+<rect width="1240" height="760" rx="18" fill="var(--board,#E6EDE8)"/>
+<rect x="266" y="160" width="954" height="576" rx="16" fill="var(--board-frame,#F7FAF7)"/>
+<text x="290" y="196" font-size="18" font-weight="700" fill="var(--board-ink,#1F2A28)" text-anchor="start">Kubernetes (kind)</text>
+<rect x="712" y="300" width="228" height="376" rx="14" fill="#00677A" fill-opacity="0.13"/>
+<text x="738" y="324" font-size="15" font-weight="700" fill="var(--board-ink,#1F2A28)" text-anchor="start">Product</text>
+<rect x="984" y="468" width="228" height="208" rx="14" fill="#39489B" fill-opacity="0.13"/>
+<text x="1010" y="492" font-size="15" font-weight="700" fill="var(--board-ink,#1F2A28)" text-anchor="start">Data</text>
+<rect x="474" y="518" width="228" height="196" rx="14" fill="#35703A" fill-opacity="0.13"/>
+<text x="500" y="542" font-size="15" font-weight="700" fill="var(--board-ink,#1F2A28)" text-anchor="start">Stand-ins</text>
+<path d="M362 44 L362 32 Q362 22 372 22 L822 22 Q832 22 832 32 L832 44" fill="none" stroke="var(--board-mute,#52605C)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<path d="M130 420 L130 398" fill="none" stroke="var(--board-mute,#52605C)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<path d="M738 619 L717 619 Q707 619 707 609 L707 593 Q707 583 697.5 583 L688 583" fill="none" stroke="var(--board-mute,#52605C)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<path d="M707 619 L707 657 Q707 667 697.5 667 L688 667" fill="none" stroke="var(--board-mute,#52605C)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<path d="M1104 566 L1104 588" fill="none" stroke="var(--board-mute,#52605C)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<path d="M224 451 L296 451" fill="none" stroke="#B83A26" stroke-width="3" stroke-linecap="round"/>
+<path d="M484 451 L738 451" fill="none" stroke="#B83A26" stroke-width="3" stroke-linecap="round"/>
+<path d="M724 451 L724 377 Q724 367 731 367 L738 367" fill="none" stroke="#B83A26" stroke-width="3" stroke-linecap="round"/>
+<path d="M724 451 L724 525 Q724 535 731 535 L738 535" fill="none" stroke="#B83A26" stroke-width="3" stroke-linecap="round"/>
+<path d="M926 535 L1010 535" fill="none" stroke="#B83A26" stroke-width="3" stroke-linecap="round"/>
+<path d="M926 619 L952 619 Q962 619 962 609 L962 535" fill="none" stroke="#B83A26" stroke-width="3" stroke-linecap="round"/>
+<path d="M224 535 L235 535 Q245 535 245 525 L245 451" fill="none" stroke="#B83A26" stroke-width="3" stroke-linecap="round"/>
+<path d="M224 75 L572 75 Q594 75 594 97 L594 213 Q594 235 616 235 L810 235 Q832 235 832 257 L832 300" fill="none" stroke="var(--road,#2A3331)" stroke-width="24" stroke-linecap="round"/>
+<path class="lane" d="M224 75 L572 75 Q594 75 594 97 L594 213 Q594 235 616 235 L810 235 Q832 235 832 257 L832 300" fill="none" stroke="#FFC531" stroke-width="3" stroke-dasharray="14 12"/>
+<g class="node" data-node="you" data-surface="">
+<title>You + Claude Code: You decide; Claude plans, writes, tests and deploys. Each step ends with your yes or no.</title>
+<rect x="36" y="44" width="188" height="62" rx="10" fill="#7A3566"/>
+<text x="130" y="71" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">You + Claude Code</text>
+<text x="130" y="90" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">you approve each step</text>
+</g>
+<g class="node" data-node="repo" data-surface="">
+<title>Your repository: Everything lives here: the code, why each choice was made, and the files that describe the infrastructure.</title>
+<rect x="268" y="44" width="188" height="62" rx="10" fill="#7A3566"/>
+<text x="362" y="71" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Your repository</text>
+<text x="362" y="90" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">code, decisions, infra</text>
+</g>
+<g class="node" data-node="gitsource" data-surface="">
+<title>Local Git server: A tiny read-only Git server on your machine. Argo CD reads it, so a deploy here works like a deploy in the cloud.</title>
+<rect x="500" y="44" width="188" height="62" rx="10" fill="#7A3566"/>
+<text x="594" y="71" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Local Git server</text>
+<text x="594" y="90" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">the only way in</text>
+</g>
+<g class="node" data-node="registry" data-surface="">
+<title>Local image store: Keeps the container images built from your code.</title>
+<rect x="738" y="44" width="188" height="62" rx="10" fill="#7A3566"/>
+<text x="832" y="71" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Local image store</text>
+<text x="832" y="90" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">localhost only</text>
+</g>
+<g class="node" data-node="argocd" data-surface="">
+<title>Argo CD: Watches Git and makes the cluster match it. Nobody changes the cluster by hand.</title>
+<rect x="500" y="204" width="188" height="62" rx="10" fill="#7A3566"/>
+<text x="594" y="231" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Argo CD</text>
+<text x="594" y="250" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">makes Git real (GitOps)</text>
+</g>
+<g class="node" data-node="helm" data-surface="">
+<title>Helm charts: The recipe for running each app: health checks, limits, and safe defaults shared by all of them.</title>
+<rect x="738" y="204" width="188" height="62" rx="10" fill="#7A3566"/>
+<text x="832" y="231" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Helm charts</text>
+<text x="832" y="250" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">one hardened recipe</text>
+</g>
+<g class="node" data-node="safety" data-surface="">
+<title>Safety rules: Apps cannot talk to each other unless a rule allows it. They run without administrator rights and with a read-only disk.</title>
+<rect x="1010" y="204" width="188" height="62" rx="10" fill="#35703A"/>
+<text x="1104" y="231" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Safety rules</text>
+<text x="1104" y="250" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">closed unless allowed</text>
+</g>
+<g class="node" data-node="signin" data-surface="">
+<title>Sign-in: Who people are. The provider checks the password; your API decides what they may do.</title>
+<rect x="36" y="336" width="188" height="62" rx="10" fill="#B83A26"/>
+<text x="130" y="363" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Sign-in</text>
+<text x="130" y="382" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">test mode, no real users</text>
+</g>
+<g class="node" data-node="browser" data-surface="">
+<title>Your browser: Open the product on your own machine, the way a customer would.</title>
+<rect x="36" y="420" width="188" height="62" rx="10" fill="#B83A26"/>
+<text x="130" y="447" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Your browser</text>
+<text x="130" y="466" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">localhost:8080</text>
+</g>
+<g class="node" data-node="mobile" data-surface="mobile">
+<title>Mobile app: One app for both phones, run in a simulator while you build.</title>
+<rect x="36" y="504" width="188" height="62" rx="10" fill="#00677A"/>
+<text x="130" y="531" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Mobile app</text>
+<text x="130" y="550" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">iOS + Android, Expo</text>
+</g>
+<g class="node" data-node="gateway" data-surface="">
+<title>Front door: The single entrance. It sends each address to the website, the web app or the API.</title>
+<rect x="296" y="420" width="188" height="62" rx="10" fill="#B83A26"/>
+<text x="390" y="447" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Front door</text>
+<text x="390" y="466" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Envoy Gateway</text>
+</g>
+<g class="node" data-node="site" data-surface="site">
+<title>Website + blog: Your public pages and blog, rendered on the server so search engines can read them.</title>
+<rect x="738" y="336" width="188" height="62" rx="10" fill="#00677A"/>
+<text x="832" y="363" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Website + blog</text>
+<text x="832" y="382" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Next.js</text>
+</g>
+<g class="node" data-node="web" data-surface="web">
+<title>Web app: The screens your customers use in a browser. It holds no business rules: it asks the API for everything.</title>
+<rect x="738" y="420" width="188" height="62" rx="10" fill="#00677A"/>
+<text x="832" y="447" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Web app</text>
+<text x="832" y="466" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Next.js, screens only</text>
+</g>
+<g class="node" data-node="api" data-surface="api">
+<title>API: The only place with business rules and access checks. Every request carries a verified customer identity.</title>
+<rect x="738" y="504" width="188" height="62" rx="10" fill="#00677A"/>
+<text x="832" y="531" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">API</text>
+<text x="832" y="550" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">FastAPI, the rules</text>
+</g>
+<g class="node" data-node="jobs" data-surface="">
+<title>Background jobs: Work that must not make people wait: emails, reports, reminders. The queue is a table in the same database.</title>
+<rect x="738" y="588" width="188" height="62" rx="10" fill="#00677A"/>
+<text x="832" y="615" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Background jobs</text>
+<text x="832" y="634" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">queue kept in Postgres</text>
+</g>
+<g class="node" data-node="postgres" data-surface="">
+<title>PostgreSQL: The database. Each row belongs to one customer and the database itself refuses to show it to another.</title>
+<rect x="1010" y="504" width="188" height="62" rx="10" fill="#39489B"/>
+<text x="1104" y="531" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">PostgreSQL</text>
+<text x="1104" y="550" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">CloudNativePG, 1 copy</text>
+</g>
+<g class="node" data-node="backups" data-surface="">
+<title>Backup practice: A small storage server that receives database backups, so restoring can be practised.</title>
+<rect x="1010" y="588" width="188" height="62" rx="10" fill="#39489B"/>
+<text x="1104" y="615" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Backup practice</text>
+<text x="1104" y="634" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">local storage, optional</text>
+</g>
+<g class="node" data-node="mail" data-surface="">
+<title>Pretend email: Catches every email the product sends, so you can read it without sending it to anyone.</title>
+<rect x="500" y="552" width="188" height="62" rx="10" fill="#35703A"/>
+<text x="594" y="579" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Pretend email</text>
+<text x="594" y="598" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">Mailpit</text>
+</g>
+<g class="node" data-node="sms" data-surface="">
+<title>Pretend SMS: Catches text messages in the same way.</title>
+<rect x="500" y="636" width="188" height="62" rx="10" fill="#35703A"/>
+<text x="594" y="663" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Pretend SMS</text>
+<text x="594" y="682" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">a local inbox</text>
+</g>
+<path d="M40 694 h40" stroke="var(--road,#2A3331)" stroke-width="14" stroke-linecap="round"/>
+<path d="M40 694 h40" stroke="#FFC531" stroke-width="2.5" stroke-dasharray="9 7"/>
+<text x="98" y="698" font-size="13" font-weight="400" fill="var(--board-ink,#1F2A28)" text-anchor="start">How your code gets in</text>
+<path d="M36 718 h48" stroke="#B83A26" stroke-width="3" stroke-linecap="round"/>
+<text x="98" y="722" font-size="13" font-weight="400" fill="var(--board-ink,#1F2A28)" text-anchor="start">Requests from people</text>
+<path d="M36 742 h48" stroke="var(--board-mute,#52605C)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<text x="98" y="746" font-size="13" font-weight="400" fill="var(--board-ink,#1F2A28)" text-anchor="start">Supporting links</text>
+</svg>

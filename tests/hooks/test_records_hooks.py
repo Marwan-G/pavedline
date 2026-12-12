@@ -157,6 +157,7 @@ class PreapprovalTests(unittest.TestCase):
         "doctor": "doctor.py",
         "start": "start_project.py",
         "lessons": "plan_graph.py",
+        "blueprint": "blueprint/blueprint.py",
     }
 
     def rules(self, skill):
@@ -177,12 +178,12 @@ class PreapprovalTests(unittest.TestCase):
 
     def test_each_script_rule_matches_one_script_per_skill(self):
         import re
-        want = {"start": {"start_project.py", "doctor.py"}}
+        want = {"start": {"start_project.py", "doctor.py", "blueprint/blueprint.py"}}
         for skill, script in self.EXPECT.items():
             py = [r for r in self.rules(skill) if r.startswith("Bash(python3")]
             names = set()
             for r in py:
-                m = re.fullmatch(r"Bash\(python3 \$\{CLAUDE_PLUGIN_ROOT\}/scripts/([a-z_]+\.py)( \*)?\)", r)
+                m = re.fullmatch(r"Bash\(python3 \$\{CLAUDE_PLUGIN_ROOT\}/scripts/((?:[a-z_]+/)?[a-z_]+\.py)( \*)?\)", r)
                 self.assertIsNotNone(m, f"{skill}: unexpected rule {r}")
                 names.add(m.group(1))
             expected = want.get(skill, {script} if isinstance(script, str) else set(script))

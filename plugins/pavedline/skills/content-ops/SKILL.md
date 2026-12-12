@@ -21,6 +21,8 @@ Drafts are allowed before go-live, but only briefs and drafts: before go-live th
 - **Monthly:** a Search Console review (queries, pages, clicks, impressions, indexing errors, Core Web Vitals report) plus `seo-audit` on the site, with `performance-report` for the numbers, written to `docs/growth/YYYY-MM.md`: findings, actions, next month's priorities. Search Console is the founder's account: ask them to paste the export or the figures.
 - **Quarterly:** refresh, merge or remove posts (old, thin, overlapping, no traffic); re-check internal links (every page reachable, no orphans, no broken links); update redirects for anything merged or removed (301 for a merge, 410 for a removal).
 
+**Optional, after go-live: let the weekly review run by itself.** Offer it once: a Claude Code scheduled task (formerly a routine) prepares the weekly calendar review in the cloud, so the founder finds a draft instead of a reminder. `${CLAUDE_SKILL_DIR}/references/scheduled-run.md` has the facts, the limits and the prompt. It drafts only; every approval stays with the founder.
+
 ## 2. The publish loop
 
 Every piece runs these steps in this exact order; none is skipped or reordered.

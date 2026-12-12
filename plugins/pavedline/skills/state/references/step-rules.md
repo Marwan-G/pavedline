@@ -24,6 +24,15 @@ One decision per answer: record each as a decision (format of `decisions/0000-te
 
 Every decision answers the four guardrail questions in its "Guardrails" section, and the owner updates `SYSTEM-GUARDRAILS.md` in the same commit (other sessions and agents report guardrail changes in their hand-off). What each step adds to the registry, when a status may rise, and the consistency review are in `${CLAUDE_PLUGIN_ROOT}/skills/guardrails/SKILL.md`, the one home of this approach. A project with no registry is offered the adoption there once; no step waits on it.
 
+## The pace the founder chose
+
+`docs/business/BLUEPRINT.json`, when it exists, holds `pace`. A project without the file keeps `every`.
+
+- `every`: one area at a time, as above.
+- `essentials`: show a round as ONE numbered list: every area in order, its recommended answer, what it changes, and its verified cost if it has one. Ask once, in the dialog: "Approve all (Recommended)" or "Change some". Pull an area out of the list and ask it on its own when any of these holds: it adds a paid service or an account; it is a legal, privacy or compliance choice; it is hard to undo (tenancy, data model, sign-in, anything that deletes); it changes an accepted decision; there is no safe default; or the founder changed it or wrote a note on it in the blueprint. The list never hides an area: each one is in the list or asked on its own, and each still gets its own decision record.
+
+`essentials` replaces "one area at a time" wherever a step skill says it. The pace covers area questions only. A step's gate, a wave's approval, a merge, a release and every production step are always asked on their own.
+
 ## Preferences and rules live in the repository
 
 A preference or rule the founder states (for example "never push without asking") goes into a decision (ADR) or `STATE.md`, never only into the agent's auto-memory: a fresh clone, or another machine, must see it.

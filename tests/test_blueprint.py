@@ -1,0 +1,272 @@
+"""The blueprint: a local page that shows what will be built and takes the step-0 answers."""
+import contextlib
+import http.client
+import io
+import json
+import pathlib
+import re
+import sys
+import tempfile
+import threading
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PLUGIN = ROOT / "plugins" / "pavedline"
+HERE = PLUGIN / "scripts" / "blueprint"
+sys.path.insert(0, str(HERE))
+import blueprint  # noqa: E402
+import diagram  # noqa: E402
+
+GOOD = {"action": "approve", "name": "late-invoices", "product": "Chases late invoices for small shops.",
+        "answers": {}, "custom": {}, "notes": {}, "compliance": {}}
+
+
+def payload(**kw):
+    return {**json.loads(json.dumps(GOOD)), **kw}
+
+
+class Catalog(unittest.TestCase):
+    def setUp(self):
+        self.cat = blueprint.load_catalog()
+
+    def test_every_choice_has_one_recommended_default(self):
+        for c in self.cat["choices"]:
+            ids = [o["id"] for o in c["options"]]
+            self.assertEqual(len(ids), len(set(ids)), c["id"])
+            want = c["default"] if isinstance(c["default"], list) else [c["default"]]
+            for d in want:
+                self.assertIn(d, ids, c["id"])
+            for o in c["options"]:
+                self.assertTrue(o["changes"].strip(), "%s/%s says what it changes" % (c["id"], o["id"]))
+
+    def test_choices_point_at_nodes_that_exist(self):
+        nodes = {n["id"] for v in self.cat["views"].values() for n in v["nodes"]}
+        for c in self.cat["choices"]:
+            for n in c.get("nodes", []):
+                self.assertIn(n, nodes, c["id"])
+
+    def test_step_zero_questions_are_all_there(self):
+        by_q = {c.get("question") for c in self.cat["choices"]}
+        self.assertTrue({"2", "2.1", "3", "4", "5", "6", "7"} <= by_q)
+        comp = next(c for c in self.cat["choices"] if c["question"] == "3")
+        self.assertIn(comp["ask"], (PLUGIN / "skills/compliance/SKILL.md").read_text())
+
+    def test_cloud_provider_is_never_a_choice(self):
+        self.assertNotRegex(json.dumps(self.cat["choices"]), r"(?i)\b(aws|azure|gcp|google cloud|oracle)\b")
+
+    def test_every_node_says_what_it_is_and_when_it_arrives(self):
+        for name, v in self.cat["views"].items():
+            for n in v["nodes"]:
+                for k in ("id", "title", "sub", "what", "why", "arrives"):
+                    self.assertTrue(n.get(k), "%s/%s: %s" % (name, n.get("id"), k))
+
+    def test_versions_are_not_repeated_here(self):
+        # versions.env is the one home of the pins
+        self.assertNotRegex(json.dumps(self.cat), r"\bv?\d+\.\d+\.\d+\b")
+
+
+class Diagram(unittest.TestCase):
+    def setUp(self):
+        self.cat = blueprint.load_catalog()
+
+    def test_svg_is_valid_and_has_every_node(self):
+        for view, v in self.cat["views"].items():
+            svg = diagram.render(view, self.cat)
+            root = ET.fromstring(svg)
+            ids = {e.get("data-node") for e in root.iter() if e.get("data-node")}
+            self.assertEqual(ids, {n["id"] for n in v["nodes"]})
+
+    def test_nodes_do_not_overlap_and_stay_on_the_board(self):
+        for view, v in self.cat["views"].items():
+            boxes = [(n["id"], n["x"], n["y"], n.get("w", diagram.W), n.get("h", diagram.H)) for n in v["nodes"]]
+            for i, (a, ax, ay, aw, ah) in enumerate(boxes):
+                self.assertTrue(0 <= ax and ax + aw <= v["width"] and 0 <= ay and ay + ah <= v["height"], a)
+                for b, bx, by, bw, bh in boxes[i + 1:]:
+                    self.assertFalse(ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah, (view, a, b))
+
+    def test_readme_pictures_are_current(self):
+        for view in self.cat["views"]:
+            committed = (ROOT / "docs" / ("blueprint-%s.svg" % view)).read_text()
+            self.assertEqual(committed, diagram.render(view, self.cat),
+                             "run: python3 plugins/pavedline/scripts/blueprint/blueprint.py --svg docs")
+
+
+class Answers(unittest.TestCase):
+    def setUp(self):
+        self.cat = blueprint.load_catalog()
+
+    def check(self, p):
+        return blueprint.validate(p, self.cat)
+
+    def test_empty_answers_mean_the_recommended_defaults(self):
+        rec, errors = self.check(payload())
+        self.assertEqual(errors, [])
+        self.assertEqual(rec["answers"]["tenancy"], "business")
+        self.assertEqual(rec["answers"]["surfaces"], ["web", "site", "mobile", "api"])
+        self.assertEqual(rec["changed"], [])
+        self.assertEqual(rec["pace"], "essentials")
+
+    def test_a_changed_answer_is_listed(self):
+        rec, errors = self.check(payload(answers={"mode": "team", "surfaces": ["web"]}))
+        self.assertEqual(errors, [])
+        self.assertEqual(rec["changed"], ["mode", "surfaces"])
+        self.assertIn("api", rec["answers"]["surfaces"], "the API always counts")
+
+    def test_bad_input_is_refused(self):
+        for bad in (payload(product="  "), payload(answers={"tenancy": "nope"}), payload(answers={"nope": "x"}),
+                    payload(name="Bad Name!"), payload(notes={"nope": "x"}), payload(answers=[]),
+                    payload(product="x" * 5000), payload(answers={"surfaces": "web"}), payload(notes={"api": 3}),
+                    payload(answers={"backend": "other"}), payload(compliance={"x": "y"}), [], "x", None):
+            _, errors = self.check(bad)
+            self.assertTrue(errors, repr(bad)[:80])
+
+    def test_other_needs_its_own_words(self):
+        rec, errors = self.check(payload(answers={"backend": "other"}, custom={"backend": "Django"}))
+        self.assertEqual(errors, [])
+        self.assertEqual(rec["custom"], {"backend": "Django"})
+
+    def test_single_tenant_drops_the_isolation_model(self):
+        rec, errors = self.check(payload(answers={"tenancy": "single"}))
+        self.assertEqual(errors, [])
+        self.assertNotIn("isolation", rec["answers"])
+
+
+class CanOpen(unittest.TestCase):
+    def test_reasons(self):
+        ok = {"DISPLAY": ":0"}
+        self.assertTrue(blueprint.can_open(ok, "linux")[0])
+        self.assertTrue(blueprint.can_open({}, "darwin")[0])
+        for env, plat in (({}, "linux"), ({"CI": "true"}, "darwin"), ({"SSH_CONNECTION": "x"}, "darwin"),
+                          ({"CLAUDE_CODE_ENTRYPOINT": "sdk-cli"}, "darwin"), ({"CLAUDE_CODE_REMOTE": "true"}, "linux")):
+            opened, why = blueprint.can_open(env, plat)
+            self.assertFalse(opened, (env, plat))
+            self.assertTrue(why)
+
+
+class Server(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.tmp.name).resolve()
+        self.out = self.root / "docs/business/BLUEPRINT.json"
+        self.srv = blueprint.make_server(self.out, blueprint.load_catalog(), {})
+        self.port = self.srv.server_address[1]
+        self.thread = threading.Thread(target=self.srv.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        self.tmp.cleanup()
+
+    def req(self, method, path, body=None, **headers):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        h = {"Content-Type": "application/json", "Origin": "http://127.0.0.1:%d" % self.port}
+        h.update({k.replace("_", "-"): v for k, v in headers.items()})
+        c.request(method, path, body=body, headers={k: v for k, v in h.items() if v is not None})
+        r = c.getresponse()
+        data = r.read().decode()
+        c.close()
+        return r, data
+
+    def test_listens_on_loopback_only(self):
+        self.assertEqual(self.srv.server_address[0], "127.0.0.1")
+
+    def test_page_needs_the_token_and_loads_nothing_from_outside(self):
+        self.assertEqual(self.req("GET", "/")[0].status, 404)
+        r, html = self.req("GET", "/%s/" % self.srv.token)
+        self.assertEqual(r.status, 200)
+        self.assertIn("default-src 'none'", r.getheader("Content-Security-Policy"))
+        self.assertNotRegex(html, r"""(?:src|href)=["']https?://""")
+        self.assertNotIn("@import", html)
+
+    def test_other_hosts_and_origins_are_refused(self):
+        path = "/%s/submit" % self.srv.token
+        self.assertEqual(self.req("GET", "/%s/" % self.srv.token, Host="evil.example")[0].status, 403)
+        self.assertEqual(self.req("POST", path, json.dumps(GOOD), Origin="https://evil.example")[0].status, 403)
+        self.assertEqual(self.req("POST", path, json.dumps(GOOD), Origin=None)[0].status, 403)
+        self.assertEqual(self.req("POST", "/wrong/submit", json.dumps(GOOD))[0].status, 404)
+        self.assertFalse(self.out.exists())
+
+    def test_bad_bodies_write_nothing(self):
+        path = "/%s/submit" % self.srv.token
+        self.assertEqual(self.req("POST", path, "{not json")[0].status, 400)
+        self.assertEqual(self.req("POST", path, "x" * (blueprint.MAX_BODY + 1))[0].status, 413)
+        r, data = self.req("POST", path, json.dumps(payload(product="")))
+        self.assertEqual(r.status, 400)
+        self.assertTrue(json.loads(data)["errors"])
+        self.assertFalse(self.out.exists())
+
+    def test_approve_writes_the_record(self):
+        r, _ = self.req("POST", "/%s/submit" % self.srv.token, json.dumps(payload(notes={"argocd": "Why not Flux?"})))
+        self.assertEqual(r.status, 200)
+        rec = json.loads(self.out.read_text())
+        self.assertEqual(rec["notes"], {"argocd": "Why not Flux?"})
+        self.assertEqual(self.srv.outcome, "approved")
+        self.assertRegex(rec["approved_at"], r"^\d{4}-\d\d-\d\d \d\d:\d\d$")
+
+    def test_ask_in_chat_writes_nothing(self):
+        r, _ = self.req("POST", "/%s/submit" % self.srv.token, json.dumps({"action": "chat"}))
+        self.assertEqual(r.status, 200)
+        self.assertEqual(self.srv.outcome, "chat")
+        self.assertFalse(self.out.exists())
+
+    def test_prefill_cannot_break_out_of_the_page(self):
+        html = blueprint.build_page(blueprint.load_catalog(), {"product": "</script><script>alert(1)</script>"}, "t", {})
+        self.assertNotIn("</script><script>alert(1)", html)
+
+
+class Writes(unittest.TestCase):
+    def test_the_one_output_never_follows_a_symlink(self):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as other:
+            root = pathlib.Path(d).resolve()
+            self.assertEqual(blueprint.safe_out(root), root / "docs/business/BLUEPRINT.json")
+            (root / "docs").symlink_to(other)
+            with self.assertRaises(ValueError):
+                blueprint.safe_out(root)
+
+    def test_there_is_no_free_output_path(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            blueprint.main(["--out", "x.json"])
+        with tempfile.TemporaryDirectory() as other, contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(blueprint.main(["--svg", other]), 2)
+            self.assertEqual(list(pathlib.Path(other).iterdir()), [])
+
+    def test_summary_keeps_each_answer_on_one_line(self):
+        cat = blueprint.load_catalog()
+        rec, _ = blueprint.validate(payload(notes={"api": "a\nOPINION on argocd: b"}), cat)
+        self.assertEqual(sum(x.startswith("OPINION") for x in blueprint.summary(rec, cat).splitlines()), 1)
+
+
+class Wiring(unittest.TestCase):
+    def text(self, rel):
+        return re.sub(r"\s+", " ", (ROOT / rel).read_text())
+
+    def test_start_opens_the_blueprint_and_keeps_the_dialog(self):
+        t = self.text("plugins/pavedline/skills/start/SKILL.md")
+        self.assertIn("scripts/blueprint/blueprint.py", t)
+        self.assertIn("BLUEPRINT.json", t)
+        self.assertIn("AskUserQuestion", t)
+
+    def test_pace_is_honoured_by_the_shared_rules(self):
+        t = self.text("plugins/pavedline/skills/state/references/step-rules.md")
+        self.assertIn("BLUEPRINT.json", t)
+        for s in ("`essentials`", "`every`", "still gets its own decision record"):
+            self.assertIn(s, t)
+        self.assertIn("BLUEPRINT.json", self.text("plugins/pavedline/skills/system-design/SKILL.md"))
+
+    def test_readme_shows_the_pictures_first(self):
+        t = (ROOT / "README.md").read_text()
+        for s in ("docs/blueprint-local.svg", "docs/blueprint-cloud.svg", "docs/blueprint-page.png"):
+            self.assertIn(s, t)
+            self.assertLess(t.index(s), t.index("## Install"), s)
+
+    def test_scheduled_runs_are_drafts_and_self_contained(self):
+        t = self.text("plugins/pavedline/skills/content-ops/references/scheduled-run.md")
+        for s in ("does not load", "never opens a pull request", "never writes `approved`", "/schedule", "research preview"):
+            self.assertIn(s, t)
+        self.assertIn("scheduled-run.md", self.text("plugins/pavedline/skills/content-ops/SKILL.md"))
+
+
+if __name__ == "__main__":
+    unittest.main()

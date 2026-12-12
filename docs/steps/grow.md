@@ -8,7 +8,7 @@ Keeping the site found and current after launch. The agent drafts; you publish.
 
 ## Cadence
 
-Weekly: move the content calendar (`docs/growth/calendar.md`). Monthly: a Search Console review plus `seo-audit`, written to `docs/growth/YYYY-MM.md`. Quarterly: refresh, merge or remove old posts, check links and redirects. After each run `STATE.md` carries `GROW DUE: <date> — <what>`; a past date means it is due.
+Weekly: move the content calendar (`docs/growth/calendar.md`). Monthly: a Search Console review plus `seo-audit`, written to `docs/growth/YYYY-MM.md`. Quarterly: refresh, merge or remove old posts, check links and redirects. After each run `STATE.md` carries `GROW DUE: <date> — <what>`; a past date means it is due. Optional: a Claude Code scheduled task can draft the weekly review for you in the cloud; it writes a draft on its own branch and publishes nothing (`content-ops`, `references/scheduled-run.md`).
 
 ## The publish loop
 

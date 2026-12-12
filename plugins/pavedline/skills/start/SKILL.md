@@ -1,13 +1,13 @@
 ---
 name: start
-description: Starts a new Pavedline product (step 0). Checks the machine, asks the platform questions one at a time, copies the project templates and records each answer as a decision. Run it once, in the repository of the new product, by typing /pavedline:start.
+description: Starts a new Pavedline product (step 0). Checks the machine, shows the blueprint (a local page with the diagram of what will be built, where the user keeps or changes each choice), copies the project templates and records each answer as a decision. Run it once, in the repository of the new product, by typing /pavedline:start.
 disable-model-invocation: true
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start_project.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start_project.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py *) Bash(date *) Bash(git rev-parse *) Bash(git init*) Bash(git add *) Bash(git commit *)
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/blueprint/blueprint.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/blueprint/blueprint.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start_project.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start_project.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py *) Bash(date *) Bash(git rev-parse *) Bash(git init*) Bash(git add *) Bash(git commit *)
 ---
 
 # start
 
-Step 0 of Pavedline. You run it in the repository of the new product. Follow the steps in order. Do not skip ahead and do not batch questions.
+Step 0 of Pavedline. You run it in the repository of the new product. Follow the steps in order. Do not skip ahead. In the chat, do not batch questions.
 
 ## 1. Check the machine
 
@@ -17,6 +17,8 @@ Run:
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py
 ```
 
+Then run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/blueprint/blueprint.py --check`. When it says a page can be opened here, install nothing yet: do sections 2 and 3 first, so the user sees what each tool is for before being asked to install it, and come back to the installs below before section 4. When it says no page, do the installs now.
+
 If the last line says a required check failed, follow the `doctor` skill's install rule: tell the user what it will install, why (which Pavedline step needs it) and the exact command, then run it; Claude Code's permission prompt is the user's approval point. Never use `sudo`. Re-run the checker afterwards. Stop here only if the user refuses an install (add it to `WAITING.md`) or a command fails; then tell the user to fix it and run `/pavedline:start` again.
 
 ## 2. Say the privacy line
@@ -25,7 +27,13 @@ Print this line verbatim, before the first question:
 
 Pavedline collects nothing. Every answer stays in your own repository.
 
-## 3. Ask the questions, one at a time
+## 3. Show the blueprint
+
+When `--check` said a page can be opened, use the page. It shows the two diagrams (this machine, the cloud) and carries all seven questions with their recommended answers, so the user approves one picture instead of answering one question after another. Follow the `blueprint` skill: it opens the page, waits, and gives you the answers in `docs/business/BLUEPRINT.json`. Then go to section 4; its questions are answered.
+
+Use the chat questions below only when there is no page, the user prefers the chat (exit code 4), or nobody answered (exit code 5).
+
+### The same questions in the chat, one at a time
 
 Before question 1: if `docs/business/VISION.md` exists, read it; it is the founder's full vision. Propose answer 1 as one paragraph drawn from it. For each later question, what the vision says is offered as the default, never taken as the answer: every question is still asked as its skill says (`architecture-intake`, `compliance`) and recorded. The file itself is not changed.
 
@@ -72,6 +80,7 @@ The script never overwrites. If it exits 1 and lists `conflict:` lines, write no
 
 ## 5. Record the answers
 
+- From a blueprint: the product statement, each step-0 answer and the compliance follow-ups come from `docs/business/BLUEPRINT.json` (an empty follow-up is recorded as "unknown"). Its step-4 answers are not decisions yet; step 4 checks them. Commit the file with the rest.
 - Write answer 1 into `PRODUCT.md`, replacing the placeholder paragraph. One paragraph only.
 - Write exactly one decision record per question, seven in all, in `decisions/`, in the format of `decisions/0000-template.md`, numbered in question order: `0001` product statement (question 1, also in `PRODUCT.md`), `0002` multi-tenancy (question 2; the isolation model, if asked, goes in the same record), `0003` compliance (question 3; one record for yes or no, written as the `compliance` skill says), `0004` solo or team, `0005` surfaces, `0006` database, `0007` local runtime. File name: `NNNN-short-title.md`. Status `accepted`, date from `date +%F`, "Stale outputs" `none`. Answer each record's "Guardrails" section as the `guardrails` skill says; the first record that introduces a guardrail (multi-tenancy or compliance, usually) creates `SYSTEM-GUARDRAILS.md`.
 - In each Consequences section say what the answer means for later steps (see the `architecture-intake` skill).

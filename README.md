@@ -5,6 +5,12 @@
 The GitOps software factory for serious builders: idea → market → spec → system design → Figma → tested code →
 local Kubernetes → cloud staging → production. Website, blog, web app and mobile app, built as one product.
 
+<p align="center"><img src="docs/blueprint-page.png" alt="The Pavedline blueprint page: a diagram of everything that will be built, with the user's choices beside it and one button to approve" width="100%"></p>
+
+**It starts with a picture.** Type `/pavedline:start` and a page opens on your own machine. It shows what will be
+built, block by block, in plain words. Every choice already has a recommended answer: keep it, change it, or write
+your opinion and Claude answers. One approval, and the work starts.
+
 > **Status: steps 0–12 work, from the first question to production.** Each step was run on a private trial product,
 > and CI deploys a generated starter product to local Kubernetes on every pull request. The latest tagged release is
 > still v0.1; the next release will carry all of it. Every feature below is marked with the release that delivers it.
@@ -20,6 +26,29 @@ local Kubernetes → cloud staging → production. Website, blog, web app and mo
 > **Not for:** weekend demos, one-prompt apps, or anyone who wants an agent to merge code nobody reviewed.
 >
 > **Privacy:** Pavedline collects nothing. Every answer stays in your own repository.
+
+## What gets built
+
+**On your machine, first.** A real Kubernetes cluster, free, removed with one command. Your code gets in one way only,
+the road: Git, then Argo CD, then Helm. That is GitOps, and it is how your production will work too.
+
+<p align="center"><img src="docs/blueprint-local.svg" alt="On your machine: code travels from your repository through a local Git server and Argo CD, using Helm charts, into a local Kubernetes cluster that runs the website, web app, API and background jobs, with PostgreSQL, backup practice and stand-ins for email and SMS" width="100%"></p>
+
+**In the cloud, at the end.** The same shape, first as staging, then as production. You choose the cloud at step 12,
+when the product already works.
+
+<p align="center"><img src="docs/blueprint-cloud.svg" alt="In the cloud: GitHub checks every change, Argo CD deploys the main branch with the same Helm charts, customers arrive through Cloudflare and a private tunnel, and PostgreSQL runs three copies with daily backups, a secrets vault and alerts" width="100%"></p>
+
+| You see | It is | Why you want it |
+|---|---|---|
+| **Argo CD** | makes the cluster match Git | every change has an author, a reason and a way back |
+| **Helm charts** | one hardened recipe for every app | the same recipe on your machine and in the cloud |
+| **PostgreSQL** (CloudNativePG) | the database, inside your cluster | keeps each customer's rows apart, and restores are tested |
+| **Safety rules** | apps closed to each other unless allowed | one broken app does not open the others |
+| **Stand-ins** | pretend email and SMS | test invitations and receipts without sending any |
+
+The infrastructure tools in the pictures are open source. Paid accounts (sign-in, a cloud, app stores) are asked for only when a step
+needs them, with the cost first.
 
 ## What it sets up on your machine
 
@@ -158,6 +187,8 @@ new paid service or account still needs your go first.
 
 ## What works today
 
+- **The blueprint:** a local page with both diagrams and all the first choices. It also asks how often you want to be
+  asked later: only what matters, or every question.
 - **Steps 0–3, discover:** [start](docs/steps/00-start.md) · [market and SEO research](docs/steps/01-market.md) ·
   [grill](docs/steps/02-grill.md) · [spec](docs/steps/03-spec.md).
 - **Steps 4–7, design:** [system design](docs/steps/04-system-design.md) · [data and API](docs/steps/05-data-and-api.md) ·

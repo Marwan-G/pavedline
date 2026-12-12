@@ -1,0 +1,1285 @@
+{
+ "version": 1,
+ "views": {
+  "local": {
+   "title": "On your machine",
+   "width": 1240,
+   "height": 760,
+   "caption": "Nothing here costs money and nothing is open to your network. One command removes it all.",
+   "frame": {
+    "x": 266,
+    "y": 160,
+    "w": 954,
+    "h": 576,
+    "title": "Kubernetes (kind)"
+   },
+   "zones": [
+    {
+     "x": 712,
+     "y": 300,
+     "w": 228,
+     "h": 376,
+     "kind": "app",
+     "title": "Product"
+    },
+    {
+     "x": 984,
+     "y": 468,
+     "w": 228,
+     "h": 208,
+     "kind": "data",
+     "title": "Data"
+    },
+    {
+     "x": 474,
+     "y": 518,
+     "w": 228,
+     "h": 196,
+     "kind": "safe",
+     "title": "Stand-ins"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "you",
+     "x": 36,
+     "y": 44,
+     "kind": "road",
+     "title": "You + Claude Code",
+     "sub": "you approve each step",
+     "what": "You decide; Claude plans, writes, tests and deploys. Each step ends with your yes or no.",
+     "why": "An agent that merges unreviewed code is how products break.",
+     "arrives": "Now."
+    },
+    {
+     "id": "repo",
+     "x": 268,
+     "y": 44,
+     "kind": "road",
+     "title": "Your repository",
+     "sub": "code, decisions, infra",
+     "what": "Everything lives here: the code, why each choice was made, and the files that describe the infrastructure.",
+     "why": "A new session or a new teammate continues from files, not from memory.",
+     "arrives": "Step 0, after you approve this page."
+    },
+    {
+     "id": "gitsource",
+     "x": 500,
+     "y": 44,
+     "kind": "road",
+     "title": "Local Git server",
+     "sub": "the only way in",
+     "what": "A tiny read-only Git server on your machine. Argo CD reads it, so a deploy here works like a deploy in the cloud.",
+     "why": "You practise the production path from the first deploy.",
+     "arrives": "Step 10, the first deploy."
+    },
+    {
+     "id": "registry",
+     "x": 738,
+     "y": 44,
+     "kind": "road",
+     "title": "Local image store",
+     "sub": "localhost only",
+     "what": "Keeps the container images built from your code.",
+     "why": "The cluster runs an exact image, never loose files.",
+     "arrives": "Step 10, the first deploy.",
+     "source": "Distribution registry, Apache-2.0 licence"
+    },
+    {
+     "id": "argocd",
+     "x": 500,
+     "y": 204,
+     "kind": "road",
+     "title": "Argo CD",
+     "sub": "makes Git real (GitOps)",
+     "what": "Watches Git and makes the cluster match it. Nobody changes the cluster by hand.",
+     "why": "Every change has an author, a reason and a way back.",
+     "arrives": "Step 10, the first deploy.",
+     "source": "Argo CD, Apache-2.0 licence"
+    },
+    {
+     "id": "helm",
+     "x": 738,
+     "y": 204,
+     "kind": "road",
+     "title": "Helm charts",
+     "sub": "one hardened recipe",
+     "what": "The recipe for running each app: health checks, limits, and safe defaults shared by all of them.",
+     "why": "Same recipe on your machine and in the cloud; only the values differ.",
+     "arrives": "Step 6 copies the charts.",
+     "source": "Helm, Apache-2.0 licence"
+    },
+    {
+     "id": "safety",
+     "x": 1010,
+     "y": 204,
+     "kind": "safe",
+     "title": "Safety rules",
+     "sub": "closed unless allowed",
+     "what": "Apps cannot talk to each other unless a rule allows it. They run without administrator rights and with a read-only disk.",
+     "why": "One broken app must not open the others.",
+     "arrives": "Part of the charts, from the first deploy."
+    },
+    {
+     "id": "signin",
+     "x": 36,
+     "y": 336,
+     "kind": "edge",
+     "title": "Sign-in",
+     "sub": "test mode, no real users",
+     "what": "Who people are. The provider checks the password; your API decides what they may do.",
+     "why": "Passwords and account recovery are the wrong thing to build yourself.",
+     "arrives": "The first sign-in slice. You create the test account then."
+    },
+    {
+     "id": "browser",
+     "x": 36,
+     "y": 420,
+     "kind": "edge",
+     "title": "Your browser",
+     "sub": "localhost:8080",
+     "what": "Open the product on your own machine, the way a customer would.",
+     "why": "You try every wave for real before any cloud bill.",
+     "arrives": "Step 10, the first deploy."
+    },
+    {
+     "id": "mobile",
+     "x": 36,
+     "y": 504,
+     "kind": "app",
+     "title": "Mobile app",
+     "sub": "iOS + Android, Expo",
+     "what": "One app for both phones, run in a simulator while you build.",
+     "why": "The same API and the same rules as the web app.",
+     "arrives": "Step 6 copies it, then each wave fills it.",
+     "surface": "mobile",
+     "source": "Expo, MIT licence"
+    },
+    {
+     "id": "gateway",
+     "x": 296,
+     "y": 420,
+     "kind": "edge",
+     "title": "Front door",
+     "sub": "Envoy Gateway",
+     "what": "The single entrance. It sends each address to the website, the web app or the API.",
+     "why": "One place for routing means one place to secure.",
+     "arrives": "Step 10, the first deploy.",
+     "source": "Envoy Gateway, Apache-2.0 licence"
+    },
+    {
+     "id": "site",
+     "x": 738,
+     "y": 336,
+     "kind": "app",
+     "title": "Website + blog",
+     "sub": "Next.js",
+     "what": "Your public pages and blog, rendered on the server so search engines can read them.",
+     "why": "People have to find the product before they can use it.",
+     "arrives": "Step 6 copies it, then each wave fills it.",
+     "surface": "site",
+     "source": "Next.js, MIT licence"
+    },
+    {
+     "id": "web",
+     "x": 738,
+     "y": 420,
+     "kind": "app",
+     "title": "Web app",
+     "sub": "Next.js, screens only",
+     "what": "The screens your customers use in a browser. It holds no business rules: it asks the API for everything.",
+     "why": "One set of rules for every screen, web and mobile.",
+     "arrives": "Step 6 copies it, then each wave fills it.",
+     "surface": "web",
+     "source": "Next.js, MIT licence"
+    },
+    {
+     "id": "api",
+     "x": 738,
+     "y": 504,
+     "kind": "app",
+     "title": "API",
+     "sub": "FastAPI, the rules",
+     "what": "The only place with business rules and access checks. Every request carries a verified customer identity.",
+     "why": "A rule written once can be tested once.",
+     "arrives": "Step 6 copies it, then each wave fills it.",
+     "surface": "api",
+     "source": "FastAPI, MIT licence"
+    },
+    {
+     "id": "jobs",
+     "x": 738,
+     "y": 588,
+     "kind": "app",
+     "title": "Background jobs",
+     "sub": "queue kept in Postgres",
+     "what": "Work that must not make people wait: emails, reports, reminders. The queue is a table in the same database.",
+     "why": "No extra queue server to run, secure and pay for.",
+     "arrives": "Decided at step 4, built when a feature needs it."
+    },
+    {
+     "id": "postgres",
+     "x": 1010,
+     "y": 504,
+     "kind": "data",
+     "title": "PostgreSQL",
+     "sub": "CloudNativePG, 1 copy",
+     "what": "The database. Each row belongs to one customer and the database itself refuses to show it to another.",
+     "why": "Keeping customers apart is too important to leave to app code alone.",
+     "arrives": "Step 10, the first deploy.",
+     "source": "PostgreSQL and CloudNativePG (Apache-2.0), open source"
+    },
+    {
+     "id": "backups",
+     "x": 1010,
+     "y": 588,
+     "kind": "data",
+     "title": "Backup practice",
+     "sub": "local storage, optional",
+     "what": "A small storage server that receives database backups, so restoring can be practised.",
+     "why": "A backup nobody has restored is a guess.",
+     "arrives": "Before step 12, with the full cluster option.",
+     "source": "SeaweedFS, Apache-2.0 licence"
+    },
+    {
+     "id": "mail",
+     "x": 500,
+     "y": 552,
+     "kind": "safe",
+     "title": "Pretend email",
+     "sub": "Mailpit",
+     "what": "Catches every email the product sends, so you can read it without sending it to anyone.",
+     "why": "Test invitations and receipts safely.",
+     "arrives": "The integration wave.",
+     "source": "Mailpit, MIT licence"
+    },
+    {
+     "id": "sms",
+     "x": 500,
+     "y": 636,
+     "kind": "safe",
+     "title": "Pretend SMS",
+     "sub": "a local inbox",
+     "what": "Catches text messages in the same way.",
+     "why": "No cost and no accidental messages to real people.",
+     "arrives": "The integration wave."
+    }
+   ],
+   "road": [
+    [
+     224,
+     75
+    ],
+    [
+     594,
+     75
+    ],
+    [
+     594,
+     235
+    ],
+    [
+     832,
+     235
+    ],
+    [
+     832,
+     300
+    ]
+   ],
+   "wires": [
+    [
+     [
+      362,
+      44
+     ],
+     [
+      362,
+      22
+     ],
+     [
+      832,
+      22
+     ],
+     [
+      832,
+      44
+     ]
+    ],
+    [
+     [
+      130,
+      420
+     ],
+     [
+      130,
+      398
+     ]
+    ],
+    [
+     [
+      738,
+      619
+     ],
+     [
+      707,
+      619
+     ],
+     [
+      707,
+      583
+     ],
+     [
+      688,
+      583
+     ]
+    ],
+    [
+     [
+      707,
+      619
+     ],
+     [
+      707,
+      667
+     ],
+     [
+      688,
+      667
+     ]
+    ],
+    [
+     [
+      1104,
+      566
+     ],
+     [
+      1104,
+      588
+     ]
+    ]
+   ],
+   "traffic": [
+    [
+     [
+      224,
+      451
+     ],
+     [
+      296,
+      451
+     ]
+    ],
+    [
+     [
+      484,
+      451
+     ],
+     [
+      738,
+      451
+     ]
+    ],
+    [
+     [
+      724,
+      451
+     ],
+     [
+      724,
+      367
+     ],
+     [
+      738,
+      367
+     ]
+    ],
+    [
+     [
+      724,
+      451
+     ],
+     [
+      724,
+      535
+     ],
+     [
+      738,
+      535
+     ]
+    ],
+    [
+     [
+      926,
+      535
+     ],
+     [
+      1010,
+      535
+     ]
+    ],
+    [
+     [
+      926,
+      619
+     ],
+     [
+      962,
+      619
+     ],
+     [
+      962,
+      535
+     ]
+    ],
+    [
+     [
+      224,
+      535
+     ],
+     [
+      245,
+      535
+     ],
+     [
+      245,
+      451
+     ]
+    ]
+   ]
+  },
+  "cloud": {
+   "title": "In the cloud",
+   "width": 1240,
+   "height": 760,
+   "caption": "The same shape, built twice: staging first, then production. You choose the cloud at step 12, when the product works.",
+   "frame": {
+    "x": 266,
+    "y": 160,
+    "w": 954,
+    "h": 576,
+    "title": "Kubernetes in your cloud"
+   },
+   "zones": [
+    {
+     "x": 712,
+     "y": 300,
+     "w": 228,
+     "h": 376,
+     "kind": "app",
+     "title": "Product"
+    },
+    {
+     "x": 984,
+     "y": 468,
+     "w": 228,
+     "h": 208,
+     "kind": "data",
+     "title": "Data"
+    },
+    {
+     "x": 474,
+     "y": 518,
+     "w": 228,
+     "h": 196,
+     "kind": "safe",
+     "title": "Keeps it safe"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "you",
+     "x": 36,
+     "y": 44,
+     "kind": "road",
+     "title": "You + Claude Code",
+     "sub": "you run every cloud step",
+     "what": "Claude writes the cloud files and shows you the plan. Commands that change your cloud are yours to run.",
+     "why": "It is your account and your bill.",
+     "arrives": "Step 12."
+    },
+    {
+     "id": "repo",
+     "x": 268,
+     "y": 44,
+     "kind": "road",
+     "title": "GitHub checks",
+     "sub": "tests, reviews, scanners",
+     "what": "Every change passes tests, reviews and security scanners before it can merge.",
+     "why": "A failing check stops a bad change while it is still cheap.",
+     "arrives": "Step 0, and more checks at step 6."
+    },
+    {
+     "id": "gitsource",
+     "x": 500,
+     "y": 44,
+     "kind": "road",
+     "title": "Main branch",
+     "sub": "the only way in",
+     "what": "Staging and production follow what is merged here. Production moves only by a pull request you approve.",
+     "why": "What runs is always what was reviewed.",
+     "arrives": "Step 12."
+    },
+    {
+     "id": "registry",
+     "x": 738,
+     "y": 44,
+     "kind": "road",
+     "title": "Image registry",
+     "sub": "GitHub packages",
+     "what": "Keeps each built image. Production runs the very image that staging proved.",
+     "why": "No rebuild, so no surprise between staging and production.",
+     "arrives": "Step 12."
+    },
+    {
+     "id": "argocd",
+     "x": 500,
+     "y": 204,
+     "kind": "road",
+     "title": "Argo CD",
+     "sub": "makes Git real (GitOps)",
+     "what": "The same tool as on your machine, now watching the main branch.",
+     "why": "Nothing new to learn on launch day.",
+     "arrives": "Step 12.",
+     "source": "Argo CD, Apache-2.0 licence"
+    },
+    {
+     "id": "helm",
+     "x": 738,
+     "y": 204,
+     "kind": "road",
+     "title": "Helm charts",
+     "sub": "same recipe, cloud values",
+     "what": "The same charts as on your machine, with more copies and more memory.",
+     "why": "The differences are written down in one small file per environment.",
+     "arrives": "Step 12.",
+     "source": "Helm, Apache-2.0 licence"
+    },
+    {
+     "id": "safety",
+     "x": 1010,
+     "y": 204,
+     "kind": "safe",
+     "title": "Safety rules",
+     "sub": "closed unless allowed",
+     "what": "The same closed-by-default rules as on your machine.",
+     "why": "They were tested on every wave already.",
+     "arrives": "Step 12."
+    },
+    {
+     "id": "browser",
+     "x": 36,
+     "y": 336,
+     "kind": "edge",
+     "title": "Your customers",
+     "sub": "browsers",
+     "what": "People opening your website and web app.",
+     "why": "They are the point.",
+     "arrives": "Launch."
+    },
+    {
+     "id": "edge",
+     "x": 36,
+     "y": 420,
+     "kind": "edge",
+     "title": "Cloudflare",
+     "sub": "protects the front",
+     "what": "Receives visitors first and passes them through a private tunnel that your cluster opens from inside.",
+     "why": "Your servers have no public address to attack.",
+     "arrives": "Step 12. Your domain goes here."
+    },
+    {
+     "id": "signin",
+     "x": 36,
+     "y": 504,
+     "kind": "edge",
+     "title": "Outside services",
+     "sub": "sign-in, email, SMS",
+     "what": "The accounts the product depends on. Each one is proposed with its cost before it is added.",
+     "why": "You never discover a service on an invoice.",
+     "arrives": "Asked just in time, confirmed at step 12."
+    },
+    {
+     "id": "mobile",
+     "x": 36,
+     "y": 588,
+     "kind": "app",
+     "title": "App stores",
+     "sub": "iOS + Android",
+     "what": "The same mobile app, signed and sent to both stores.",
+     "why": "The stores need your own accounts, and review takes days, so it starts early.",
+     "arrives": "Step 12.",
+     "surface": "mobile",
+     "source": "Expo, MIT licence"
+    },
+    {
+     "id": "gateway",
+     "x": 296,
+     "y": 420,
+     "kind": "edge",
+     "title": "Front door",
+     "sub": "tunnel + Envoy Gateway",
+     "what": "The inside end of the tunnel, then the same entrance as on your machine.",
+     "why": "Same routes, tested before launch.",
+     "arrives": "Step 12.",
+     "source": "Envoy Gateway, Apache-2.0 licence"
+    },
+    {
+     "id": "site",
+     "x": 738,
+     "y": 336,
+     "kind": "app",
+     "title": "Website + blog",
+     "sub": "Next.js",
+     "what": "Your public pages and blog, rendered on the server so search engines can read them.",
+     "why": "People have to find the product before they can use it.",
+     "arrives": "Step 6 copies it, then each wave fills it.",
+     "surface": "site",
+     "source": "Next.js, MIT licence"
+    },
+    {
+     "id": "web",
+     "x": 738,
+     "y": 420,
+     "kind": "app",
+     "title": "Web app",
+     "sub": "Next.js, screens only",
+     "what": "The screens your customers use in a browser. It holds no business rules: it asks the API for everything.",
+     "why": "One set of rules for every screen, web and mobile.",
+     "arrives": "Step 6 copies it, then each wave fills it.",
+     "surface": "web",
+     "source": "Next.js, MIT licence"
+    },
+    {
+     "id": "api",
+     "x": 738,
+     "y": 504,
+     "kind": "app",
+     "title": "API",
+     "sub": "FastAPI, the rules",
+     "what": "The only place with business rules and access checks. Every request carries a verified customer identity.",
+     "why": "A rule written once can be tested once.",
+     "arrives": "Step 6 copies it, then each wave fills it.",
+     "surface": "api",
+     "source": "FastAPI, MIT licence"
+    },
+    {
+     "id": "jobs",
+     "x": 738,
+     "y": 588,
+     "kind": "app",
+     "title": "Background jobs",
+     "sub": "queue kept in Postgres",
+     "what": "Work that must not make people wait: emails, reports, reminders. The queue is a table in the same database.",
+     "why": "No extra queue server to run, secure and pay for.",
+     "arrives": "Decided at step 4, built when a feature needs it."
+    },
+    {
+     "id": "postgres",
+     "x": 1010,
+     "y": 504,
+     "kind": "data",
+     "title": "PostgreSQL",
+     "sub": "CloudNativePG, 3 copies",
+     "what": "The same database with three copies on three machines. If one fails, another takes over.",
+     "why": "A broken server should not be an outage.",
+     "arrives": "Step 12.",
+     "source": "PostgreSQL and CloudNativePG (Apache-2.0), open source"
+    },
+    {
+     "id": "backups",
+     "x": 1010,
+     "y": 588,
+     "kind": "data",
+     "title": "Backups",
+     "sub": "every day, kept 30 days",
+     "what": "Copies in separate storage, plus a running log that allows going back to a chosen moment.",
+     "why": "A restore is proven before launch, not promised.",
+     "arrives": "Step 12."
+    },
+    {
+     "id": "mail",
+     "x": 500,
+     "y": 552,
+     "kind": "safe",
+     "title": "Secrets vault",
+     "sub": "never in Git",
+     "what": "Passwords and keys stay in your cloud's vault and are copied into the cluster.",
+     "why": "A key in Git is a key lost.",
+     "arrives": "Step 12."
+    },
+    {
+     "id": "sms",
+     "x": 500,
+     "y": 636,
+     "kind": "safe",
+     "title": "Alerts",
+     "sub": "site, backup, jobs",
+     "what": "Tells you when the site is down, a backup failed or a job is late.",
+     "why": "You should hear it before your customers do.",
+     "arrives": "Step 12. You choose where alerts go."
+    }
+   ],
+   "road": [
+    [
+     224,
+     75
+    ],
+    [
+     594,
+     75
+    ],
+    [
+     594,
+     235
+    ],
+    [
+     832,
+     235
+    ],
+    [
+     832,
+     300
+    ]
+   ],
+   "wires": [
+    [
+     [
+      362,
+      44
+     ],
+     [
+      362,
+      22
+     ],
+     [
+      832,
+      22
+     ],
+     [
+      832,
+      44
+     ]
+    ],
+    [
+     [
+      130,
+      504
+     ],
+     [
+      130,
+      482
+     ]
+    ],
+    [
+     [
+      1104,
+      566
+     ],
+     [
+      1104,
+      588
+     ]
+    ]
+   ],
+   "traffic": [
+    [
+     [
+      224,
+      451
+     ],
+     [
+      296,
+      451
+     ]
+    ],
+    [
+     [
+      484,
+      451
+     ],
+     [
+      738,
+      451
+     ]
+    ],
+    [
+     [
+      724,
+      451
+     ],
+     [
+      724,
+      367
+     ],
+     [
+      738,
+      367
+     ]
+    ],
+    [
+     [
+      724,
+      451
+     ],
+     [
+      724,
+      535
+     ],
+     [
+      738,
+      535
+     ]
+    ],
+    [
+     [
+      926,
+      535
+     ],
+     [
+      1010,
+      535
+     ]
+    ],
+    [
+     [
+      926,
+      619
+     ],
+     [
+      962,
+      619
+     ],
+     [
+      962,
+      535
+     ]
+    ],
+    [
+     [
+      130,
+      398
+     ],
+     [
+      130,
+      420
+     ]
+    ],
+    [
+     [
+      224,
+      619
+     ],
+     [
+      245,
+      619
+     ],
+     [
+      245,
+      451
+     ]
+    ]
+   ]
+  }
+ },
+ "choices": [
+  {
+   "id": "tenancy",
+   "question": "2",
+   "step": 0,
+   "title": "Who uses it?",
+   "ask": "Will many separate customers share the product?",
+   "nodes": [
+    "postgres",
+    "safety"
+   ],
+   "default": "business",
+   "options": [
+    {
+     "id": "business",
+     "label": "Many companies",
+     "changes": "Each company gets its own private space, users and roles."
+    },
+    {
+     "id": "consumer",
+     "label": "Many individual people",
+     "changes": "Each person gets a private space; no company accounts."
+    },
+    {
+     "id": "single",
+     "label": "One organisation",
+     "changes": "Simpler, but opening it to other customers later means rework."
+    }
+   ]
+  },
+  {
+   "id": "isolation",
+   "question": "2.1",
+   "step": 0,
+   "title": "How are customers kept apart?",
+   "ask": "Where should the wall between customers stand?",
+   "nodes": [
+    "postgres"
+   ],
+   "default": "shared",
+   "unless": {
+    "tenancy": [
+     "single"
+    ]
+   },
+   "options": [
+    {
+     "id": "shared",
+     "label": "Shared tables, locked per customer",
+     "changes": "Cheapest to run. The database enforces the lock and a leak test proves it."
+    },
+    {
+     "id": "schema",
+     "label": "A separate section per customer",
+     "changes": "Stronger separation; every database change runs once per customer."
+    },
+    {
+     "id": "database",
+     "label": "A separate database per customer",
+     "changes": "Strongest separation, highest cost and most upkeep."
+    }
+   ]
+  },
+  {
+   "id": "compliance",
+   "question": "3",
+   "step": 0,
+   "title": "Privacy and legal rules",
+   "ask": "Should we design with compliance in mind (privacy laws such as GDPR, health or payment rules)? Recommended: yes.",
+   "nodes": [
+    "safety"
+   ],
+   "default": "yes",
+   "options": [
+    {
+     "id": "yes",
+     "label": "Yes",
+     "changes": "Privacy and record-keeping shape the design from the start."
+    },
+    {
+     "id": "no",
+     "label": "No",
+     "changes": "Recorded as out of scope. The launch checklist asks once more."
+    }
+   ]
+  },
+  {
+   "id": "mode",
+   "question": "4",
+   "step": 0,
+   "title": "Who works on it?",
+   "ask": "Are you alone or a team?",
+   "nodes": [
+    "you",
+    "repo"
+   ],
+   "default": "solo",
+   "options": [
+    {
+     "id": "solo",
+     "label": "Just me",
+     "changes": "You approve in the chat."
+    },
+    {
+     "id": "team",
+     "label": "A team",
+     "changes": "Approvals move to pull requests, and people work in parallel."
+    }
+   ]
+  },
+  {
+   "id": "surfaces",
+   "question": "5",
+   "step": 0,
+   "title": "What do people see?",
+   "ask": "Which parts do you want? The API is always included.",
+   "nodes": [
+    "web",
+    "site",
+    "mobile",
+    "api"
+   ],
+   "multi": true,
+   "always": [
+    "api"
+   ],
+   "default": [
+    "web",
+    "site",
+    "mobile",
+    "api"
+   ],
+   "options": [
+    {
+     "id": "web",
+     "label": "Web app",
+     "changes": "The product in a browser."
+    },
+    {
+     "id": "site",
+     "label": "Website + blog",
+     "changes": "Public pages that search engines find."
+    },
+    {
+     "id": "mobile",
+     "label": "Mobile app",
+     "changes": "iOS and Android. Needs store accounts before launch."
+    },
+    {
+     "id": "api",
+     "label": "API",
+     "changes": "The rules behind everything. Always included."
+    }
+   ]
+  },
+  {
+   "id": "database",
+   "question": "6",
+   "step": 0,
+   "title": "Who runs the database?",
+   "ask": "In the cloud, should the database run in your cluster or as a managed service?",
+   "nodes": [
+    "postgres",
+    "backups"
+   ],
+   "default": "cnpg",
+   "options": [
+    {
+     "id": "cnpg",
+     "label": "In my cluster",
+     "changes": "Open source and the same everywhere. You own upgrades, with Claude's help."
+    },
+    {
+     "id": "managed",
+     "label": "A managed service",
+     "changes": "The provider runs it, for a higher bill. Chosen at step 12; your machine still runs the open source one."
+    }
+   ]
+  },
+  {
+   "id": "runtime",
+   "question": "7",
+   "step": 0,
+   "title": "What runs containers here?",
+   "ask": "Which container tool should this machine use?",
+   "nodes": [
+    "argocd"
+   ],
+   "default": "colima",
+   "options": [
+    {
+     "id": "colima",
+     "label": "Colima with kind",
+     "changes": "Free and open source. Installed for you if it is missing, after you allow it."
+    },
+    {
+     "id": "docker-desktop",
+     "label": "Docker Desktop",
+     "changes": "Use it if you already have it. Large companies need a paid plan."
+    },
+    {
+     "id": "orbstack",
+     "label": "OrbStack",
+     "changes": "Use it if you already have it. Business use needs a paid plan."
+    }
+   ]
+  },
+  {
+   "id": "pace",
+   "question": "pace",
+   "step": 0,
+   "title": "How often should Claude ask?",
+   "ask": "Later steps hold more than 20 design questions. How do you want them?",
+   "nodes": [
+    "you"
+   ],
+   "default": "essentials",
+   "options": [
+    {
+     "id": "essentials",
+     "label": "Only what matters",
+     "changes": "Claude shows its recommended answers as one list per round. It stops for money, law, your own opinions and anything hard to undo."
+    },
+    {
+     "id": "every",
+     "label": "Every question",
+     "changes": "One question at a time, with the options. Slower, and you see everything."
+    }
+   ]
+  },
+  {
+   "id": "backend",
+   "question": "step-4",
+   "area": "Backend",
+   "step": 4,
+   "title": "Backend",
+   "ask": "What should the API be written with?",
+   "nodes": [
+    "api"
+   ],
+   "default": "fastapi",
+   "options": [
+    {
+     "id": "fastapi",
+     "label": "FastAPI (Python)",
+     "changes": "The ready-made starting point. Step 4 checks it against your needs."
+    },
+    {
+     "id": "other",
+     "label": "Something else",
+     "changes": "Claude checks your choice for blockers. There is no ready-made starting point for it."
+    }
+   ]
+  },
+  {
+   "id": "auth",
+   "question": "step-4",
+   "area": "Auth",
+   "step": 4,
+   "title": "Sign-in",
+   "ask": "Who should handle sign-in?",
+   "nodes": [
+    "signin"
+   ],
+   "default": "clerk",
+   "options": [
+    {
+     "id": "clerk",
+     "label": "Clerk",
+     "changes": "A hosted service with a free start. Step 4 shows its cost at your size."
+    },
+    {
+     "id": "other",
+     "label": "Something else",
+     "changes": "Claude checks your provider's cost and limits."
+    }
+   ]
+  },
+  {
+   "id": "queue",
+   "question": "step-4",
+   "area": "Concurrency",
+   "step": 4,
+   "title": "Background work",
+   "ask": "Where should the job queue live?",
+   "nodes": [
+    "jobs"
+   ],
+   "default": "postgres",
+   "options": [
+    {
+     "id": "postgres",
+     "label": "In Postgres",
+     "changes": "Nothing extra to run."
+    },
+    {
+     "id": "redis",
+     "label": "In Redis",
+     "changes": "Faster at very high volume; one more server to run."
+    }
+   ]
+  },
+  {
+   "id": "search",
+   "question": "step-4",
+   "area": "Search",
+   "step": 4,
+   "title": "Search",
+   "ask": "If the product needs search, what should it use?",
+   "nodes": [
+    "postgres"
+   ],
+   "default": "postgres",
+   "options": [
+    {
+     "id": "postgres",
+     "label": "Postgres search",
+     "changes": "Good for most products, at no extra cost."
+    },
+    {
+     "id": "other",
+     "label": "Something else",
+     "changes": "Claude proposes a search service with its cost."
+    }
+   ]
+  },
+  {
+   "id": "ai",
+   "question": "step-4",
+   "area": "AI and models",
+   "step": 4,
+   "title": "AI in the product",
+   "ask": "Should the product itself use an AI model?",
+   "nodes": [
+    "api"
+   ],
+   "default": "none",
+   "options": [
+    {
+     "id": "none",
+     "label": "Not at launch",
+     "changes": "Added later only where it earns its cost."
+    },
+    {
+     "id": "yes",
+     "label": "Yes",
+     "changes": "Step 4 asks what it does, what it must never do, and what it costs."
+    }
+   ]
+  },
+  {
+   "id": "languages",
+   "question": "step-4",
+   "area": "Languages and right-to-left",
+   "step": 4,
+   "title": "Languages",
+   "ask": "How many languages at launch?",
+   "nodes": [
+    "web",
+    "site"
+   ],
+   "default": "one",
+   "options": [
+    {
+     "id": "one",
+     "label": "One",
+     "changes": "Simplest to launch. The design still leaves room for more."
+    },
+    {
+     "id": "several",
+     "label": "Several",
+     "changes": "Step 4 asks which ones, and whether any reads right to left."
+    }
+   ]
+  },
+  {
+   "id": "regions",
+   "question": "step-4",
+   "area": "Multi-region",
+   "step": 4,
+   "title": "Regions",
+   "ask": "Where should it run in the cloud?",
+   "nodes": [
+    "postgres"
+   ],
+   "default": "one",
+   "options": [
+    {
+     "id": "one",
+     "label": "One region",
+     "changes": "One bill and one place to look after."
+    },
+    {
+     "id": "several",
+     "label": "Several regions",
+     "changes": "For laws or distance. Much higher cost and effort."
+    }
+   ]
+  }
+ ]
+}
