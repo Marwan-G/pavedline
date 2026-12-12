@@ -11,3 +11,10 @@ allowBuilds:
   "@parcel/watcher": false
   unrs-resolver: false
 # pavedline-end
+# Security overrides: Jest, its coverage tools and Expo's fingerprint still ask for older majors of these packages, which
+# have known denial-of-service advisories. Checked 2026-12-12 with `jest --coverage` and `expo prebuild`. Remove a line
+# when `pnpm why <package>` shows the parent asks for the fixed major itself.
+overrides:
+  "glob@<14.0.6": "14.0.6"
+  "minimatch@>=7 <11.0.8": "11.0.9"
+  "test-exclude@<8": "8.0.0"
