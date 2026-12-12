@@ -143,6 +143,18 @@ class SkillAndSources(unittest.TestCase):
                        "expo prebuild", "SERVICES.md", "X-Min-App-Version", "react-native-a11y", "macos-26"):
             self.assertIn(needle, text, needle)
 
+    def test_security_overrides_hold_in_the_lockfile(self):
+        # the parents of these test tools still ask for majors with known advisories
+        lock = (FILES / "pnpm-lock.yaml").read_text()
+        workspace = (FILES / "pnpm-workspace.yaml").read_text()
+        for name, least in (("glob", (14, 0, 6)), ("test-exclude", (8, 0, 0))):
+            self.assertIn('"%s@<' % name, workspace)
+            for v in re.findall(r"(?m)^  %s@([\d.]+)" % name, lock):
+                self.assertGreaterEqual(tuple(map(int, v.split("."))), least, name)
+        for v in re.findall(r"(?m)^  minimatch@([\d.]+)", lock):
+            n = tuple(map(int, v.split(".")))
+            self.assertTrue(n[0] < 7 or n >= (11, 0, 8), "minimatch " + v)
+
     def test_sources_have_urls_and_dates(self):
         s = (SKILL / "references/sources.md").read_text()
         self.assertIn(RULING_8_URL, s)
