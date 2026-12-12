@@ -1,10 +1,10 @@
 # Sources and pins for mobile-build
 
-Checked 2026-11-09. Every pin is exact (no `^` or `~`) and at least two weeks old (published on or before 2026-10-26); `pnpm-workspace.yaml` `minimumReleaseAge: 20160` makes pnpm refuse a younger transitive package (it refused `eslint@10.14.0` and `typescript-eslint@8.72.1` on the first install, so those two are one release back). Facts at a date: re-check before bumping. The whole stack's pin table is `stacks/nextjs-fastapi/SOURCES.md`.
+Checked 2026-11-09; the Expo, React Native, Jest preset and ESLint rows were raised on 2026-12-12. Every pin is exact (no `^` or `~`) and was at least two weeks old on the day it was set; `pnpm-workspace.yaml` `minimumReleaseAge: 20160` makes pnpm refuse a younger transitive package. Facts at a date: re-check before bumping. The whole stack's pin table is `stacks/nextjs-fastapi/SOURCES.md`.
 
 ## Expo SDK and its table
 
-Raised on 2026-12-12 for security fixes in Expo's own tools; SDK 58 is kept (59 is a later major). The pin is `expo@58.0.26` (2026-11-17), the last 58.0 release. The matching versions are the ones in that release's `bundledNativeModules.json` (npm tarball `expo-58.0.26.tgz`, read 2026-12-12): `react@19.3.0`, `react-native@0.88.1`, `expo-constants ~58.0.16`, `expo-status-bar ~58.0.5`, `jest-expo ~58.0.15`.
+Raised on 2026-12-12 for security fixes in Expo's own tools; SDK 58 is kept (59 is a later major). The pin is `expo@58.0.26` (2026-11-17), the last 58.0 release. The matching versions are the ones in that release's `bundledNativeModules.json` (npm tarball `expo-58.0.26.tgz`, read 2026-12-12): `react@19.3.0`, `react-native@0.88.1`, `expo-constants ~58.0.16`, `expo-status-bar ~58.0.5`, `jest-expo ~58.0.15` (the pin, 58.0.16, is a newer patch inside that range).
 
 | Pin | Published | URL |
 |---|---|---|

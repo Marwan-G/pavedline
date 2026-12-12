@@ -1,7 +1,9 @@
 # Sources and pins for the JavaScript side of the `nextjs-fastapi` pack
 
-Checked 2026-11-09. Every pin is exact (no `^` or `~`) and at least two weeks old (published on or before 2026-10-26),
-except where a row says otherwise. `pnpm-workspace.yaml` sets `minimumReleaseAge: 20160` (minutes), so pnpm refuses
+Checked 2026-11-09; the Next.js, Expo, React Native and ESLint rows were raised on 2026-12-12 for security fixes. Every
+pin is exact (no `^` or `~`) and was at least two weeks old on the day it was set, except where a row says otherwise.
+Known and open: `cross-spawn` 7.0.6 (build tools only, Windows-only advisories, fixed in 7.1.1, which is two weeks old
+on 2026-12-12 at 23:10 UTC). `pnpm-workspace.yaml` sets `minimumReleaseAge: 20160` (minutes), so pnpm refuses
 any transitive package younger than 14 days when it writes `pnpm-lock.yaml` (the install prints "Lockfile passes
 supply-chain policies"; vite 8.3.5, pulled in by vitest, was checked by hand). These are facts at a date: re-check
 before bumping. The Python side is in `skills/fastapi-service/references/sources.md`.
