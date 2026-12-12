@@ -147,13 +147,20 @@ class SkillAndSources(unittest.TestCase):
         # the parents of these test tools still ask for majors with known advisories
         lock = (FILES / "pnpm-lock.yaml").read_text()
         workspace = (FILES / "pnpm-workspace.yaml").read_text()
-        for name, least in (("glob", (14, 0, 6)), ("test-exclude", (8, 0, 0))):
-            self.assertIn('"%s@<' % name, workspace)
-            for v in re.findall(r"(?m)^  %s@([\d.]+)" % name, lock):
-                self.assertGreaterEqual(tuple(map(int, v.split("."))), least, name)
-        for v in re.findall(r"(?m)^  minimatch@([\d.]+)", lock):
-            n = tuple(map(int, v.split(".")))
-            self.assertTrue(n[0] < 7 or n >= (11, 0, 8), "minimatch " + v)
+        for selector in ("glob@<14.0.6", "minimatch@>=7 <11.0.8", "test-exclude@<8"):
+            self.assertIn('"%s": ' % selector, workspace)
+            self.assertIn(selector, lock.split("\nimporters:")[0], selector)
+
+        def versions(name):
+            found = [tuple(map(int, v.split("."))) for v in re.findall(r"(?m)^  '?%s@(\d+\.\d+\.\d+)" % name, lock)]
+            self.assertTrue(found, name + " not found in the lockfile")
+            return found
+
+        self.assertGreaterEqual(min(versions("glob")), (14, 0, 6))
+        self.assertGreaterEqual(min(versions("test-exclude")), (8, 0, 0))
+        self.assertGreaterEqual(min(versions("cross-spawn")), (7, 1, 1))
+        for n in versions("minimatch"):
+            self.assertTrue(n[0] < 7 or n >= (11, 0, 8), n)
 
     def test_sources_have_urls_and_dates(self):
         s = (SKILL / "references/sources.md").read_text()
