@@ -16,10 +16,10 @@ exists. Local cannot prove everything, such as real DNS and TLS; [environments](
 **What does it cost?**
 Pavedline is MIT-licensed and free. You pay for what you choose to use: Claude Code (your plan or API), private-repo CI
 minutes if your repository is private, and, much later, accounts such as Figma, app stores and a cloud. The
-[requirements](../README.md#requirements) table says when each is asked for.
+[requirements](install.md#requirements) table says when each is asked for.
 
 **What will it build, exactly?**
-Two pictures answer that: [on your machine and in the cloud](../README.md#what-gets-built). `/pavedline:start` opens
+Two pictures answer that: [on your machine and in the cloud](../README.md#what-you-get). `/pavedline:start` opens
 them as a page you can click, before anything is installed.
 
 **Can it ask me fewer questions?**
@@ -40,7 +40,7 @@ research. [CREDITS.md](../CREDITS.md) lists each with its licence. `/pavedline:d
 
 **What works today, and what is released?**
 Steps 0–12 work: discover (0–3), design (4–7), deliver on local Kubernetes (8–11), then the integration
-wave, step 12 and the Grow loop. All of it is in v0.2.0. Details in the [roadmap](../README.md#roadmap).
+wave, step 12 and the Grow loop. All of it is in v0.2.0. Details in the [roadmap](roadmap.md).
 
 **Will it ever run commands on my real cluster?**
 A hook blocks mutating `kubectl`, `helm` and `argocd` commands unless the context is a local `kind-pavedline-*`

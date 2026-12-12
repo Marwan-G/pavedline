@@ -214,8 +214,8 @@ class DocsFixes(unittest.TestCase):
         self.assertIn("--feature-complete", t)
         self.assertIn("ci-api.yml", t)
 
-    def test_readme_local_cluster_table_lists_gateway_and_git_server(self):
-        t = read(ROOT / "README.md")
+    def test_local_cluster_table_lists_gateway_and_git_server(self):
+        t = read(ROOT / "docs/what-you-get.md")
         table = t.split("| What | Details |", 1)[1].split("**What to expect:**", 1)[0]
         self.assertIn("Gateway API", table)
         self.assertIn("Envoy Gateway", table)

@@ -1,0 +1,91 @@
+# Install
+
+The [quick start](../README.md#quick-start) is all most people need. This page explains each line, what Pavedline needs
+later, and what to do when something does not work.
+
+Pavedline is a Claude Code plugin. It is not in Claude Code's built-in list: you get it from this GitHub repository,
+`Marwan-G/pavedline`, which is also a plugin **marketplace** (a catalogue Claude Code can install plugins from).
+Pavedline also needs plugins from Anthropic's official marketplace, which Claude Code already has, and from one more,
+so you add two marketplaces once, then install.
+
+You need [Claude Code](https://code.claude.com/docs/en/setup) installed and signed in.
+
+**1. Start Claude Code** in a new, empty folder for your product:
+
+```bash
+mkdir my-product && cd my-product
+claude
+```
+
+**2. Add the marketplaces.** Type each line at the Claude Code prompt (where you chat with Claude, not in your shell),
+one at a time:
+
+```
+/plugin marketplace add anthropics/knowledge-work-plugins
+/plugin marketplace add Marwan-G/pavedline
+```
+
+Each name is short for a GitHub repository: `Marwan-G/pavedline` is `github.com/Marwan-G/pavedline`. Claude Code
+downloads it and reads its catalogue file, `.claude-plugin/marketplace.json`. The full address works too.
+
+| Marketplace | Why you add it |
+|---|---|
+| `anthropics/knowledge-work-plugins` | Pavedline's dependency `product-management` |
+| `Marwan-G/pavedline` | Pavedline itself |
+
+Pavedline's other dependencies (`superpowers`, `mattpocock-skills`, `figma`) come from `claude-plugins-official`,
+which Claude Code adds the first time you start it.
+
+Optional: `/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill`. This marketplace line is optional:
+`ui-ux-pro-max` is a step-7 style reference, used only if installed.
+
+**3. Install Pavedline:**
+
+```
+/plugin install pavedline@pavedline
+```
+
+`pavedline@pavedline` means "the plugin `pavedline` from the marketplace `pavedline`". If Claude Code asks for a scope,
+choose user scope. The four dependencies install with it, because their marketplaces are already added. If the
+summary says `Run /reload-plugins to apply.`, run `/reload-plugins` (or quit and run `claude` again).
+
+**4. Start:**
+
+```
+/pavedline:start
+```
+
+**From your shell instead:** the same steps work outside Claude Code with `claude plugin marketplace add <name>` and
+`claude plugin install pavedline@pavedline`; the plugin loads the next time you run `claude`. The shell commands do not
+add the official marketplace, so on a machine that has never run `claude`, first run
+`claude plugin marketplace add anthropics/claude-plugins-official`. (Verified on a clean profile with
+`scripts/install_test.sh`.)
+
+**Optional extras:** `claude plugin install marketing@knowledge-work-plugins` for the Grow loop after launch, and
+`claude plugin install pavedline-cockpit@pavedline` adds a status pane (needs Claude Code 2.1.287 or newer; nothing in
+Pavedline depends on it). For step 12 on OCI you also need OpenTofu or Terraform; the bring-your-own profile needs
+neither.
+
+**If `/pavedline:start` is not found:** a missing dependency stops Pavedline from loading at all. Run
+`claude plugin list`, which shows the dependency warning, then add the missing marketplace and install again. If
+`claude-plugins-official` is the one missing, add it with `/plugin marketplace add anthropics/claude-plugins-official`. `Plugin "pavedline" not found in marketplace` means your copy of the catalogue is old: run
+`/plugin marketplace update pavedline`.
+
+Once Pavedline loads, `/pavedline:doctor` checks every tool and skill Pavedline needs. For anything missing, Pavedline tells you what it will install, why and
+the exact command, then installs it; Claude Code asks your permission for each command. It never uses `sudo`, and a
+new paid service or account still needs your go first.
+
+## Requirements
+
+Asked for **just in time**, never all on day one:
+
+| You need | When | Cost |
+|---|---|---|
+| GitHub account (+ GHCR) | step 0 | free for public repos; private-repo CI minutes are billed |
+| Claude Code | step 0 | your Claude plan or API |
+| A Mac or Linux machine, 16 GB memory (32 GB recommended), a container runtime | step 0 | — |
+| Figma, **Full seat** | step 7 | paid |
+| Authentication: Clerk by default, or the provider you choose at step 4 (for example Supabase) | first auth slice | per provider pricing |
+| Apple Developer Program · Google Play Console | before the first mobile build | yearly fee · one-time fee |
+| A Kubernetes cluster (OCI profile included, or your own) · domain + Cloudflare · S3-compatible storage | step 12 | your cloud bill |
+| Google Search Console · Bing Webmaster Tools | step 12 | free |
