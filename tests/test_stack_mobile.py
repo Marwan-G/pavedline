@@ -13,7 +13,7 @@ API = FILES / "services/api"
 SKILL = PLUGIN / "skills/mobile-build"
 EXACT = re.compile(r"^\d+\.\d+\.\d+$")
 
-# Expo SDK 58 version table (bundledNativeModules.json of expo 58.0.26) and the other exact pins.
+# The exact pins, inside the ranges of Expo's version table (bundledNativeModules.json of expo 58.0.26).
 PINS = {
     "expo": "58.0.26", "react": "19.3.0", "react-native": "0.88.1", "expo-constants": "58.0.16",
     "expo-status-bar": "58.0.5", "jest-expo": "58.0.16", "@testing-library/react-native": "14.1.0",
