@@ -39,8 +39,8 @@ discipline, Matt Pocock's skills for grilling and tickets, and Anthropic's produ
 research. [CREDITS.md](../CREDITS.md) lists each with its licence. `/pavedline:doctor` tells you what is missing.
 
 **What works today, and what is released?**
-Steps 0–12 work on `main`: discover (0–3), design (4–7), deliver on local Kubernetes (8–11), then the integration
-wave, step 12 and the Grow loop. The latest tagged release is still v0.1. Details in the [roadmap](../README.md#roadmap).
+Steps 0–12 work: discover (0–3), design (4–7), deliver on local Kubernetes (8–11), then the integration
+wave, step 12 and the Grow loop. All of it is in v0.2.0. Details in the [roadmap](../README.md#roadmap).
 
 **Will it ever run commands on my real cluster?**
 A hook blocks mutating `kubectl`, `helm` and `argocd` commands unless the context is a local `kind-pavedline-*`
