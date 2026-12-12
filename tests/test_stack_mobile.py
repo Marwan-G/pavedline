@@ -13,10 +13,10 @@ API = FILES / "services/api"
 SKILL = PLUGIN / "skills/mobile-build"
 EXACT = re.compile(r"^\d+\.\d+\.\d+$")
 
-# Expo SDK 58 version table (bundledNativeModules.json of expo 58.0.19) and the other exact pins.
+# The exact pins, inside the ranges of Expo's version table (bundledNativeModules.json of expo 58.0.26).
 PINS = {
-    "expo": "58.0.19", "react": "19.3.0", "react-native": "0.88.0", "expo-constants": "58.0.13",
-    "expo-status-bar": "58.0.4", "jest-expo": "58.0.12", "@testing-library/react-native": "14.1.0",
+    "expo": "58.0.26", "react": "19.3.0", "react-native": "0.88.1", "expo-constants": "58.0.16",
+    "expo-status-bar": "58.0.5", "jest-expo": "58.0.16", "@testing-library/react-native": "14.1.0",
     "eslint-plugin-react-native-a11y": "3.5.1", "typescript": "5.9.3",
 }
 RULING_8_URL = "https://docs.github.com/en/actions/reference/runners/github-hosted-runners"
@@ -106,7 +106,7 @@ class MobileFiles(unittest.TestCase):
     def test_lockfile_has_the_mobile_importer(self):
         lock = (FILES / "pnpm-lock.yaml").read_text()
         self.assertRegex(lock, r"(?m)^  apps/mobile:$")
-        self.assertIn("expo@58.0.19", lock)
+        self.assertIn("expo@58.0.26", lock)
 
     def test_workspace_files_unchanged_in_shape(self):
         self.assertIn("apps/*", (FILES / "pnpm-workspace.yaml").read_text())
@@ -143,17 +143,36 @@ class SkillAndSources(unittest.TestCase):
                        "expo prebuild", "SERVICES.md", "X-Min-App-Version", "react-native-a11y", "macos-26"):
             self.assertIn(needle, text, needle)
 
+    def test_security_overrides_hold_in_the_lockfile(self):
+        # the parents of these test tools still ask for majors with known advisories
+        lock = (FILES / "pnpm-lock.yaml").read_text()
+        workspace = (FILES / "pnpm-workspace.yaml").read_text()
+        for selector in ("glob@<14.0.6", "minimatch@>=7 <11.0.8", "test-exclude@<8"):
+            self.assertIn('"%s": ' % selector, workspace)
+            self.assertIn(selector, lock.split("\nimporters:")[0], selector)
+
+        def versions(name):
+            found = [tuple(map(int, v.split("."))) for v in re.findall(r"(?m)^  '?%s@(\d+\.\d+\.\d+)" % name, lock)]
+            self.assertTrue(found, name + " not found in the lockfile")
+            return found
+
+        self.assertGreaterEqual(min(versions("glob")), (14, 0, 6))
+        self.assertGreaterEqual(min(versions("test-exclude")), (8, 0, 0))
+        self.assertGreaterEqual(min(versions("cross-spawn")), (7, 1, 1))
+        for n in versions("minimatch"):
+            self.assertTrue(n[0] < 7 or n >= (11, 0, 8), n)
+
     def test_sources_have_urls_and_dates(self):
         s = (SKILL / "references/sources.md").read_text()
         self.assertIn(RULING_8_URL, s)
         self.assertIn("2026-11-09", s)
-        for pin in ("expo@58.0.19", "react-native@0.88.0", "jest-expo@58.0.12"):
+        for pin in ("expo@58.0.26", "react-native@0.88.1", "jest-expo@58.0.16"):
             self.assertIn(pin, s)
         self.assertIn("docs.expo.dev/guides/monorepos", s)
 
     def test_pack_sources_list_mobile_pins(self):
         t = (PACK / "SOURCES.md").read_text()
-        for needle in ("`expo`", "`react-native`", "`eslint-plugin-react-native-a11y`", "58.0.19"):
+        for needle in ("`expo`", "`react-native`", "`eslint-plugin-react-native-a11y`", "58.0.26"):
             self.assertIn(needle, t)
 
 

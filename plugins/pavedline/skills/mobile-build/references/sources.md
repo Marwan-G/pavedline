@@ -1,25 +1,25 @@
 # Sources and pins for mobile-build
 
-Checked 2026-11-09. Every pin is exact (no `^` or `~`) and at least two weeks old (published on or before 2026-10-26); `pnpm-workspace.yaml` `minimumReleaseAge: 20160` makes pnpm refuse a younger transitive package (it refused `eslint@10.14.0` and `typescript-eslint@8.72.1` on the first install, so those two are one release back). Facts at a date: re-check before bumping. The whole stack's pin table is `stacks/nextjs-fastapi/SOURCES.md`.
+Checked 2026-11-09; the Expo, React Native, Jest preset and ESLint rows were raised on 2026-12-12. Every pin is exact (no `^` or `~`) and was at least two weeks old on the day it was set; `pnpm-workspace.yaml` `minimumReleaseAge: 20160` makes pnpm refuse a younger transitive package. Facts at a date: re-check before bumping. The whole stack's pin table is `stacks/nextjs-fastapi/SOURCES.md`.
 
 ## Expo SDK and its table
 
-Newest SDK is 58. The newest `expo` (58.0.23, 2026-11-03) and 58.0.20 to 58.0.22 are under two weeks, so the pin is `expo@58.0.19` (2026-10-23). The matching versions are the ones in that release's `bundledNativeModules.json` (npm tarball `expo-58.0.19.tgz`, read 2026-11-09): `react@19.3.0`, `react-native@0.88.0`, `expo-constants ~58.0.13`, `expo-status-bar ~58.0.4`, `jest-expo ~58.0.12`.
+Raised on 2026-12-12 for security fixes in Expo's own tools; SDK 58 is kept (59 is a later major). The pin is `expo@58.0.26` (2026-11-17), the last 58.0 release. The matching versions are the ones in that release's `bundledNativeModules.json` (npm tarball `expo-58.0.26.tgz`, read 2026-12-12): `react@19.3.0`, `react-native@0.88.1`, `expo-constants ~58.0.16`, `expo-status-bar ~58.0.5`, `jest-expo ~58.0.15` (the pin, 58.0.16, is a newer patch inside that range).
 
 | Pin | Published | URL |
 |---|---|---|
-| `expo@58.0.19` | 2026-10-23 | https://www.npmjs.com/package/expo/v/58.0.19 |
-| `react-native@0.88.0` | 2026-10-15 | https://www.npmjs.com/package/react-native/v/0.88.0 |
+| `expo@58.0.26` | 2026-11-17 | https://www.npmjs.com/package/expo/v/58.0.26 |
+| `react-native@0.88.1` | 2026-10-27 | https://www.npmjs.com/package/react-native/v/0.88.1 |
 | `react@19.3.0` (the web app is on 19.3.1; pnpm's isolated install keeps both) | 2026-09-09 | https://www.npmjs.com/package/react/v/19.3.0 |
-| `expo-constants@58.0.13` | 2026-10-21 | https://www.npmjs.com/package/expo-constants/v/58.0.13 |
-| `expo-status-bar@58.0.4` | 2026-10-21 | https://www.npmjs.com/package/expo-status-bar/v/58.0.4 |
-| `jest-expo@58.0.12` | 2026-10-21 | https://www.npmjs.com/package/jest-expo/v/58.0.12 |
-| `@react-native/jest-preset@0.88.0` (peer of jest-expo) | 2026-10-15 | https://www.npmjs.com/package/@react-native/jest-preset/v/0.88.0 |
+| `expo-constants@58.0.16` | 2026-11-11 | https://www.npmjs.com/package/expo-constants/v/58.0.16 |
+| `expo-status-bar@58.0.5` | 2026-11-11 | https://www.npmjs.com/package/expo-status-bar/v/58.0.5 |
+| `jest-expo@58.0.16` | 2026-11-26 | https://www.npmjs.com/package/jest-expo/v/58.0.16 |
+| `@react-native/jest-preset@0.88.1` (peer of jest-expo) | 2026-10-27 | https://www.npmjs.com/package/@react-native/jest-preset/v/0.88.1 |
 | `test-renderer@1.3.0` (peer of testing-library 14) | 2026-09-17 | https://www.npmjs.com/package/test-renderer/v/1.3.0 |
 | `@testing-library/react-native@14.1.0` | 2026-10-08 | https://www.npmjs.com/package/@testing-library/react-native/v/14.1.0 |
 | `jest@30.5.2`, `@types/jest@30.0.0` | 2026-09-18, 2025-06-16 | https://www.npmjs.com/package/jest/v/30.5.2 |
-| `eslint@10.13.0` | 2026-10-16 | https://www.npmjs.com/package/eslint/v/10.13.0 |
-| `typescript-eslint@8.72.0` | 2026-10-19 | https://www.npmjs.com/package/typescript-eslint/v/8.72.0 |
+| `eslint@10.16.0` | 2026-11-27 | https://www.npmjs.com/package/eslint/v/10.16.0 |
+| `typescript-eslint@8.74.0` | 2026-11-23 | https://www.npmjs.com/package/typescript-eslint/v/8.74.0 |
 | `@eslint/js@9.39.5` | 2026-07-10 | https://www.npmjs.com/package/@eslint/js/v/9.39.5 |
 | `eslint-plugin-react-native-a11y@3.5.1` | 2024-11-04 | https://www.npmjs.com/package/eslint-plugin-react-native-a11y/v/3.5.1 |
 | `@types/react@19.3.0`, `typescript@5.9.3` | 2026-09-09, 2025-09-30 | same pins as the web app |

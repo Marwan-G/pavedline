@@ -43,6 +43,7 @@ All notable changes to Pavedline are recorded here. The format follows
 - Build-time events: the API logs one JSON event per line (`app/events.py`, with `request_id`, `tenant_id` and secret scrubbing); `docs/observability/EVENTS.md` lists every event and `events_check.py` fails CI on an unregistered one; slices name their events, a `log-event` post-deploy check proves them on the local cluster, and step 12 chooses tools from the register.
 
 ### Changed
+- Starter template: security updates on the same major versions. Next.js 16.4.5, Expo 58.0.26, React Native 0.88.1, ESLint 10.16.0 and OpenTelemetry 1.45.2, and through them `cross-spawn`, `node-forge`, `ws` and `terser`; `zod` is no longer pulled in. `glob`, `minimatch` and `test-exclude`, used by the test tools, are lifted to fixed versions with overrides in `pnpm-workspace.yaml`, because their parents still ask for older ones. Still open: one low advisory in `minimatch` 11.0.9, until its fix is two weeks old.
 - `ui-ux-pro-max` is now optional: removed from the plugin dependencies, and `doctor` lists it as optional.
 
 ### Fixed
