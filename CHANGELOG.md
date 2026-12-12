@@ -7,6 +7,11 @@ All notable changes to Pavedline are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Blueprint: `/pavedline:start` opens a page on your own machine with two diagrams, what is built locally and what is built in the cloud, in plain words. Every step-0 choice is there on its recommended answer, to keep, change or comment on, and one approval replaces seven questions. `/pavedline:blueprint` opens it again. The chat questions stay for machines without a browser.
+- Pace: choose "Only what matters" and later design rounds come as one list of recommended answers; Claude stops for money, law, choices that are hard to undo, and anything you marked. Projects without a blueprint keep one question at a time.
+- README: pictures of what gets built, drawn from the same source as the page.
+- Grow: an optional prompt for a Claude Code scheduled task that drafts the weekly content review. It only writes a draft on its own branch.
+- Build: a suggested `/goal` line, so an approved wave runs from slice to slice without a "continue" each time.
 - Guardrails registry: the `guardrails` skill keeps `SYSTEM-GUARDRAILS.md` in your project, one entry per constraint (rule, enforcement, configuration, validation, source decision, status). Every decision answers four questions (introduces, modifies, removes, conflicts with) and the owner updates the registry in the same commit; slices name the guardrails they implement (`Guardrails:`), builders report them in their hand-off, reviewers check them, and a deploy can raise them to verified; a status rises only with evidence; a consistency review runs before steps 8 and 12, and the launch checklist has an item for it; a project started earlier is offered adoption once.
 - Step 12, go to production: `go-to-production` refuses until the plan is feature-complete and the integration wave is done, runs the infra intake, writes `INFRA.md`, `NEEDS.md`, `LAUNCH.md` and one decision record per answer, and prints every plan, apply and bootstrap for you to run; staging first, then production by pull request with `promote.py`; `launch_check.py` blocks "go live" until `LAUNCH.md` is satisfied.
 - Two infra profiles: bring your own Kubernetes (`bootstrap.sh`, proven on a second kind cluster in CI) and OCI/OKE (OpenTofu or Terraform files with a plan check that refuses destroys and replacements).

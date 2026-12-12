@@ -18,6 +18,14 @@ Pavedline is MIT-licensed and free. You pay for what you choose to use: Claude C
 minutes if your repository is private, and, much later, accounts such as Figma, app stores and a cloud. The
 [requirements](../README.md#requirements) table says when each is asked for.
 
+**What will it build, exactly?**
+Two pictures answer that: [on your machine and in the cloud](../README.md#what-gets-built). `/pavedline:start` opens
+them as a page you can click, before anything is installed.
+
+**Can it ask me fewer questions?**
+Yes. Choose *Only what matters* in the blueprint. Recommended answers then come as one list to approve, and Claude stops
+only for money, law, choices that are hard to undo and anything you marked.
+
 **Does it collect data?**
 No. Pavedline collects nothing. Every answer stays in your own repository. Pavedline sends nothing to its author or to any Pavedline service. The only network use is what you install and run yourself, for example npx fetching the Playwright MCP, or marketplace clones.
 
