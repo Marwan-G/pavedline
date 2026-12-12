@@ -43,6 +43,7 @@ All notable changes to Pavedline are recorded here. The format follows
 - Build-time events: the API logs one JSON event per line (`app/events.py`, with `request_id`, `tenant_id` and secret scrubbing); `docs/observability/EVENTS.md` lists every event and `events_check.py` fails CI on an unregistered one; slices name their events, a `log-event` post-deploy check proves them on the local cluster, and step 12 chooses tools from the register.
 
 ### Changed
+- Starter template: Next.js, Expo, React Native and their build tools, and OpenTelemetry raised to versions without known high-severity vulnerabilities.
 - `ui-ux-pro-max` is now optional: removed from the plugin dependencies, and `doctor` lists it as optional.
 
 ### Fixed
