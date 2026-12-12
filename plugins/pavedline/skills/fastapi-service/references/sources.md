@@ -1,6 +1,6 @@
 # Sources and pins for fastapi-service
 
-Checked 2026-11-09. Every pin is exact and at least two weeks old (published on or before 2026-10-26). `uv.lock` is resolved with `exclude-newer = "2026-10-26T00:00:00Z"`, so the transitive packages obey the same cutoff (checked: none of the 48 locked packages is newer). Re-check before bumping; these are facts at a date.
+Checked 2026-11-09. Every pin is exact and at least two weeks old (published on or before 2026-10-26). `uv.lock` is resolved with `exclude-newer = "2026-11-27T00:00:00Z"` (moved on 2026-12-12, when only `opentelemetry-api` changed, 1.45.1 to 1.45.2, for a security fix), so the transitive packages obey a two-week cutoff too. Re-check before bumping; these are facts at a date.
 
 ## Python packages (pyproject.toml, exact `==`)
 

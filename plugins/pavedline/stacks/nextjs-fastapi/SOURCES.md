@@ -10,8 +10,8 @@ before bumping. The Python side is in `skills/fastapi-service/references/sources
 
 | Package | Pin | Published | URL |
 |---|---|---|---|
-| `next` | `16.4.3` | 2026-10-23 | https://www.npmjs.com/package/next/v/16.4.3 |
-| `@next/mdx` | `16.4.3` | 2026-10-23 | https://www.npmjs.com/package/@next/mdx/v/16.4.3 |
+| `next` | `16.4.5` | 2026-11-03 | https://www.npmjs.com/package/next/v/16.4.5 |
+| `@next/mdx` | `16.4.5` | 2026-11-03 | https://www.npmjs.com/package/@next/mdx/v/16.4.5 |
 | `react` | `19.3.1` | 2026-10-14 | https://www.npmjs.com/package/react/v/19.3.1 |
 | `react-dom` | `19.3.1` | 2026-10-14 | https://www.npmjs.com/package/react-dom/v/19.3.1 |
 | `server-only` | `0.0.1` | 2022-09-03 | https://www.npmjs.com/package/server-only/v/0.0.1 |
@@ -31,7 +31,7 @@ before bumping. The Python side is in `skills/fastapi-service/references/sources
 | `pnpm` | `11.28.8` | 2026-10-22 | https://www.npmjs.com/package/pnpm/v/11.28.8 |
 
 Why these:
-- **Next.js 16.4.3** (16.4.5 was latest on 2026-11-09 but is under two weeks old). The spec asks for 16.3 or later.
+- **Next.js 16.4.5** (2026-12-12: fixes the advisories of 16.4.4 and older; 16.5 is a later minor, not needed for them). The spec asks for 16.3 or later.
   From 16.x the middleware convention is `proxy.ts` (the site uses it to set `X-Robots-Tag` from the runtime environment).
 - **TypeScript 5.9.3, not 6.0.3 or 7.0.2:** `openapi-typescript@7.13.0` declares `typescript ^5` as a peer, and the
   install reported an unmet peer with 6.0.3. 5.9.3 is the newest release that satisfies every peer; revisit when
@@ -79,12 +79,12 @@ Checked 2026-11-09; full table with URLs and dates, the ESLint-10 note for the a
 
 | Package | Pin | Published |
 |---|---|---|
-| `expo` | `58.0.19` (SDK 58; 58.0.20 and later are under two weeks) | 2026-10-23 |
-| `react` / `react-native` | `19.3.0` / `0.88.0` (Expo's version table for 58.0.19) | 2026-09-09 / 2026-10-15 |
-| `expo-constants`, `expo-status-bar` | `58.0.13`, `58.0.4` | 2026-10-21 |
-| `jest-expo`, `@react-native/jest-preset`, `test-renderer` | `58.0.12`, `0.88.0`, `1.3.0` | 2026-10-21, 2026-10-15, 2026-09-17 |
+| `expo` | `58.0.26` (SDK 58, raised 2026-12-12 for security fixes in its tools) | 2026-11-17 |
+| `react` / `react-native` | `19.3.0` / `0.88.1` (Expo's version table for 58.0.26) | 2026-09-09 / 2026-10-27 |
+| `expo-constants`, `expo-status-bar` | `58.0.16`, `58.0.5` | 2026-11-11 |
+| `jest-expo`, `@react-native/jest-preset`, `test-renderer` | `58.0.16`, `0.88.1`, `1.3.0` | 2026-11-26, 2026-10-27, 2026-09-17 |
 | `@testing-library/react-native`, `jest`, `@types/jest` | `14.1.0`, `30.5.2`, `30.0.0` | 2026-10-08, 2026-09-18, 2025-06-16 |
-| `eslint`, `typescript-eslint`, `@eslint/js` | `10.13.0`, `8.72.0`, `9.39.5` | 2026-10-16, 2026-10-19, 2026-07-10 |
+| `eslint`, `typescript-eslint`, `@eslint/js` | `10.16.0`, `8.74.0`, `9.39.5` | 2026-11-27, 2026-11-23, 2026-07-10 |
 | `eslint-plugin-react-native-a11y` | `3.5.1` (unmaintained since 2024, peer ESLint 8, works on ESLint 10 (tested); fallback fork `@volksverpetzer/eslint-plugin-react-native-a11y` 3.6.0, 2026-09-24) | 2024-11-04 |
 
 `pnpm-workspace.yaml` gained `allowBuilds` (`@parcel/watcher`, `unrs-resolver`: install scripts stay off).
