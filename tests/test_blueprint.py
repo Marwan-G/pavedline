@@ -5,11 +5,14 @@ import io
 import json
 import pathlib
 import re
+import socket
+import struct
 import sys
 import tempfile
 import threading
 import unittest
 import xml.etree.ElementTree as ET
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugins" / "pavedline"
@@ -211,6 +214,31 @@ class Server(unittest.TestCase):
         self.assertEqual(self.srv.outcome, "chat")
         self.assertFalse(self.out.exists())
 
+    def test_a_closed_tab_still_counts_and_only_the_first_answer_wins(self):
+        body = json.dumps(GOOD).encode()
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            s.sendall(("POST /%s/submit HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nOrigin: http://127.0.0.1:%d\r\n"
+                       "Content-Length: %d\r\n\r\n" % (self.srv.token, self.port, self.port, len(body))).encode() + body)
+            self.assertTrue(self.srv.done.wait(5))
+        self.assertEqual(self.srv.outcome, "approved")
+        self.assertEqual(self.srv.record["name"], "late-invoices")
+        self.assertEqual(self.req("POST", "/%s/submit" % self.srv.token, json.dumps({"action": "chat"}))[0].status, 409)
+        self.assertEqual(self.srv.outcome, "approved")
+
+    def test_a_lost_reply_does_not_hang_the_caller(self):
+        with mock.patch.object(blueprint.Handler, "_json", side_effect=BrokenPipeError):
+            with self.assertRaises((http.client.HTTPException, OSError)):
+                self.req("POST", "/%s/submit" % self.srv.token, json.dumps(GOOD))
+        self.assertTrue(self.srv.done.wait(5))
+        self.assertIsNotNone(self.srv.record)
+
+    def test_odd_content_length_is_refused(self):
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as s:
+            s.sendall(("POST /%s/submit HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nOrigin: http://127.0.0.1:%d\r\nContent-Length: "
+                       % (self.srv.token, self.port, self.port)).encode() + b"\xb2\r\n\r\n")
+            self.assertIn(b" 411 ", s.recv(200))
+
     def test_prefill_cannot_break_out_of_the_page(self):
         html = blueprint.build_page(blueprint.load_catalog(), {"product": "</script><script>alert(1)</script>"}, "t", {})
         self.assertNotIn("</script><script>alert(1)", html)
@@ -232,6 +260,18 @@ class Writes(unittest.TestCase):
             self.assertEqual(blueprint.main(["--svg", other]), 2)
             self.assertEqual(list(pathlib.Path(other).iterdir()), [])
 
+    def test_pictures_replace_a_symlink_and_never_follow_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d).resolve()
+            (root / "docs").mkdir()
+            victim = root / "victim"
+            victim.write_text("keep me")
+            (root / "docs/blueprint-local.svg").symlink_to(victim)
+            with contextlib.chdir(root):
+                self.assertEqual(blueprint.main(["--svg", "docs"]), 0)
+            self.assertEqual(victim.read_text(), "keep me")
+            self.assertFalse((root / "docs/blueprint-local.svg").is_symlink())
+
     def test_summary_keeps_each_answer_on_one_line(self):
         cat = blueprint.load_catalog()
         rec, _ = blueprint.validate(payload(notes={"api": "a\nOPINION on argocd: b"}), cat)
@@ -251,7 +291,7 @@ class Wiring(unittest.TestCase):
     def test_pace_is_honoured_by_the_shared_rules(self):
         t = self.text("plugins/pavedline/skills/state/references/step-rules.md")
         self.assertIn("BLUEPRINT.json", t)
-        for s in ("`essentials`", "`every`", "still gets its own decision record"):
+        for s in ("`Pace: essentials`", "Only that line counts", "`essentials`", "`every`", "still gets its own decision record"):
             self.assertIn(s, t)
         self.assertIn("BLUEPRINT.json", self.text("plugins/pavedline/skills/system-design/SKILL.md"))
 
@@ -263,7 +303,7 @@ class Wiring(unittest.TestCase):
 
     def test_scheduled_runs_are_drafts_and_self_contained(self):
         t = self.text("plugins/pavedline/skills/content-ops/references/scheduled-run.md")
-        for s in ("does not load", "never opens a pull request", "never writes `approved`", "/schedule", "research preview"):
+        for s in ("Do not open web pages", "does not load", "never opens a pull request", "never writes `approved`", "/schedule", "research preview"):
             self.assertIn(s, t)
         self.assertIn("scheduled-run.md", self.text("plugins/pavedline/skills/content-ops/SKILL.md"))
 

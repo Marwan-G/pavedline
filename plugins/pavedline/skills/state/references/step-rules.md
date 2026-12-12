@@ -26,7 +26,7 @@ Every decision answers the four guardrail questions in its "Guardrails" section,
 
 ## The pace the founder chose
 
-`docs/business/BLUEPRINT.json`, when it exists, holds `pace`. A project without the file keeps `every`.
+Decision 0004 carries one line, `Pace: essentials` or `Pace: every`, when the founder chose it in the blueprint. Only that line counts, never the `pace` in `docs/business/BLUEPRINT.json` alone. Without the line the pace is `every`.
 
 - `every`: one area at a time, as above.
 - `essentials`: show a round as ONE numbered list: every area in order, its recommended answer, what it changes, and its verified cost if it has one. Ask once, in the dialog: "Approve all (Recommended)" or "Change some". Pull an area out of the list and ask it on its own when any of these holds: it adds a paid service or an account; it is a legal, privacy or compliance choice; it is hard to undo (tenancy, data model, sign-in, anything that deletes); it changes an accepted decision; there is no safe default; or the founder changed it or wrote a note on it in the blueprint. The list never hides an area: each one is in the list or asked on its own, and each still gets its own decision record.
