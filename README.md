@@ -12,8 +12,8 @@ built, block by block, in plain words. You answer one question, who uses it; eve
 recommended answer to keep, change or comment on. One approval, and the work starts.
 
 > **Status: steps 0–12 work, from the first question to production.** Each step was run on a private trial product,
-> and CI deploys a generated starter product to local Kubernetes on every pull request. The latest tagged release is
-> still v0.1; the next release will carry all of it. Every feature below is marked with the release that delivers it.
+> and CI deploys a generated starter product to local Kubernetes on every pull request. The latest release is
+> v0.2.0, and it carries all of it. Every feature below is marked with the release that delivers it.
 
 <p align="center"><img src="docs/flow.svg" alt="The Pavedline flow in four bands: Discover (steps 0-3), Design (4-7), Deliver on local Kubernetes with GitOps (8-11, repeated per wave), then Production once (integration wave, step 12, launch, grow). You approve each step." width="100%"></p>
 
@@ -88,8 +88,8 @@ When your project reaches the local cluster, Pavedline creates:
 
 ## What you end up with
 
-When the flow is complete, your product lives in one repository like this. It is the **target layout**: v0.1 creates
-the memory files and `docs/`; `apps/`, `services/` and `infra/` arrive with the build steps (v0.3). Step 4 can change
+When the flow is complete, your product lives in one repository like this. Step 0 creates
+the memory files and `docs/`; `apps/`, `services/` and `infra/` arrive at step 6. Step 4 can change
 the backend or auth choice, and the tree follows it.
 
 ```
@@ -279,16 +279,16 @@ end to end, and from every place where that went wrong.
 
 | The usual way | Pavedline | Release |
 |---|---|---|
-| General skills you assemble yourself | **One path, step 0 → production.** Every step has inputs, output files, an owner and your approval | v0.1 → v0.4 |
+| General skills you assemble yourself | **One path, step 0 → production.** Every step has inputs, output files, an owner and your approval | v0.1 → v0.2 |
 | Context lost every session | **Memory lives in the repo:** `PRODUCT.md`, `STATE.md`, decision records, a glossary. A fresh session or a new teammate resumes from files | v0.1 |
 | Questions asked again and again | **Each kind of question has one owner** and is asked once, at the step where it matters | v0.1 |
-| Multi-tenancy bolted on later | **The first architecture question.** Row-level security forced on every table; a cross-tenant leak test at the merge gate | v0.2 → v0.3 |
-| "The agent wrote it, looks fine" | **Five gates per change:** tests first · blind code review · security review · adversarial review · verification. Scanners fail CI like a failing test | v0.3 |
-| Logging and tracing figured out after the first incident | **[Events defined while you build](#traceable-from-the-first-slice):** one JSON event per log line, a register CI keeps true, and step 12 picks monitoring from it | v0.3 → v0.4 |
-| Deployment is "your problem" | **GitOps from day one:** Helm and ArgoCD, every wave verified on Kubernetes on your machine | v0.1 (cluster) → v0.3 |
-| The website is an afterthought | **Website, blog, web app and mobile app** from one design system, with SEO and accessibility gates | v0.2 → v0.3 |
-| You find out late what it needs | **Accounts asked just in time.** Production infrastructure is asked once, at the end, with a list of exactly what is needed from you | v0.4 |
-| Rules written in prose | **Rules enforced** by CI and hooks | v0.1 → v0.3 |
+| Multi-tenancy bolted on later | **The first architecture question.** Row-level security forced on every table; a cross-tenant leak test at the merge gate | v0.2 |
+| "The agent wrote it, looks fine" | **Five gates per change:** tests first · blind code review · security review · adversarial review · verification. Scanners fail CI like a failing test | v0.2 |
+| Logging and tracing figured out after the first incident | **[Events defined while you build](#traceable-from-the-first-slice):** one JSON event per log line, a register CI keeps true, and step 12 picks monitoring from it | v0.2 |
+| Deployment is "your problem" | **GitOps from day one:** Helm and ArgoCD, every wave verified on Kubernetes on your machine | v0.1 (cluster) → v0.2 |
+| The website is an afterthought | **Website, blog, web app and mobile app** from one design system, with SEO and accessibility gates | v0.2 |
+| You find out late what it needs | **Accounts asked just in time.** Production infrastructure is asked once, at the end, with a list of exactly what is needed from you | v0.2 |
+| Rules written in prose | **Rules enforced** by CI and hooks | v0.1 → v0.2 |
 
 ## Is this waterfall?
 
@@ -328,9 +328,7 @@ Asked for **just in time**, never all on day one:
 | Release | What works | State |
 |---|---|---|
 | **v0.1** | steps 0–3 · memory files and hooks · `doctor` · local Kubernetes cluster (kind + ArgoCD + CNPG) · CI for the factory itself | released |
-| **v0.2** | steps 4–7: system design, compliance, data and API, architecture, Figma | on `main`, not yet released |
-| **v0.3** | steps 8–11: plan, build with the five gates and scanners, the `nextjs-fastapi` stack pack, Helm base chart, deploy to local, learn | on `main`, not yet released |
-| **v0.4** | integration wave, step 12 (infra profiles, staging, production, launch checklist), the Grow loop, the optional cockpit pane | on `main`, not yet released |
+| **v0.2** | steps 4–12: design, build with five gates, the starter product, deploy to local, production, then the Grow loop · the blueprint page · guardrails · the optional cockpit pane | released |
 | **v1.0** | Pavedline's CI deploys a generated starter product to kind on every PR, and a private trial product has completed steps 0–11 on local | next |
 
 ## Contributing

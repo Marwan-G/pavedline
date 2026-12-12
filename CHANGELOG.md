@@ -6,6 +6,24 @@ All notable changes to Pavedline are recorded here. The format follows
 
 ## [Unreleased]
 
+## 0.2.0 — 2026-12-12
+
+The whole path, from the first question to production. Version 0.1 stopped at the spec (step 3).
+
+### Highlights
+- **See it before you build it:** `/pavedline:start` opens a page with two pictures, your machine and your cloud, and takes the first choices in one approval.
+- **Design (steps 4–7), deliver on local Kubernetes (8–11), then production (step 12)** and the Grow loop after launch.
+- **A starter product** with an API, web app, website and mobile app, deployed to a local cluster by CI on every pull request.
+- **Guardrails:** one file in your project lists every limit and security rule, where it is enforced and how it is checked.
+
+### Upgrade from 0.1
+Run `/plugin marketplace update pavedline`, then `/reload-plugins`. Your project files are not changed. A project started with 0.1 continues from its `STATE.md`; it keeps one question at a time, and is offered the guardrails file once.
+
+### Known limits
+- The full path from the blueprint page to a created project has automated tests for the page and for the project script, but has not been run end to end by a person yet.
+- The OCI profile is checked statically only; nobody has applied it yet. The bring-your-own Kubernetes profile is proven on a second local cluster in CI.
+- Linux x86_64 is not tested yet. Windows is not supported.
+
 ### Added
 - Blueprint: `/pavedline:start` opens a page on your own machine with two diagrams, what is built locally and what is built in the cloud, in plain words. You choose who uses the product; every other step-0 choice starts on its recommended answer, to keep, change or comment on, and one approval replaces seven questions. `/pavedline:blueprint` opens it again. The chat questions stay for machines without a browser.
 - Pace: choose "Only what matters" and later design rounds come as one list of recommended answers; Claude stops for money, law, choices that are hard to undo, and anything you marked. Projects without a blueprint keep one question at a time.

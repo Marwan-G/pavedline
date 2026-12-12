@@ -1,7 +1,7 @@
 {
   "name": "pavedline",
   "displayName": "Pavedline",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Ship a multi-tenant SaaS to production with Claude Code, not a demo.",
   "author": {
     "name": "Marwan Ghubein",

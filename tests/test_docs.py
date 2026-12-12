@@ -46,8 +46,13 @@ class Docs(unittest.TestCase):
     def test_readme_status_line(self):
         readme = (ROOT / "README.md").read_text()
         self.assertIn("Status: steps 0–12 work", readme)
-        # no new release during this work (founder): the status line must say the tagged release is still v0.1
-        self.assertIn("latest tagged release is\n> still v0.1", readme)
+        # the status line, the roadmap and the changelog follow VERSION, so a release cannot forget one of them
+        version = (ROOT / "VERSION").read_text().strip()
+        self.assertIn("The latest release is\n> v%s" % version, readme)
+        self.assertRegex(readme, r"\| \*\*v%s\*\* \|.*\| released \|" % re.escape(version.rsplit(".", 1)[0]))
+        self.assertRegex((ROOT / "CHANGELOG.md").read_text(), r"(?m)^## %s — \d{4}-\d\d-\d\d$" % re.escape(version))
+        market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+        self.assertEqual([p["version"] for p in market["plugins"] if p["name"] == "pavedline"], [version])
 
     def test_readme_says_what_it_sets_up(self):
         t = (ROOT / "README.md").read_text()
