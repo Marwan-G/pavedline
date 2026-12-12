@@ -4,7 +4,7 @@
 |---|---|---|
 | **v0.1** | steps 0–3 · memory files and hooks · `doctor` · local Kubernetes cluster (kind + ArgoCD + CNPG) · CI for the factory itself | released |
 | **v0.2** | steps 4–12: design, build with five gates, the starter product, deploy to local, production, then the Grow loop · the blueprint page · guardrails · the optional cockpit pane | released |
-| **v1.0** | Pavedline's CI deploys a generated starter product to kind on every PR, and a private trial product has completed steps 0–11 on local | next |
+| **v1.0** | a real product built with Pavedline has completed every step and runs in a live cloud | next |
 
 ## The flow
 

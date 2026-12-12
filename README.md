@@ -2,7 +2,7 @@
 
 ## Build your SaaS from scratch to production, inside Claude Code
 
-Bring an idea. Get a website, a blog, a web app, a mobile app and an API, running on a real Kubernetes stack **on your
+Bring an idea. Get a website, a blog, a web app, an API and a mobile app, with a real Kubernetes stack running **on your
 own laptop**. Then send the same setup to your cloud.
 
 [![CI](https://github.com/Marwan-G/pavedline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Marwan-G/pavedline/actions/workflows/ci.yml)
@@ -12,8 +12,8 @@ own laptop**. Then send the same setup to your cloud.
 
 ## Quick start
 
-You need [Claude Code](https://code.claude.com/docs/en/setup) and a Mac or Linux computer with 16 GB of memory. Paste
-this in your terminal:
+You need [Claude Code](https://code.claude.com/docs/en/setup) and a Mac or Linux computer with 16 GB of memory. If
+other tools are missing, Pavedline offers to install them. Paste this in your terminal:
 
 ```bash
 mkdir my-product && cd my-product
@@ -56,17 +56,18 @@ Pavedline has opinions, so you do not start from a blank page. These are the one
 
 **Production starts on day one, on your laptop.**
 Kubernetes, Argo CD, Helm and PostgreSQL run on your computer from the first deploy. Once the downloads are done, the
-stack is up in about a minute. Your first cloud bill comes after the product works.
+base stack is up in about a minute. Your first cloud bill comes after the product works.
 
 **Git is the only door.**
-Nothing reaches a cluster by hand, on your laptop or in the cloud. Every change has an author, a reason and a way back.
+Once a cluster is set up, your apps reach it only through Git, on your laptop and in the cloud. Every change has an
+author, a reason and a way back.
 
 **Every limit is written down.**
 One guardrails file lists each security rule, limit and timeout, where it is enforced, and the test that proves it. A
 change that breaks a guardrail is rejected.
 
 **Monitoring starts with the first feature.**
-Code logs events as it is written. CI fails when an event is not documented, and each deploy checks that the event
+Code logs events as it is written. CI fails when an event is not documented, and the deploy checks that a new event
 really shows up. At launch you already know what to watch.
 
 **The database keeps customers apart.**
@@ -85,8 +86,8 @@ Decisions, state and next steps live in your repository. Close the session, come
 **You decide, once.**
 Claude recommends and you approve. Answer only what matters, or every question: your choice on the first page.
 
-The stack is an opinion too: FastAPI, PostgreSQL, Next.js, Expo, Kubernetes and Argo CD. You can change the backend and
-the sign-in provider. Kubernetes and Git deploys stay.
+The stack is an opinion too: FastAPI, PostgreSQL, Next.js, Expo, Kubernetes and Argo CD. You choose the sign-in
+provider. You can choose another backend, but only FastAPI comes with a ready-made starter.
 
 ## What you get
 
@@ -119,7 +120,7 @@ Other tools do that well. Windows is not supported yet.
 ## Where it stands
 
 The latest release is **v0.2.0**: every step from the first question to production. On every pull request, CI builds a
-starter product and deploys it to local Kubernetes. No product has gone all the way to a live cloud with it yet, and
+starter product and deploys its API, web app and website to local Kubernetes. No product has gone all the way to a live cloud with it yet, and
 we say so in the [known limits](CHANGELOG.md). Be one of the first, and
 [tell us what breaks](https://github.com/Marwan-G/pavedline/issues/new/choose).
 
