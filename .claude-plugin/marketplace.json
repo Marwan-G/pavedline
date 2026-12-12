@@ -15,7 +15,7 @@
     {
       "name": "pavedline",
       "source": "./plugins/pavedline",
-      "description": "Ship a multi-tenant SaaS to production with Claude Code, not a demo.",
+      "description": "Build your SaaS from scratch to production, inside Claude Code: plan it, build it, run the full stack on your own computer, then send it to your cloud.",
       "version": "0.2.0"
     },
     {
