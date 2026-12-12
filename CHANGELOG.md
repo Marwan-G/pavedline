@@ -20,6 +20,7 @@ The whole path, from the first question to production. Version 0.1 stopped at th
 Run `/plugin marketplace update pavedline`, then `/reload-plugins`. Your project files are not changed. A project started with 0.1 continues from its `STATE.md`; it keeps one question at a time, and is offered the guardrails file once.
 
 ### Known limits
+- No product has gone all the way to a live cloud with Pavedline yet.
 - The full path from the blueprint page to a created project has automated tests for the page and for the project script, but has not been run end to end by a person yet.
 - The OCI profile is checked statically only; nobody has applied it yet. The bring-your-own Kubernetes profile is proven on a second local cluster in CI.
 - Linux x86_64 is not tested yet. Windows is not supported.
