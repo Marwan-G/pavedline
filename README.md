@@ -19,8 +19,9 @@ in your own repository.
 built, block by block, in plain words. You answer one question, who uses it; every other choice already has a
 recommended answer to keep, change or comment on. One approval, and the work starts.
 
-> **Status: steps 0–12 work, from the first question to production.** Each step was run on a private trial product,
-> and CI deploys a generated starter product to local Kubernetes on every pull request. The latest release is
+> **Status: steps 0–12 work, from the first question to production.** On every pull request, CI builds a
+> starter product and deploys it to local Kubernetes. No product has gone all the way to a live cloud with it yet; the
+> [changelog](CHANGELOG.md) lists the known limits. The latest release is
 > v0.2.0, and it carries all of it. Every feature below is marked with the release that delivers it.
 
 <p align="center"><img src="docs/flow.svg" alt="The Pavedline flow in four bands: Discover (steps 0-3), Design (4-7), Deliver on local Kubernetes with GitOps (8-11, repeated per wave), then Production once (integration wave, step 12, launch, grow). You approve each step." width="100%"></p>
