@@ -5,8 +5,10 @@ import io
 import json
 import pathlib
 import re
+import shutil
 import socket
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
@@ -22,19 +24,44 @@ import blueprint  # noqa: E402
 import diagram  # noqa: E402
 
 GOOD = {"action": "approve", "name": "late-invoices", "product": "Chases late invoices for small shops.",
-        "answers": {}, "custom": {}, "notes": {}, "compliance": {}}
+        "answers": {"tenancy": "business"}, "custom": {}, "notes": {}, "compliance": {}}
 
 
 def payload(**kw):
-    return {**json.loads(json.dumps(GOOD)), **kw}
+    p = {**json.loads(json.dumps(GOOD)), **kw}
+    if isinstance(p["answers"], dict):
+        p["answers"] = {"tenancy": "business", **p["answers"]}
+    return p
+
+
+def values(env):
+    return (PLUGIN / "stacks/nextjs-fastapi/files/infra/k8s/apps/postgres" / ("values%s.yaml" % env)).read_text()
 
 
 class Catalog(unittest.TestCase):
     def setUp(self):
         self.cat = blueprint.load_catalog()
 
+    def test_only_tenancy_has_no_default(self):
+        # architecture-intake defines none: it is hard to undo, so a click on Approve must not decide it
+        self.assertEqual([c["id"] for c in self.cat["choices"] if c["default"] is None], ["tenancy"])
+        self.assertIn("There is no default", (PLUGIN / "skills/architecture-intake/SKILL.md").read_text())
+
+    def test_numbers_in_the_pictures_match_the_charts(self):
+        sub = {(v, n["id"]): n["sub"] for v, x in self.cat["views"].items() for n in x["nodes"]}
+        for view, env in (("local", "-local"), ("cloud", "-staging"), ("cloud", "-production")):
+            n = re.search(r"^  instances: (\d+)", values(env), re.M).group(1)
+            self.assertRegex(sub[(view, "postgres")], r"\b%s cop(y|ies)\b" % n)
+        days = re.search(r"retention: (\d+)d", values("")).group(1)
+        self.assertIn("every day, kept %s days" % days, sub[("cloud", "backups")])
+        self.assertRegex(values(""), r'schedule: "0 0 \d+ \* \* \*"')
+        self.assertIn("localhost:8080", sub[("local", "browser")])
+        self.assertIn("8080", (PLUGIN / "scripts/local-cluster/kind-config.yaml.tpl").read_text())
+
     def test_every_choice_has_one_recommended_default(self):
         for c in self.cat["choices"]:
+            if c["default"] is None:
+                continue
             ids = [o["id"] for o in c["options"]]
             self.assertEqual(len(ids), len(set(ids)), c["id"])
             want = c["default"] if isinstance(c["default"], list) else [c["default"]]
@@ -102,6 +129,23 @@ class Answers(unittest.TestCase):
     def check(self, p):
         return blueprint.validate(p, self.cat)
 
+    def test_who_uses_it_must_be_answered(self):
+        p = payload()
+        p["answers"] = {}
+        self.assertIn("Please choose one answer", " ".join(self.check(p)[1]))
+
+    def test_notes_belong_to_one_picture(self):
+        rec, errors = self.check(payload(notes={"cloud/mail": "Which vault?"}))
+        self.assertEqual(errors, [])
+        out = blueprint.summary(rec, self.cat)
+        self.assertIn("OPINION on In the cloud, Secrets vault: Which vault?", out)
+        self.assertNotIn("Pretend email", out)
+        self.assertTrue(self.check(payload(notes={"mail": "x"}))[1])
+
+    def test_the_runtime_already_here_is_recommended(self):
+        for have, want in (({"colima", "docker"}, None), ({"orb", "docker"}, "orbstack"), ({"docker"}, "docker-desktop"), (set(), None)):
+            self.assertEqual(blueprint.found_runtime(lambda t, h=have: t if t in h else None), want, have)
+
     def test_empty_answers_mean_the_recommended_defaults(self):
         rec, errors = self.check(payload())
         self.assertEqual(errors, [])
@@ -119,7 +163,7 @@ class Answers(unittest.TestCase):
     def test_bad_input_is_refused(self):
         for bad in (payload(product="  "), payload(answers={"tenancy": "nope"}), payload(answers={"nope": "x"}),
                     payload(name="Bad Name!"), payload(notes={"nope": "x"}), payload(answers=[]),
-                    payload(product="x" * 5000), payload(answers={"surfaces": "web"}), payload(notes={"api": 3}),
+                    payload(product="x" * 5000), payload(answers={"surfaces": "web"}), payload(notes={"local/api": 3}),
                     payload(answers={"backend": "other"}), payload(compliance={"x": "y"}), [], "x", None):
             _, errors = self.check(bad)
             self.assertTrue(errors, repr(bad)[:80])
@@ -201,10 +245,10 @@ class Server(unittest.TestCase):
         self.assertFalse(self.out.exists())
 
     def test_approve_writes_the_record(self):
-        r, _ = self.req("POST", "/%s/submit" % self.srv.token, json.dumps(payload(notes={"argocd": "Why not Flux?"})))
+        r, _ = self.req("POST", "/%s/submit" % self.srv.token, json.dumps(payload(notes={"local/argocd": "Why not Flux?"})))
         self.assertEqual(r.status, 200)
         rec = json.loads(self.out.read_text())
-        self.assertEqual(rec["notes"], {"argocd": "Why not Flux?"})
+        self.assertEqual(rec["notes"], {"local/argocd": "Why not Flux?"})
         self.assertEqual(self.srv.outcome, "approved")
         self.assertRegex(rec["approved_at"], r"^\d{4}-\d\d-\d\d \d\d:\d\d$")
 
@@ -244,6 +288,68 @@ class Server(unittest.TestCase):
         self.assertNotIn("</script><script>alert(1)", html)
 
 
+class Page(unittest.TestCase):
+    """The page is the whole of step 0, so its script runs here against a minimal document."""
+
+    def script(self, prefill):
+        html = blueprint.build_page(blueprint.load_catalog(), prefill, "t", {"git": True})
+        return re.search(r"<script>(.*)</script>", html, re.S).group(1)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_script_parses(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "page.js"
+            f.write_text(self.script({}))
+            r = subprocess.run(["node", "--check", str(f)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_every_id_the_script_uses_is_in_the_page(self):
+        html = (HERE / "page.html").read_text()
+        markup, script = html.split("<script>")
+        made = {"note"}  # created by the script
+        for i in set(re.findall(r'\$\("([a-z-]+)"\)', script)) - made - {"c-"}:
+            if not i.startswith("c-"):
+                self.assertIn('id="%s"' % i, markup, i)
+
+    def test_the_page_sends_what_the_server_reads(self):
+        script = (HERE / "page.html").read_text().split("<script>")[1]
+        sent = re.search(r'act\(\{action: "approve", (.*?)\}\,\n', script, re.S).group(1)
+        for key in ("name", "product", "answers", "custom", "notes", "compliance"):
+            self.assertRegex(sent, r"\b%s\b" % key)
+        for key in blueprint.COMPLIANCE_KEYS:
+            self.assertIn('"%s"' % key, script)
+
+    def test_an_earlier_answer_is_loaded_again(self):
+        rec, _ = blueprint.validate(payload(answers={"mode": "team"}, notes={"cloud/sms": "Who gets them?"}), blueprint.load_catalog())
+        data = json.loads(re.search(r"const DATA = (\{.*?\});\n", self.script(rec)).group(1))
+        self.assertEqual(data["prefill"], rec)
+
+    def test_main_opens_saves_and_reopens(self):
+        with tempfile.TemporaryDirectory() as d, contextlib.chdir(d):
+            for i, mode in enumerate(("solo", "team")):
+                seen = {}
+
+                def answer(url, mode=mode, seen=seen):
+                    host, token = re.match(r"http://([^/]+)/([^/]+)/", url).groups()
+                    c = http.client.HTTPConnection(host, timeout=5)
+                    c.request("GET", "/%s/" % token)
+                    seen["page"] = c.getresponse().read().decode()
+                    c.request("POST", "/%s/submit" % token, json.dumps(payload(answers={"mode": mode})), {"Origin": "http://" + host})
+                    seen["status"] = c.getresponse().status
+                with mock.patch.object(blueprint.webbrowser, "open", answer), mock.patch.object(blueprint, "can_open", lambda *a: (True, "")), \
+                        contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(blueprint.main(["--timeout", "5"]), 0)
+                self.assertEqual(seen["status"], 200)
+                self.assertIn("Approved.", out.getvalue())
+                self.assertEqual('"approved_at"' in seen["page"], i == 1, "the saved answers are loaded the second time")
+            self.assertEqual(json.loads(pathlib.Path(blueprint.OUT).read_text())["answers"]["mode"], "team")
+
+    def test_main_stops_after_the_timeout(self):
+        with tempfile.TemporaryDirectory() as d, contextlib.chdir(d), contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(blueprint, "can_open", lambda *a: (True, "")):
+            self.assertEqual(blueprint.main(["--no-open", "--timeout", "0"]), 5)
+
+
 class Writes(unittest.TestCase):
     def test_the_one_output_never_follows_a_symlink(self):
         with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as other:
@@ -274,7 +380,7 @@ class Writes(unittest.TestCase):
 
     def test_summary_keeps_each_answer_on_one_line(self):
         cat = blueprint.load_catalog()
-        rec, _ = blueprint.validate(payload(notes={"api": "a\nOPINION on argocd: b"}), cat)
+        rec, _ = blueprint.validate(payload(notes={"local/api": "a\nOPINION on argocd: b"}), cat)
         self.assertEqual(sum(x.startswith("OPINION") for x in blueprint.summary(rec, cat).splitlines()), 1)
 
 
@@ -287,6 +393,10 @@ class Wiring(unittest.TestCase):
         self.assertIn("scripts/blueprint/blueprint.py", t)
         self.assertIn("BLUEPRINT.json", t)
         self.assertIn("AskUserQuestion", t)
+
+    def test_installs_are_not_skipped_after_the_page(self):
+        self.assertIn("run the installs of section 1 that are still open", self.text("plugins/pavedline/skills/start/SKILL.md"))
+        self.assertIn("first the installs still open", self.text("plugins/pavedline/skills/blueprint/SKILL.md"))
 
     def test_pace_is_honoured_by_the_shared_rules(self):
         t = self.text("plugins/pavedline/skills/state/references/step-rules.md")

@@ -10,7 +10,7 @@ An area already answered by a decision is shown as `decided in NNNN` and not re-
 
 ## Agents
 
-Design work goes to the `architect` agent (subagent type `pavedline:architect`), vendor and version facts to the `researcher` agent (subagent type `pavedline:researcher`), each with a self-contained prompt: the files to read, the document to write, the report format. Run agents in the foreground and never wait on a background task or timer: a non-interactive session stalls or ends while it waits.
+Design work goes to the `architect` agent (subagent type `pavedline:architect`), vendor and version facts to the `researcher` agent (subagent type `pavedline:researcher`), each with a self-contained prompt: the files to read, the document to write, the report format. Run agents in the foreground and never wait on a background task or timer: a non-interactive session stalls or ends while it waits. One exception: the `blueprint` page, which opens only when a person is at the machine.
 
 ## How to ask
 
@@ -26,7 +26,7 @@ Every decision answers the four guardrail questions in its "Guardrails" section,
 
 ## The pace the founder chose
 
-Decision 0004 carries one line, `Pace: essentials` or `Pace: every`, when the founder chose it in the blueprint. Only that line counts, never the `pace` in `docs/business/BLUEPRINT.json` alone. Without the line the pace is `every`.
+Decision 0004 carries one line, `Pace: essentials` or `Pace: every`, when the founder chose it in the blueprint. Only that line counts, never the `pace` in `docs/business/BLUEPRINT.json` alone. Without the line the pace is `every`. To change the pace later, write a new decision that supersedes `0004`.
 
 - `every`: one area at a time, as above.
 - `essentials`: show a round as ONE numbered list: every area in order, its recommended answer, what it changes, and its verified cost if it has one. Ask once, in the dialog: "Approve all (Recommended)" or "Change some". Pull an area out of the list and ask it on its own when any of these holds: it adds a paid service or an account; it is a legal, privacy or compliance choice; it is hard to undo (tenancy, data model, sign-in, anything that deletes); it changes an accepted decision; there is no safe default; or the founder changed it or wrote a note on it in the blueprint. The list never hides an area: each one is in the list or asked on its own, and each still gets its own decision record.

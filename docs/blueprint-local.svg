@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 760" width="1240" height="760" role="img" aria-label="On your machine. Nothing here costs money and nothing is open to your network. One command removes it all." font-family="ui-rounded,&#x27;SF Pro Rounded&#x27;,&#x27;Avenir Next&#x27;,&#x27;Segoe UI&#x27;,system-ui,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 760" width="1240" height="760" role="img" aria-label="On your machine. Kubernetes is the program that runs your apps and restarts them when they fail; kind runs a small one on your own computer. It is free, closed to your network, and one command removes it all." font-family="ui-rounded,&#x27;SF Pro Rounded&#x27;,&#x27;Avenir Next&#x27;,&#x27;Segoe UI&#x27;,system-ui,sans-serif">
 <rect width="1240" height="760" rx="18" fill="var(--board,#E6EDE8)"/>
 <rect x="266" y="160" width="954" height="576" rx="16" fill="var(--board-frame,#F7FAF7)"/>
 <text x="290" y="196" font-size="18" font-weight="700" fill="var(--board-ink,#1F2A28)" text-anchor="start">Kubernetes (kind)</text>
@@ -113,7 +113,7 @@
 <text x="832" y="634" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">queue kept in Postgres</text>
 </g>
 <g class="node" data-node="postgres" data-surface="">
-<title>PostgreSQL: The database. Each row belongs to one customer and the database itself refuses to show it to another.</title>
+<title>PostgreSQL: The database. When many customers share it, each row belongs to one of them and the database itself refuses to show it to another.</title>
 <rect x="1010" y="504" width="188" height="62" rx="10" fill="#39489B"/>
 <text x="1104" y="531" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">PostgreSQL</text>
 <text x="1104" y="550" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">CloudNativePG, 1 copy</text>

@@ -17,7 +17,7 @@ Surfaces: per decision 0005, questions for a dropped surface are skipped (no mob
 
 ## 2. How to ask
 
-Rounds, not one long session. In each round, take the areas of `${CLAUDE_SKILL_DIR}/references/questions.md` in order, **one area at a time**, as the shared rules say. Costs are checked on the web (see `${CLAUDE_SKILL_DIR}/references/sources.md`) at expected user counts. A choice the founder already named is checked, not compared (see the top of `questions.md`). The step-4 answers in `docs/business/BLUEPRINT.json` (backend, sign-in, background work, search, AI, languages, regions) count as named by the founder: check each one, then confirm it at the founder's pace (shared rules, "The pace the founder chose").
+Rounds, not one long session. In each round, take the areas of `${CLAUDE_SKILL_DIR}/references/questions.md` in order, **one area at a time**, as the shared rules say. Costs are checked on the web (see `${CLAUDE_SKILL_DIR}/references/sources.md`) at expected user counts. A choice the founder already named is checked, not compared (see the top of `questions.md`). The step-4 answers in `docs/business/BLUEPRINT.json` (backend, sign-in, background work, search, AI, languages, regions) are leanings, not decisions. One listed under `changed` or `custom` was named by the founder: check it, do not compare it. The rest are Pavedline's defaults that the founder saw and left alone: run the area as usual. Confirm all of them at the founder's pace (shared rules, "The pace the founder chose").
 
 ### Round 1: platform
 

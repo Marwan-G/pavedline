@@ -16,7 +16,8 @@ An empty (or nearly empty) git repository. If it is not a git repository, you ar
 
 A page opens in your browser, served from your own machine. It loads nothing from the internet and sends nothing out.
 It has two pictures, **On your machine** and **In the cloud**. Select any block to read what it is, why it is there and
-when it arrives. Beside it are the questions below, each already on its recommended answer:
+when it arrives. Beside it are the questions below. One has no default, because it is hard to undo: who uses it. The others start on
+their recommended answer:
 
 - **Keep** what you agree with; you do not have to touch it.
 - **Change** an answer, and the picture marks it.

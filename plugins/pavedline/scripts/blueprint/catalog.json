@@ -5,7 +5,7 @@
    "title": "On your machine",
    "width": 1240,
    "height": 760,
-   "caption": "Nothing here costs money and nothing is open to your network. One command removes it all.",
+   "caption": "Kubernetes is the program that runs your apps and restarts them when they fail; kind runs a small one on your own computer. It is free, closed to your network, and one command removes it all.",
    "frame": {
     "x": 266,
     "y": 160,
@@ -224,7 +224,7 @@
      "kind": "data",
      "title": "PostgreSQL",
      "sub": "CloudNativePG, 1 copy",
-     "what": "The database. Each row belongs to one customer and the database itself refuses to show it to another.",
+     "what": "The database. When many customers share it, each row belongs to one of them and the database itself refuses to show it to another.",
      "why": "Keeping customers apart is too important to leave to app code alone.",
      "arrives": "Step 10, the first deploy.",
      "source": "PostgreSQL and CloudNativePG (Apache-2.0), open source"
@@ -452,7 +452,7 @@
    "title": "In the cloud",
    "width": 1240,
    "height": 760,
-   "caption": "The same shape, built twice: staging first, then production. You choose the cloud at step 12, when the product works.",
+   "caption": "The same shape, built twice: staging to rehearse, then production for real customers. You choose the cloud at step 12, when the product works. Outside accounts are proposed with their cost first.",
    "frame": {
     "x": 266,
     "y": 160,
@@ -584,7 +584,7 @@
      "kind": "edge",
      "title": "Cloudflare",
      "sub": "protects the front",
-     "what": "Receives visitors first and passes them through a private tunnel that your cluster opens from inside.",
+     "what": "Receives visitors first and passes them through a private tunnel that your cluster opens from inside. It is an account of yours, proposed first.",
      "why": "Your servers have no public address to attack.",
      "arrives": "Step 12. Your domain goes here."
     },
@@ -704,7 +704,7 @@
      "kind": "safe",
      "title": "Secrets vault",
      "sub": "never in Git",
-     "what": "Passwords and keys stay in your cloud's vault and are copied into the cluster.",
+     "what": "Passwords and keys stay in your cloud's vault. You place them in the cluster; they never go into Git.",
      "why": "A key in Git is a key lost.",
      "arrives": "Step 12."
     },
@@ -893,7 +893,7 @@
     "postgres",
     "safety"
    ],
-   "default": "business",
+   "default": null,
    "options": [
     {
      "id": "business",
@@ -1079,8 +1079,8 @@
     },
     {
      "id": "docker-desktop",
-     "label": "Docker Desktop",
-     "changes": "Use it if you already have it. Large companies need a paid plan."
+     "label": "The Docker I already have",
+     "changes": "Docker Desktop, or Docker Engine on Linux. Docker Desktop needs a paid plan in large companies."
     },
     {
      "id": "orbstack",
