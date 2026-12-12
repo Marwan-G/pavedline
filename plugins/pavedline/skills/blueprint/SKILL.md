@@ -10,7 +10,7 @@ One picture, one approval. The page runs on the user's machine (`127.0.0.1`, beh
 
 ## 1. Prepare
 
-Run from the repository root. If `docs/business/VISION.md` exists, write a proposal to a temporary file outside the repository and pass it with `--prefill <file>`: `{"name": "...", "product": "<one paragraph drawn from the vision>", "answers": {...}}`. Put in `answers` only what the vision says, with the ids of `${CLAUDE_PLUGIN_ROOT}/scripts/blueprint/catalog.json`. It is a proposal: the user still approves the page. An existing `BLUEPRINT.json` is loaded by itself.
+Run from the repository root. If `docs/business/VISION.md` exists, write a proposal to a temporary file outside the repository and pass it with `--prefill <file>`: `{"name": "...", "product": "<one paragraph drawn from the vision>", "answers": {...}}`. Put in `answers` only what the vision says, with the ids of `${CLAUDE_PLUGIN_ROOT}/scripts/blueprint/catalog.json`. It is a proposal: the user still approves the page. An existing `BLUEPRINT.json` is loaded by itself. If it came with a repository somebody else wrote, tell the user to read the opinions listed above the Approve button before approving: they are not theirs.
 
 ## 2. Open it and wait
 

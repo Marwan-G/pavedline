@@ -67,6 +67,8 @@ details.changed summary .state{background:var(--lane);color:#1F2A28;font-weight:
 .extra{padding:0 0 12px 32px}
 .go{border-top:2px solid var(--rule);padding:14px 22px 18px;background:var(--panel)}
 .go p{margin:0 0 10px}
+#said{margin:0 0 10px;padding:0 0 0 18px;max-height:132px;overflow-y:auto;font-size:15px}
+#said li{overflow-wrap:anywhere}
 .main{display:block;width:100%;border:0;border-radius:12px;background:var(--lane);color:#1F2A28;font-weight:800;font-size:18px;padding:14px;cursor:pointer}
 .main:hover{filter:brightness(1.05)} .main:disabled{opacity:.6;cursor:progress}
 .link{background:none;border:0;padding:8px 0 0;text-decoration:underline;cursor:pointer;color:var(--ink);font-size:15px}
@@ -110,6 +112,7 @@ details.changed summary .state{background:var(--lane);color:#1F2A28;font-weight:
     <div class="go">
       <ul class="errors" id="errors" role="alert" hidden></ul>
       <p id="count"></p>
+      <ul id="said" aria-label="Your opinions" hidden></ul>
       <button class="main" id="approve">Approve this blueprint</button>
       <button class="link" id="chat">Answer in the chat instead</button>
     </div>
@@ -136,7 +139,7 @@ for (const c of choices) {
 }
 for (const k of ["data", "countries", "rules"]) state.compliance[k] = text(obj(pre.compliance)[k]);
 const nodeIds = new Set(Object.values(catalog.views).flatMap(v => v.nodes.map(n => n.id)));
-for (const [k, v] of Object.entries(obj(pre.notes))) if ((nodeIds.has(k) || byId[k]) && text(v)) state.notes[k] = text(v);
+for (const [k, v] of Object.entries(obj(pre.notes))) if (nodeIds.has(k) && text(v)) state.notes[k] = text(v);
 
 let view = "local", current = "argocd", nameTouched = !!text(pre.name);
 $("product").value = text(pre.product); $("product").maxLength = DATA.maxText;
@@ -238,6 +241,9 @@ function refresh() {
   }
   const live = choices.filter(c => !skipped(c)), changed = live.filter(c => !same(state.answers[c.id], c.default)).length;
   const notes = Object.keys(state.notes).length;
+  $("said").hidden = !notes;
+  $("said").replaceChildren(...Object.entries(state.notes).map(([k, v]) => el("li", {},
+    el("strong", {textContent: Object.values(catalog.views).flatMap(x => x.nodes).find(n => n.id === k).title + ": "}), v)));
   $("count").textContent = `${live.length - changed} kept, ${changed} changed, ${notes} ${notes === 1 ? "opinion" : "opinions"}`;
 }
 const slug = s => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+|-+$/g, "").split("-").filter(w => !["a", "an", "the", "for", "of", "and"].includes(w)).slice(0, 3).join("-").slice(0, 40).replace(/-+$/, "");
@@ -268,6 +274,7 @@ $("approve").onclick = () => {
       "Blueprint approved", "Your answers are saved in your project. Go back to Claude Code to continue. You can close this page.");
 };
 $("chat").onclick = () => act({action: "chat"}, "See you in the chat", "Nothing was saved. Claude asks you the same questions one at a time.");
+if (Object.values(state.compliance).some(Boolean)) $("c-compliance").open = true;
 drawDetail(); refresh();
 </script>
 </body>

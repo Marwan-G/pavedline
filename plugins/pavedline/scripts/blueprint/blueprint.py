@@ -104,7 +104,7 @@ def validate(p, catalog):
     nodes = {n["id"] for v in catalog["views"].values() for n in v["nodes"]}
     notes = {}
     for k, v in p.get("notes", {}).items():
-        if k not in nodes | set(choices) or not _short_text(v):
+        if k not in nodes or not _short_text(v):
             errors.append("A note is too long or belongs to nothing: %.40s" % k)
         elif v.strip():
             notes[k] = v.strip()
@@ -133,13 +133,13 @@ def build_page(catalog, prefill, token, tools):
     return page.replace("/*DATA*/null", safe)
 
 
-def write_record(out, record):
+def write_file(out, text):
+    """Replace the file in one step. A symlink in its place is replaced, never followed."""
     out.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=out.parent, prefix=".blueprint-")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(record, f, ensure_ascii=False, indent=2)
-            f.write("\n")
+            f.write(text)
         os.chmod(tmp, 0o644)
         os.replace(tmp, out)
     except BaseException:
@@ -189,7 +189,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path != "/%s/submit" % self.server.token:
             return self._json(404, {"errors": ["not found"]})
         length = self.headers.get("Content-Length", "")
-        if not length.isdigit():
+        if not (length.isascii() and length.isdigit()):
             return self._json(411, {"errors": ["length required"]})
         if int(length) > MAX_BODY:
             self.close_connection = True
@@ -198,27 +198,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
             p = json.loads(self.rfile.read(int(length)).decode("utf-8"))
         except (ValueError, RecursionError):
             return self._json(400, {"errors": ["not valid JSON"]})
-        if isinstance(p, dict) and p.get("action") == "chat":
-            self._json(200, {"ok": True})
-            return self._finish("chat", None)
-        record, errors = validate(p, self.server.catalog)
+        chat = isinstance(p, dict) and p.get("action") == "chat"
+        record, errors = (None, []) if chat else validate(p, self.server.catalog)
         if errors:
             return self._json(400, {"errors": errors})
-        record["approved_at"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
         with self.server.lock:
             if self.server.outcome:
-                return self._json(409, {"errors": ["already answered"]})
-            try:
-                write_record(self.server.out, record)
-            except OSError as e:
-                return self._json(500, {"errors": ["Could not write the file: %s" % e.strerror]})
-            self.server.outcome = "approved"
-        self._json(200, {"ok": True})
-        self._finish("approved", record)
-
-    def _finish(self, outcome, record):
-        self.server.outcome, self.server.record = outcome, record
-        self.server.done.set()
+                return self._json(409, {"errors": ["This blueprint was already answered. Ask Claude to open it again."]})
+            if record:
+                record["approved_at"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                try:
+                    write_file(self.server.out, json.dumps(record, ensure_ascii=False, indent=2) + "\n")
+                except OSError as e:
+                    return self._json(500, {"errors": ["Could not write the file: %s" % e.strerror]})
+            self.server.outcome, self.server.record = "chat" if chat else "approved", record
+        try:
+            self._json(200, {"ok": True})
+        except OSError:
+            pass  # the tab closed before the reply; the answer is saved and still counts
+        finally:
+            self.server.done.set()
 
 
 def make_server(out, catalog, prefill, tools=None):
@@ -263,7 +262,7 @@ def main(argv=None):
             print("error: --svg needs a folder inside this project", file=sys.stderr)
             return 2
         for view in catalog["views"]:
-            (folder / ("blueprint-%s.svg" % view)).write_text(diagram.render(view, catalog), encoding="utf-8")
+            write_file(folder / ("blueprint-%s.svg" % view), diagram.render(view, catalog))
         return 0
     ok, why = can_open(os.environ, sys.platform)
     if args.check or not (ok or args.no_open):
@@ -272,6 +271,8 @@ def main(argv=None):
     try:
         out = safe_out(os.getcwd())
         source = pathlib.Path(args.prefill) if args.prefill else (out if out.is_file() else None)
+        if source and (source.suffix != ".json" or source.stat().st_size > MAX_BODY):
+            raise ValueError("the prefill must be a .json file of at most %d KB" % (MAX_BODY // 1024))
         prefill = json.loads(source.read_text(encoding="utf-8")) if source else {}
         if not isinstance(prefill, dict):
             raise ValueError("the prefill file is not a JSON object")
