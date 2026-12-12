@@ -409,7 +409,7 @@ class Wiring(unittest.TestCase):
         t = (ROOT / "README.md").read_text()
         for s in ("docs/blueprint-local.svg", "docs/blueprint-cloud.svg", "docs/blueprint-page.png"):
             self.assertIn(s, t)
-            self.assertLess(t.index(s), t.index("## Install"), s)
+            self.assertLess(t.index(s), t.index("## Read more"), s)
 
     def test_scheduled_runs_are_drafts_and_self_contained(self):
         t = self.text("plugins/pavedline/skills/content-ops/references/scheduled-run.md")

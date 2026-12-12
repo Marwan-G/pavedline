@@ -1,0 +1,25 @@
+# Roadmap
+
+| Release | What works | State |
+|---|---|---|
+| **v0.1** | steps 0–3 · memory files and hooks · `doctor` · local Kubernetes cluster (kind + ArgoCD + CNPG) · CI for the factory itself | released |
+| **v0.2** | steps 4–12: design, build with five gates, the starter product, deploy to local, production, then the Grow loop · the blueprint page · guardrails · the optional cockpit pane | released |
+| **v1.0** | Pavedline's CI deploys a generated starter product to kind on every PR, and a private trial product has completed steps 0–11 on local | next |
+
+## The flow
+
+| | Steps | You get |
+|---|---|---|
+| **Discover** | 0 Start · 1 Market + SEO · 2 Grill · 3 Spec | your product statement and first decisions, a competitor and pricing brief, an SEO strategy, a glossary, a spec with acceptance tests |
+| **Design** | 4 System design · 5 Data + API · 6 Architecture · 7 Figma | answers to every must-ask question (backend, auth, security, jobs, notifications, payments, regions), schema and ERD, OpenAPI, diagrams, every screen in every state |
+| **Deliver** | 8 Plan · 9 Build · 10 Deploy to local · 11 Learn | waves of tested, reviewed slices running on a real cluster on your machine |
+| **Production** | 12 Go to production | cloud staging, then production, verified, behind a launch checklist. Asked once, when everything works |
+
+How Pavedline itself is built and checked: [architecture](architecture.md).
+
+## Is this waterfall?
+
+No. Steps 0–7 decide the **expensive** things once, before code makes them costly to change: tenancy, data, auth,
+architecture, design. After that, work ships in **small waves** of slices, each tested, reviewed and running on
+Kubernetes. Any earlier step can be reopened with a recorded decision. A small fix takes the light path straight to
+build.

@@ -45,19 +45,37 @@ class Docs(unittest.TestCase):
 
     def test_readme_status_line(self):
         readme = (ROOT / "README.md").read_text()
-        self.assertIn("Status: steps 0–12 work", readme)
         # the status line, the roadmap and the changelog follow VERSION, so a release cannot forget one of them
         version = (ROOT / "VERSION").read_text().strip()
-        self.assertIn("The latest release is\n> v%s" % version, readme)
-        self.assertRegex(readme, r"\| \*\*v%s\*\* \|.*\| released \|" % re.escape(version.rsplit(".", 1)[0]))
+        self.assertIn("The latest release is **v%s**" % version, readme)
+        self.assertRegex((ROOT / "docs/roadmap.md").read_text(), r"\| \*\*v%s\*\* \|.*\| released \|" % re.escape(version.rsplit(".", 1)[0]))
         self.assertRegex((ROOT / "CHANGELOG.md").read_text(), r"(?m)^## %s — \d{4}-\d\d-\d\d$" % re.escape(version))
         market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
         self.assertEqual([p["version"] for p in market["plugins"] if p["name"] == "pavedline"], [version])
 
-    def test_readme_says_what_it_sets_up(self):
+    def test_readme_sells_first_and_links_the_details(self):
         t = (ROOT / "README.md").read_text()
+        order = ["## Build your SaaS from scratch to production", "docs/blueprint-page.png", "## Quick start",
+                 "## Why Pavedline exists", "## What we believe", "## What you get", "docs/blueprint-local.svg",
+                 "docs/blueprint-cloud.svg", "docs/flow.svg", "## Is it for you?", "## Where it stands", "## Read more"]
+        self.assertEqual([t.index(x) for x in order], sorted(t.index(x) for x in order))
+        self.assertLessEqual(len(t.splitlines()), 170, "details belong in docs/, not in the README")
+        for page in ("docs/install.md", "docs/what-you-get.md", "docs/roadmap.md", "docs/faq.md", "docs/architecture.md"):
+            self.assertIn("](%s)" % page, t)
+
+    def test_quick_start_adds_every_marketplace_a_dependency_needs(self):
+        t = (ROOT / "README.md").read_text()
+        quick = t.split("## Quick start")[1].split("\n## ")[0]
+        market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
+        for m in market["allowCrossMarketplaceDependenciesOn"]:
+            self.assertIn("claude plugin marketplace add anthropics/%s\n" % m, quick)
+        for s in ("claude plugin marketplace add Marwan-G/pavedline\n", "claude plugin install pavedline@pavedline\n", "/pavedline:start"):
+            self.assertIn(s, quick)
+        self.assertLess(quick.index("marketplace add Marwan-G"), quick.index("plugin install"))
+
+    def test_docs_say_what_it_sets_up(self):
+        t = (ROOT / "docs/what-you-get.md").read_text()
         self.assertIn("## What it sets up on your machine", t)
-        self.assertLess(t.index("## What it sets up on your machine"), t.index("## Install"))
         env = {}
         for line in (ROOT / "plugins/pavedline/scripts/local-cluster/versions.env").read_text().splitlines():
             if line.strip() and not line.startswith("#"):
@@ -73,16 +91,15 @@ class Docs(unittest.TestCase):
     def test_readme_privacy_and_install(self):
         t = (ROOT / "README.md").read_text()
         self.assertIn("Pavedline collects nothing. Every answer stays in your own repository.", t)
-        self.assertIn("/plugin marketplace add Marwan-G/pavedline", t)
-        install = t.split("## Why Pavedline exists")[0].split("## Install")[1]
+        self.assertIn("CREDITS.md", t)
+        install = (ROOT / "docs/install.md").read_text()
+        self.assertIn("/plugin marketplace add Marwan-G/pavedline", install)
         self.assertIn("/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill", install)
         self.assertIn("marketplace line is optional", install)
         self.assertNotIn("`figma`, `ui-ux-pro-max`", install)
-        self.assertIn("ui-ux-pro-max", t.split("## Install")[1])
         arch = (ROOT / "docs/architecture.md").read_text()
         self.assertIn("`ui-ux-pro-max` (optional)", arch)
         self.assertNotIn("five dependencies", arch)
-        self.assertIn("CREDITS.md", t)
 
     def test_third_party_notice(self):
         n = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
