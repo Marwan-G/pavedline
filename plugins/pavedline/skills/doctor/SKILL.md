@@ -15,6 +15,8 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py
 It prints a table (name, ok or missing, required or optional, fix) and a last line
 `doctor: all required checks passed` or `doctor: N required check(s) failed`.
 
+At step 0, when the blueprint page can be opened, report first and install after the user has seen the page (the `start` skill, section 1).
+
 Rules:
 
 - Install rule (founder, 2026-11-08): you install what is missing; the user does not have to. Before each install, tell the user in one short message what it will install, why (which Pavedline step needs it) and the exact command. Then run that command. Claude Code's permission prompt is the user's approval point. Do not install silently.

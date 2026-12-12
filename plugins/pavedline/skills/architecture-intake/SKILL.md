@@ -11,7 +11,7 @@ Do not ask a question already answered in `decisions/` or `PRODUCT.md`.
 
 ## Question 2: multi-tenant?
 
-Options: single-tenant, multi-tenant for businesses (organisations), or multi-tenant for consumers (B2C).
+Options: single-tenant, multi-tenant for businesses (organisations), or multi-tenant for consumers (B2C). There is no default: it is hard to undo, so the user chooses, in the chat and on the blueprint page.
 
 If multi-tenant, ask the isolation model next, as `Q2.1 of 7`:
 
@@ -39,7 +39,7 @@ Either way, the local cluster always runs CNPG, so every wave is verified agains
 
 ## Question 7: local runtime
 
-Default: **Colima with kind**. Alternatives if already installed: Docker Desktop or OrbStack. Check `doctor` output before recommending a change. The local cluster is named `pavedline-<project>`.
+Default: **Colima with kind**. Alternatives if already installed: Docker Desktop or OrbStack. Check `doctor` output before recommending a change. On Linux, Docker Engine counts as Docker. The blueprint page recommends what is already on the machine. The local cluster is named `pavedline-<project>`.
 
 ## Not asked here
 

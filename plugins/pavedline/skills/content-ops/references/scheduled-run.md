@@ -42,6 +42,6 @@ Rules, with no exceptions:
 - If something is missing, say so in the file and stop.
 ```
 
-The run never opens a pull request and never writes `approved`. In the next session on the founder's machine, the owner session reads the draft, checks its claims, folds what the founder accepts into `docs/growth/calendar.md`, and deletes the branch. Publishing follows the normal loop.
+The run never opens a pull request and never writes `approved`. In the next session on the founder's machine, the owner session reads the draft, checks its claims, folds what the founder accepts into `docs/growth/calendar.md`, writes `STATE.md ▶ GROW DUE` as after any run, and deletes the branch when the founder says so. Publishing follows the normal loop.
 
 **Not scheduled, on purpose:** the monthly review (it needs the founder's Search Console figures), anything that deploys, merges or touches the cloud, and slices of a wave (they need the local cluster).

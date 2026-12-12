@@ -63,6 +63,19 @@ def safe_out(root):
     return p
 
 
+def block_names(catalog):
+    """{"local/mail": "On your machine, Pretend email"}: the two pictures reuse ids for different blocks."""
+    return {"%s/%s" % (view, n["id"]): "%s, %s" % (v["title"], n["title"])
+            for view, v in catalog["views"].items() for n in v["nodes"]}
+
+
+def found_runtime(which):
+    """The container runtime already on this machine, so the page recommends that one; None keeps the default."""
+    if which("colima"):
+        return None
+    return "orbstack" if which("orb") else "docker-desktop" if which("docker") else None
+
+
 def _short_text(v):
     return isinstance(v, str) and len(v) <= MAX_TEXT
 
@@ -88,6 +101,9 @@ def validate(p, catalog):
             continue
         ids = [o["id"] for o in c["options"]]
         v = given.get(cid, c["default"])
+        if v is None:
+            errors.append("%s Please choose one answer." % c["title"])
+            continue
         if c.get("multi"):
             if not isinstance(v, list) or any(x not in ids for x in v):
                 errors.append("Not an option for %s." % c["title"])
@@ -99,9 +115,9 @@ def validate(p, catalog):
         if v == "other" and not (_short_text(custom.get(cid)) and custom[cid].strip()):
             errors.append("Name your own choice for %s." % c["title"])
         answers[cid] = v
-        if v != c["default"]:
+        if c["default"] is not None and v != c["default"]:
             changed.append(cid)
-    nodes = {n["id"] for v in catalog["views"].values() for n in v["nodes"]}
+    nodes = block_names(catalog)
     notes = {}
     for k, v in p.get("notes", {}).items():
         if k not in nodes or not _short_text(v):
@@ -240,10 +256,10 @@ def summary(record, catalog):
         names = {o["id"]: o["label"] for o in by[cid]["options"]}
         return ", ".join(names[x] for x in v) if isinstance(v, list) else one_line(record["custom"].get(cid, names[v]))
     lines = ["Product: " + one_line(record["product"]), "Name: " + record["name"]]
-    lines += ["%s %s: %s" % ("changed" if cid in record["changed"] else "kept   ", by[cid]["title"], label(cid))
+    lines += ["%s %s: %s" % ("chosen " if by[cid]["default"] is None else "changed" if cid in record["changed"] else "kept   ", by[cid]["title"], label(cid))
               for cid in record["answers"]]
     lines += ["compliance %s: %s" % (k, one_line(v)) for k, v in record["compliance"].items()]
-    lines += ["OPINION on %s: %s" % (k, one_line(v)) for k, v in record["notes"].items()]
+    lines += ["OPINION on %s: %s" % (block_names(catalog)[k], one_line(v)) for k, v in record["notes"].items()]
     return "\n".join(lines)
 
 
@@ -279,6 +295,9 @@ def main(argv=None):
     except (OSError, ValueError) as e:
         print("error: %s" % e, file=sys.stderr)
         return 2
+    runtime = found_runtime(shutil.which)
+    if runtime and not source:
+        prefill = {"answers": {"runtime": runtime}}
     srv = make_server(out, catalog, prefill, {t: shutil.which(t) is not None for t in TOOLS})
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = "http://127.0.0.1:%d/%s/" % (srv.server_address[1], srv.token)

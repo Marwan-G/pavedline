@@ -29,7 +29,7 @@ Pavedline collects nothing. Every answer stays in your own repository.
 
 ## 3. Show the blueprint
 
-When `--check` said a page can be opened, use the page. It shows the two diagrams (this machine, the cloud) and carries all seven questions with their recommended answers, so the user approves one picture instead of answering one question after another. Follow the `blueprint` skill: it opens the page, waits, and gives you the answers in `docs/business/BLUEPRINT.json`. Then go to section 4; its questions are answered.
+When `--check` said a page can be opened, use the page. It shows the two diagrams (this machine, the cloud) and carries all seven questions with their recommended answers, so the user approves one picture instead of answering one question after another. Follow the `blueprint` skill: it opens the page, waits, and gives you the answers in `docs/business/BLUEPRINT.json`. Then run the installs of section 1 that are still open, and go to section 4: the questions below are answered.
 
 Use the chat questions below only when there is no page, the user prefers the chat (exit code 4), or nobody answered (exit code 5).
 

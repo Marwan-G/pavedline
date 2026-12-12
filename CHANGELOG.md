@@ -7,7 +7,7 @@ All notable changes to Pavedline are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
-- Blueprint: `/pavedline:start` opens a page on your own machine with two diagrams, what is built locally and what is built in the cloud, in plain words. Every step-0 choice is there on its recommended answer, to keep, change or comment on, and one approval replaces seven questions. `/pavedline:blueprint` opens it again. The chat questions stay for machines without a browser.
+- Blueprint: `/pavedline:start` opens a page on your own machine with two diagrams, what is built locally and what is built in the cloud, in plain words. You choose who uses the product; every other step-0 choice starts on its recommended answer, to keep, change or comment on, and one approval replaces seven questions. `/pavedline:blueprint` opens it again. The chat questions stay for machines without a browser.
 - Pace: choose "Only what matters" and later design rounds come as one list of recommended answers; Claude stops for money, law, choices that are hard to undo, and anything you marked. Projects without a blueprint keep one question at a time.
 - README: pictures of what gets built, drawn from the same source as the page.
 - Grow: an optional prompt for a Claude Code scheduled task that drafts the weekly content review. It only writes a draft on its own branch.

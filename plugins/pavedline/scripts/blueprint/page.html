@@ -31,7 +31,7 @@ h2{font-size:20px;margin:0 0 4px;font-weight:800}
 h3{font-size:17px;margin:0;font-weight:700}
 .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .tabs button{border:0;background:var(--panel);padding:10px 20px;border-radius:999px;font-weight:700;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--road);color:#fff}
+.tabs button[aria-pressed=true]{background:var(--road);color:#fff}
 .board{overflow-x:auto;border-radius:18px}
 .board svg{display:block;width:100%;min-width:860px;height:auto}
 .caption{margin:12px 4px;color:var(--ink);max-width:75ch}
@@ -55,12 +55,13 @@ textarea{min-height:96px;resize:vertical}
 aside{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
 .scroll{overflow-y:auto;flex:1;padding:20px 22px 8px}
 .group{margin:26px 0 6px}
+fieldset{border:0;margin:0;padding:0;min-width:0} legend{padding:0}
 details{border-top:2px solid var(--rule)}
 summary{list-style:none;cursor:pointer;padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center}
 summary::-webkit-details-marker{display:none}
 summary .now{grid-column:1;color:var(--mute);font-size:15px}
 summary .state{grid-row:1/3;grid-column:2;font-size:14px;color:var(--mute)}
-details.changed summary .state{background:var(--lane);color:#1F2A28;font-weight:700;border-radius:999px;padding:3px 12px}
+details.changed summary .state,details.open-q summary .state{background:var(--lane);color:#1F2A28;font-weight:700;border-radius:999px;padding:3px 12px}
 .opt{display:grid;grid-template-columns:22px 1fr;gap:2px 10px;margin:0;padding:8px 0;font-weight:700;cursor:pointer}
 .opt input{margin:4px 0 0;width:18px;height:18px;accent-color:var(--plum)}
 .opt span.hint{grid-column:2}
@@ -84,13 +85,13 @@ details.changed summary .state{background:var(--lane);color:#1F2A28;font-weight:
 <body>
 <header>
   <h1>This is what you are about to build</h1>
-  <p>Nothing is installed yet. Select any block to see what it is and why it is there. Keep the plan as it is, or say what you want instead.</p>
+  <p>Nothing is installed yet. Select any block to see what it is and why it is there. Keep the plan as it is, or say what you want instead. One question is yours alone: who uses it.</p>
 </header>
 <main id="app">
   <section aria-label="Diagram">
-    <div class="tabs" role="tablist" id="tabs"></div>
-    <div class="board" data-view="local" role="tabpanel"><!--SVG:local--></div>
-    <div class="board" data-view="cloud" role="tabpanel" hidden><!--SVG:cloud--></div>
+    <div class="tabs" role="group" aria-label="Choose a picture" id="tabs"></div>
+    <div class="board" data-view="local"><!--SVG:local--></div>
+    <div class="board" data-view="cloud" hidden><!--SVG:cloud--></div>
     <p class="caption" id="caption"></p>
     <ul class="tools" id="tools" aria-label="Tools on this machine"></ul>
     <div class="card detail" id="detail" aria-live="polite"></div>
@@ -102,9 +103,9 @@ details.changed summary .state{background:var(--lane);color:#1F2A28;font-weight:
       <p class="hint" id="ph">Who it serves, the problem, and the one thing it must do well.</p>
       <textarea id="product" aria-describedby="ph"></textarea>
       <label for="name">Short name</label>
-      <p class="hint" id="nh">Names the local cluster. Small letters, digits and hyphens.</p>
+      <p class="hint" id="nh">Names your local setup. Small letters, digits and hyphens.</p>
       <input type="text" id="name" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="nh">
-      <div class="group"><h3>Decided now</h3><p class="hint">Costly to change later. Each starts on the recommended answer.</p></div>
+      <div class="group"><h3>Decided now</h3><p class="hint">Costly to change later. Answer the first one; the rest start on the recommended answer.</p></div>
       <div id="now"></div>
       <div class="group"><h3>Your lean for later</h3><p class="hint">Claude checks each one against your needs at step 4 before it counts.</p></div>
       <div id="later"></div>
@@ -138,22 +139,25 @@ for (const c of choices) {
   if (text(obj(pre.custom)[c.id])) state.custom[c.id] = text(pre.custom[c.id]);
 }
 for (const k of ["data", "countries", "rules"]) state.compliance[k] = text(obj(pre.compliance)[k]);
-const nodeIds = new Set(Object.values(catalog.views).flatMap(v => v.nodes.map(n => n.id)));
-for (const [k, v] of Object.entries(obj(pre.notes))) if (nodeIds.has(k) && text(v)) state.notes[k] = text(v);
+const blocks = new Map(Object.entries(catalog.views).flatMap(([v, x]) => x.nodes.map(n => [v + "/" + n.id, x.title + ", " + n.title])));
+for (const [k, v] of Object.entries(obj(pre.notes))) if (blocks.has(k) && text(v)) state.notes[k] = text(v);
 
+const unanswered = c => state.answers[c.id] === null;
 let view = "local", current = "argocd", nameTouched = !!text(pre.name);
 $("product").value = text(pre.product); $("product").maxLength = DATA.maxText;
 $("name").value = text(pre.name);
 
 const skipped = c => Object.entries(c.unless || {}).some(([k, vals]) => vals.includes(state.answers[k]));
 const label = c => { const v = state.answers[c.id];
+  if (v === null) return "Please choose";
   if (c.multi) return c.options.filter(o => v.includes(o.id)).map(o => o.label).join(", ");
   return v === "other" && state.custom[c.id] ? state.custom[c.id] : c.options.find(o => o.id === v).label; };
 
 function drawChoice(c) {
-  const d = el("details", {id: "c-" + c.id});
+  const d = el("details", {id: "c-" + c.id}), set = el("fieldset");
   const now = el("span", {className: "now"}), st = el("span", {className: "state"});
-  d.append(el("summary", {}, el("h3", {textContent: c.title}), now, st), el("p", {className: "hint", textContent: c.ask}));
+  d.append(el("summary", {}, el("h3", {textContent: c.title}), now, st), set);
+  set.append(el("legend", {className: "hint", textContent: c.ask}));
   const other = el("input", {type: "text", value: state.custom[c.id] || "", maxLength: DATA.maxText, placeholder: "Name it"});
   other.setAttribute("aria-label", c.title + ": your own choice");
   const otherBox = el("div", {className: "extra"}, other);
@@ -166,9 +170,9 @@ function drawChoice(c) {
       refresh(); if (o.id === "other") other.focus();
     };
     const rec = c.multi ? c.default.includes(o.id) : c.default === o.id;
-    d.append(el("label", {className: "opt"}, i, el("span", {textContent: o.label + (rec && !c.multi ? " (recommended)" : "")}),
+    set.append(el("label", {className: "opt"}, i, el("span", {textContent: o.label + (rec && !c.multi ? " (recommended)" : "")}),
       el("span", {className: "hint", textContent: o.changes})));
-    if (o.id === "other") d.append(otherBox);
+    if (o.id === "other") set.append(otherBox);
   }
   other.oninput = () => { state.custom[c.id] = other.value; refresh(); };
   let comp;
@@ -180,11 +184,12 @@ function drawChoice(c) {
       i.oninput = () => { state.compliance[k] = i.value; };
       const l = el("label", {textContent: q}); l.htmlFor = i.id; comp.append(l, i);
     }
-    d.append(comp);
+    set.append(comp);
   }
   d.refresh = () => {
-    const changed = !same(state.answers[c.id], c.default);
-    d.hidden = skipped(c); now.textContent = label(c); st.textContent = changed ? "Changed" : "Keep";
+    const open = unanswered(c), changed = c.default !== null && !same(state.answers[c.id], c.default);
+    d.hidden = skipped(c); now.textContent = label(c); st.textContent = open ? "Your choice" : c.default === null ? "Chosen" : changed ? "Changed" : "Kept";
+    d.classList.toggle("open-q", open);
     d.classList.toggle("changed", changed); otherBox.hidden = state.answers[c.id] !== "other";
     if (comp) comp.hidden = state.answers[c.id] !== "yes";
   };
@@ -194,7 +199,7 @@ const drawn = choices.map(c => { const d = drawChoice(c); $(c.step === 0 ? "now"
 
 for (const [id, v] of Object.entries(catalog.views)) {
   const b = el("button", {textContent: v.title, onclick: () => { view = id; refresh(); }});
-  b.setAttribute("role", "tab"); b.dataset.tab = id; $("tabs").append(b);
+  b.dataset.tab = id; $("tabs").append(b);
 }
 for (const g of document.querySelectorAll(".node")) {
   g.setAttribute("role", "button"); g.setAttribute("tabindex", "0");
@@ -208,21 +213,23 @@ function drawDetail() {
   const n = catalog.views[view].nodes.find(x => x.id === current), box = $("detail");
   if (!n) { box.hidden = true; return; }
   box.hidden = false;
+  const key = view + "/" + n.id;
   const facts = el("dl");
   for (const [k, v] of [["Arrives", n.arrives], ["Made by", n.source]]) if (v) facts.append(el("dt", {textContent: k}), el("dd", {textContent: v}));
   const left = el("div", {}, el("h2", {textContent: n.title}), el("p", {textContent: n.what}), el("p", {textContent: n.why}), facts);
   const linked = choices.filter(c => (c.nodes || []).includes(n.id) && !skipped(c));
   for (const c of linked) left.append(el("button", {className: "link", textContent: "Change: " + c.title, onclick: () => {
     const d = $("c-" + c.id); d.open = true; d.scrollIntoView({block: "center"}); d.querySelector("summary").focus(); }}), el("br"));
-  const area = el("textarea", {id: "note", value: state.notes[n.id] || "", maxLength: DATA.maxText, placeholder: "For example: why this one? Could we use something else?"});
-  area.oninput = () => { if (area.value.trim()) state.notes[n.id] = area.value; else delete state.notes[n.id]; refresh(); };
+  const area = el("textarea", {id: "note", value: state.notes[key] || "", maxLength: DATA.maxText, placeholder: "For example: why this one? Could we use something else?"});
+  area.oninput = () => { if (area.value.trim()) state.notes[key] = area.value; else delete state.notes[key]; refresh(); };
   const lab = el("label", {textContent: "Your opinion or question"}); lab.htmlFor = "note";
   box.replaceChildren(left, el("div", {}, lab, el("p", {className: "hint", textContent: "Claude answers it in the chat before anything is built."}), area,
-    el("button", {className: "keep", textContent: "Keep as planned", onclick: () => { area.value = ""; delete state.notes[n.id]; refresh(); }})));
+    el("button", {className: "keep", textContent: "Keep as planned", onclick: () => { area.value = ""; delete state.notes[key]; refresh(); }})));
 }
 
 function refresh() {
-  for (const b of document.querySelectorAll("[data-tab]")) b.setAttribute("aria-selected", b.dataset.tab === view);
+  $("errors").hidden = true;
+  for (const b of document.querySelectorAll("[data-tab]")) b.setAttribute("aria-pressed", b.dataset.tab === view);
   for (const p of document.querySelectorAll("[data-view]")) p.hidden = p.dataset.view !== view;
   $("caption").textContent = catalog.views[view].caption; $("tools").hidden = view !== "local";
   if ($("detail").dataset.view !== view) { $("detail").dataset.view = view; drawDetail(); }
@@ -231,7 +238,7 @@ function refresh() {
     const s = g.dataset.surface;
     g.classList.toggle("off", !!s && !state.answers.surfaces.includes(s));
     g.classList.toggle("on", g.dataset.node === current);
-    const flagged = !!state.notes[g.dataset.node] || choices.some(c => !skipped(c) && (c.nodes || []).includes(g.dataset.node) && !c.multi && !same(state.answers[c.id], c.default));
+    const flagged = !!state.notes[g.closest("[data-view]").dataset.view + "/" + g.dataset.node] || choices.some(c => !skipped(c) && (c.nodes || []).includes(g.dataset.node) && !c.multi && c.default !== null && !same(state.answers[c.id], c.default));
     let m = g.querySelector(".mark");
     if (flagged && !m) { const r = g.querySelector("rect");
       m = document.createElementNS("http://www.w3.org/2000/svg", "circle"); m.setAttribute("class", "mark"); m.setAttribute("r", 9);
@@ -239,11 +246,11 @@ function refresh() {
       m.setAttribute("fill", "#FFC531"); m.setAttribute("stroke", "#2A3331"); m.setAttribute("stroke-width", 3); g.append(m); }
     if (!flagged && m) m.remove();
   }
-  const live = choices.filter(c => !skipped(c)), changed = live.filter(c => !same(state.answers[c.id], c.default)).length;
+  const live = choices.filter(c => !skipped(c) && c.default !== null), changed = live.filter(c => !same(state.answers[c.id], c.default)).length;
   const notes = Object.keys(state.notes).length;
   $("said").hidden = !notes;
   $("said").replaceChildren(...Object.entries(state.notes).map(([k, v]) => el("li", {},
-    el("strong", {textContent: Object.values(catalog.views).flatMap(x => x.nodes).find(n => n.id === k).title + ": "}), v)));
+    el("strong", {textContent: blocks.get(k) + ": "}), v)));
   $("count").textContent = `${live.length - changed} kept, ${changed} changed, ${notes} ${notes === 1 ? "opinion" : "opinions"}`;
 }
 const slug = s => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+|-+$/g, "").split("-").filter(w => !["a", "an", "the", "for", "of", "and"].includes(w)).slice(0, 3).join("-").slice(0, 40).replace(/-+$/, "");
@@ -268,12 +275,19 @@ async function act(body, title, line) {
   $("approve").disabled = false;
 }
 $("approve").onclick = () => {
-  const answers = Object.fromEntries(choices.filter(c => !skipped(c)).map(c => [c.id, state.answers[c.id]]));
+  const missing = choices.find(c => !skipped(c) && unanswered(c));
+  if (missing && $("product").value.trim()) {
+    const d = $("c-" + missing.id); d.open = true; d.scrollIntoView({block: "center"}); d.querySelector("input").focus();
+    return fail([missing.title + " Please choose one answer."]);
+  }
+  const answers = Object.fromEntries(choices.filter(c => !skipped(c)).map(c => [c.id, state.answers[c.id]]).filter(([, v]) => v !== null));
   act({action: "approve", name: $("name").value.trim(), product: $("product").value, answers, custom: state.custom, notes: state.notes,
        compliance: Object.fromEntries(Object.entries(state.compliance).filter(([, v]) => v.trim()))},
       "Blueprint approved", "Your answers are saved in your project. Go back to Claude Code to continue. You can close this page.");
 };
 $("chat").onclick = () => act({action: "chat"}, "See you in the chat", "Nothing was saved. Claude asks you the same questions one at a time.");
+for (const s of document.querySelectorAll(".board svg")) s.setAttribute("role", "group");
+if (choices.some(unanswered)) $("c-" + choices.find(unanswered).id).open = true;
 if (Object.values(state.compliance).some(Boolean)) $("c-compliance").open = true;
 drawDetail(); refresh();
 </script>
