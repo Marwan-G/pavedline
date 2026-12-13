@@ -6,7 +6,7 @@ All notable changes to Pavedline are recorded here. The format follows
 
 ## [Unreleased]
 
-## 0.2.0 — 2026-12-12
+## 0.2.0 — 2026-12-13
 
 The whole path, from the first question to production. Version 0.1 stopped at the spec (step 3).
 
