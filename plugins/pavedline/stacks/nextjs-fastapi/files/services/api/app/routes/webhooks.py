@@ -1,4 +1,4 @@
-"""Signed webhook receivers: POST /webhooks/clerk (Svix) and POST /webhooks/stripe.
+"""Signed webhook receivers: POST /webhooks/logto, /webhooks/clerk (Svix) and /webhooks/stripe.
 Outside /v1 and not in the contract.
 
 A route exists only when its secret is configured. Order: raw body -> verify the signature and timestamp ->
@@ -13,6 +13,7 @@ retry after a lost 2xx is acknowledged, so it does not keep retrying or disable 
 
 import json
 import logging
+from datetime import datetime
 from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Header, Request
@@ -25,6 +26,8 @@ from app.services.webhook_events import MAX_EVENT_ID_LENGTH, claim_event
 from app.services.webhook_signatures import (
     VerifiedEvent,
     WebhookError,
+    check_logto_age,
+    verify_logto,
     verify_stripe,
     verify_svix,
 )
@@ -51,6 +54,28 @@ def _stripe_event_id(body: bytes) -> str:
     return event_id
 
 
+def _logto_event(body: bytes) -> tuple[str, float]:
+    """The delivery id and creation time of a VERIFIED Logto event. `deliveryId` stays the same when Logto
+    resends (since 1.47.0); an event without a usable one cannot be deduplicated, so it is refused."""
+    try:
+        event: Any = json.loads(body)
+    except ValueError:  # UnicodeDecodeError included
+        event = None
+    fields = cast(dict[str, object], event) if isinstance(event, dict) else {}
+    delivery_id, created_at = fields.get("deliveryId"), fields.get("createdAt")
+    try:
+        if not isinstance(delivery_id, str) or not isinstance(created_at, str):
+            raise ValueError
+        if not 0 < len(delivery_id) <= MAX_EVENT_ID_LENGTH or not delivery_id.isprintable():
+            raise ValueError
+        at = datetime.fromisoformat(created_at)
+        if at.tzinfo is None:
+            raise ValueError
+        return delivery_id, at.timestamp()
+    except (ValueError, OverflowError) as exc:
+        raise ApiError(400, "webhook_event_invalid", "The event has no usable id or time") from exc
+
+
 async def _accept(engine: DbEngine, verified: VerifiedEvent, event_id: str) -> JSONResponse:
     async with engine.connect() as conn, conn.begin():
         if not await claim_event(conn, verified.provider, event_id):
@@ -64,6 +89,24 @@ async def _accept(engine: DbEngine, verified: VerifiedEvent, event_id: str) -> J
 def build_router(settings: Settings) -> APIRouter:
     router = APIRouter(prefix="/webhooks", include_in_schema=False)
     tolerance = settings.webhook_tolerance_seconds
+
+    if settings.webhook_logto_secret is not None:
+        logto_secret = settings.webhook_logto_secret.get_secret_value()
+
+        @router.post("/logto")
+        async def logto(  # pyright: ignore[reportUnusedFunction]
+            request: Request,
+            engine: DbEngine,
+            signature: Annotated[str | None, Header(alias="logto-signature-sha-256")] = None,
+        ) -> JSONResponse:
+            body = await request.body()  # the raw bytes the provider signed
+            try:
+                verify_logto(logto_secret, body=body, signature_header=signature)
+                delivery_id, created_at = _logto_event(body)
+                check_logto_age(created_at, tolerance=tolerance)
+            except WebhookError as exc:
+                raise _refuse(exc) from exc
+            return await _accept(engine, VerifiedEvent("logto", delivery_id, int(created_at)), delivery_id)
 
     if settings.webhook_clerk_secret is not None:
         clerk_secret = settings.webhook_clerk_secret.get_secret_value()

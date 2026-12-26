@@ -47,11 +47,14 @@ class TokenFactory:
         self.rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         self.other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         self.ec_key = ec.generate_private_key(ec.SECP256R1())
+        self.ec384_key = ec.generate_private_key(ec.SECP384R1())  # what Logto signs with
         jwk: dict[str, Any] = json.loads(RSAAlgorithm.to_jwk(self.rsa_key.public_key()))
         jwk.update({"kid": KID, "alg": "RS256", "use": "sig"})
         ec_jwk: dict[str, Any] = json.loads(ECAlgorithm.to_jwk(self.ec_key.public_key()))
         ec_jwk.update({"kid": "test-key-ec", "alg": "ES256", "use": "sig"})
-        self.jwks: dict[str, Any] = {"keys": [jwk, ec_jwk]}
+        ec384_jwk: dict[str, Any] = json.loads(ECAlgorithm.to_jwk(self.ec384_key.public_key()))
+        ec384_jwk.update({"kid": "test-key-ec384", "alg": "ES384", "use": "sig"})
+        self.jwks: dict[str, Any] = {"keys": [jwk, ec_jwk, ec384_jwk]}
 
     def jwks_client(self) -> StaticJWKSClient:
         return StaticJWKSClient(self.jwks)
@@ -67,7 +70,7 @@ class TokenFactory:
         issuer: str = ISSUER,
         audience: str = AUDIENCE,
         expires_in: int = 300,
-        claim: str = "o.id",
+        claim: str = "organization_id",
         algorithm: str = "RS256",
         kid: str | None = None,
         key: Any = None,
@@ -90,7 +93,7 @@ class TokenFactory:
         if extra:
             payload.update(extra)
         if key is None:
-            key = self.ec_key if algorithm == "ES256" else self.rsa_key
+            key = {"ES256": self.ec_key, "ES384": self.ec384_key}.get(algorithm, self.rsa_key)
         if kid is None:
-            kid = "test-key-ec" if algorithm == "ES256" else KID
+            kid = {"ES256": "test-key-ec", "ES384": "test-key-ec384"}.get(algorithm, KID)
         return jwt.encode(payload, key, algorithm=algorithm, headers={"kid": kid})

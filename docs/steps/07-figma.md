@@ -1,6 +1,6 @@
 # Step 7: Figma
 
-Starts when `STATE.md` says `STEP: 7` and you say go. Skill: `design-system-contract`. Agents: `designer` (the only one that writes to Figma) and `design-verifier` (blind gate).
+Starts when `STATE.md` says `STEP: 7` and you type `/pavedline-next`. Skill: `design-system-contract`. Agents: `designer` (the only one that writes to Figma) and `design-verifier` (blind gate).
 
 ## What it is for
 

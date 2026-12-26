@@ -1,0 +1,34 @@
+# Local (kind). *.localtest.me is this machine; inside the cluster up.sh points it at the Gateway, so the address is
+# the same for the browser and for the web app's server.
+workloads:
+  logto:
+    env:
+      ENDPOINT: http://auth.localtest.me:8080
+      # Logto refuses to call private addresses. Only locally the webhook goes to the API inside the cluster
+      # (http://app-api-api.api.svc.cluster.local/webhooks/logto); this is kind's Service range.
+      SSRF_ALLOWED_ADDRESSES: 10.96.0.0/16
+    route:
+      hostnames: ["auth.localtest.me"]
+      requestHeaders:
+        set: {X-Forwarded-Proto: http}
+    networkPolicy:
+      extraEgress:
+        # Webhooks to the API inside the cluster.
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: api
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: api
+          ports:
+            - port: 8000
+              protocol: TCP
+        # The mail catcher (up.sh --fakes).
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: fakes
+          ports:
+            - port: 1025
+              protocol: TCP

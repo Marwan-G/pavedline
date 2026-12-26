@@ -1,4 +1,4 @@
-# Shared by every environment; values-<environment>.yaml overrides it. No credential lives in this chart: the three role
+# Shared by every environment; values-<environment>.yaml overrides it. No credential lives in this chart: the role
 # passwords are Secrets named below (locally scripts/local_secrets.sh creates them; in the cloud the vault does, PR 3).
 
 # The PostgreSQL major comes from the product's database decision: apply_stack.py --postgres-major N writes the image
@@ -31,6 +31,16 @@ secrets:
   runtime: db-runtime
   admin: db-admin
 
+# pavedline-begin: logto
+# Logto (sign-in, infra/k8s/apps/logto) keeps its data in its own database on this server, so the same instances and
+# backups cover it. Its role may create roles (Logto makes one per tenant) but cannot touch the product's roles, and the
+# product database refuses it (roles.sql revokes CONNECT from PUBLIC).
+logto:
+  enabled: true
+  database: logto
+  passwordSecret: db-logto
+# pavedline-end
+
 pooler:
   name: db-pooler-rw
   instances: 1
@@ -46,6 +56,10 @@ networkPolicy:
   allowFrom:
     - namespace: api
       ports: [5432]
+    # pavedline-begin: logto
+    - namespace: logto
+      ports: [5432]
+    # pavedline-end
     - namespace: cnpg-system   # the operator reads instance status and drives the instances
 
 # Backups: continuous WAL archiving and scheduled base backups to S3-compatible storage through the Barman Cloud

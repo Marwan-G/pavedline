@@ -775,7 +775,7 @@ class Static(unittest.TestCase):
         pack = (PACK.parent / "pack.yaml").read_text()
         surfaces = set(_re.findall(r"^  (\w+):$", pack.split("surfaces:")[1].split("\nshared:")[0], _re.M))
         for a in json.loads(DEPLOY_JSON.read_text())["apps"]:
-            self.assertIn(a["surface"], surfaces)
+            self.assertIn(a["surface"], surfaces | {"logto"})  # logto: the sign-in choice, not a surface
 
     def test_post_deploy_check_is_in_the_pack_and_executable(self):
         self.assertTrue(os.access(CHECKER, os.X_OK))

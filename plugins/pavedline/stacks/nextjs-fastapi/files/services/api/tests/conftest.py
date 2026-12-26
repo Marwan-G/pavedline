@@ -33,6 +33,7 @@ ROLES_SQL = API_DIR / "db" / "roles.sql"
 WEBHOOK_OVERRIDES = (
     "max_body_bytes",
     "webhook_clerk_secret",
+    "webhook_logto_secret",
     "webhook_stripe_secret",
     "webhook_tolerance_seconds",
 )

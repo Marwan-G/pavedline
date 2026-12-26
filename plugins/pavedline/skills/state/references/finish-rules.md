@@ -6,7 +6,7 @@ One home for how a session, a slice, a wave and a step end. Every step skill fol
 
 | Where you are | The piece of work | It ends when |
 |---|---|---|
-| Steps 0 to 8, 10, 11, 12 | one step (a step with several skills may take one session per skill) | its outputs are written and its gate is answered |
+| Steps 0 to 8, 10, 11, 12 | one step (a step with several skills may take one session per skill; `NEXT` then names the next skill) | its outputs are written and its gate is answered |
 | Step 9, building | one slice | the slice is merged, or parked |
 | Grow | one run | its report is written |
 
@@ -22,12 +22,12 @@ A step or slice always ends in one of these. "Still open" is not one of them.
 2. **DONE, WITH CARRIED ITEMS:** the outputs are usable and what is left does not make them wrong. Each open item gets an entry in `docs/CARRIED.md` (id, what is open, what closes it, by when) and one short line under `STATE.md ▶ LEFT BEHIND`. Never carry a failing test on money, sign-in, tenancy or lost data, a blocker from a reviewer, or a gate that did not run.
 3. **BLOCKED:** it cannot go on without the founder or an outside event. Write the one thing needed in `WAITING.md`, set `NEXT` to other work that is not blocked if there is any, and stop.
 
-A founder-only check (a sign-in, a click, a look at a screen) goes to `WAITING.md` with exact steps. Ask for it once. If the rest of the step is proven, close the step as DONE, WITH CARRIED ITEMS; step 12 does not start while a carried item is open.
+A founder-only check (a sign-in, a click, a look at a screen) goes to `WAITING.md` with exact steps. Ask for it once. If the rest of the step is proven, close the step as DONE, WITH CARRIED ITEMS; an item whose `Must close before` is step 12 is closed by a slice of the last wave or the integration wave, and step 12 starts only when none of those is open. An item marked `no deadline` stops nothing.
 
 ## Limits
 
 - **A wave has at most 6 slices.** `plan_graph.py check` refuses a bigger one unless its building has started. More work is the next wave.
-- **A slice gets at most two fix rounds** after its first review. If a blocker is still there, stop: split the slice or park it, and ask the founder which.
+- **A slice gets at most two fix rounds** after its first review. If a blocker is still there, stop: split the slice or park it, and ask the founder which. **Parked** means it leaves this wave: its branch stays, its section moves out of the plan, its tests go to the plan header's `Deferred:` line, and one carried item says why. The wave then goes on without it.
 - **A design comparison gets at most two fix rounds.** What is left goes to the founder as one list: accept, or carry.
 - **At most 10 carried items.** With 10 open, the next wave starts with a slice that closes some.
 - **A step asks only its own areas.** An idea that appears on the way becomes one file in `docs/intent/`, `Status: proposed`. It does not add an area, a round or a slice to the work in hand.

@@ -13,12 +13,16 @@ SEMVER = r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"
 
 MIN_SVIX_KEY_BYTES = 16  # Svix secrets decode to 24 to 64 bytes; shorter is not a real secret
 MIN_STRIPE_SECRET_LENGTH = 16  # `whsec_` plus at least 10 characters
+MIN_LOGTO_SECRET_LENGTH = 24  # Logto generates 32 characters
+# Logto retries for 24 hours and its events are accepted for 25 (webhook_signatures.py), so an id must be
+# remembered for longer than that or a captured request could be replayed after the purge.
+MIN_LOGTO_RETENTION_DAYS = 2
 
 
 class Settings(BaseSettings):
     """Environment variables (case-insensitive): APP_ENV, DATABASE_URL, DATABASE_OWNER_URL,
     AUTH_ISSUER, AUTH_AUDIENCE, AUTH_JWKS_URL, AUTH_TENANT_CLAIM, LOG_LEVEL, DB_POOL_SIZE, DB_MAX_OVERFLOW,
-    MAX_BODY_BYTES, MIN_APP_VERSION, WEBHOOK_CLERK_SECRET, WEBHOOK_STRIPE_SECRET,
+    MAX_BODY_BYTES, MIN_APP_VERSION, WEBHOOK_LOGTO_SECRET, WEBHOOK_CLERK_SECRET, WEBHOOK_STRIPE_SECRET,
     WEBHOOK_TOLERANCE_SECONDS,
     WEBHOOK_EVENT_RETENTION_DAYS."""
 
@@ -36,10 +40,10 @@ class Settings(BaseSettings):
     auth_audience: str | None = None
     auth_jwks_url: str | None = None
     # The claim holding the tenant (organisation) id; a dotted path reaches into nested claims.
-    # Default `o.id`: Clerk session token v2 nests the organisation under `o` (v2 is Clerk's default since
-    # 2025-04-14). Clerk's v1 tokens used a flat `org_id`: set AUTH_TENANT_CLAIM=org_id for those.
+    # Default `organization_id`: Logto's organization-level API token (checked on a real 1.47.0 token).
+    # Clerk session token v2 nests it under `o`: set AUTH_TENANT_CLAIM=o.id (v1 used a flat `org_id`).
     # Confirm on a decoded development token at the first auth slice.
-    auth_tenant_claim: str = "o.id"
+    auth_tenant_claim: str = "organization_id"
     # Requests with a larger body are refused with 413 before parsing and before authentication.
     max_body_bytes: int = 1024 * 1024
     # Oldest mobile app version the API still serves (plain MAJOR.MINOR.PATCH). Sent on every response as
@@ -48,7 +52,9 @@ class Settings(BaseSettings):
     min_app_version: str = Field(default="0.0.0", pattern=SEMVER)
 
     # Signed webhooks (routes/webhooks.py). A provider's route exists only when its secret is set: `whsec_...`
-    # from the Clerk (Svix) endpoint, `whsec_...` from the Stripe endpoint or `stripe listen`. Never in code.
+    # from the Clerk (Svix) endpoint, `whsec_...` from the Stripe endpoint or `stripe listen`, the webhook's
+    # signing key (32 characters, no prefix) from Logto. Never in code.
+    webhook_logto_secret: SecretStr | None = None
     webhook_clerk_secret: SecretStr | None = None
     webhook_stripe_secret: SecretStr | None = None
     # A signed timestamp further than this from now (past or future) is refused. Never 0 (no check at all).
@@ -60,13 +66,23 @@ class Settings(BaseSettings):
     db_pool_size: int = 5
     db_max_overflow: int = 5
 
-    @field_validator("webhook_clerk_secret", "webhook_stripe_secret", mode="before")
+    @field_validator("webhook_logto_secret", "webhook_clerk_secret", "webhook_stripe_secret", mode="before")
     @classmethod
     def blank_secret_is_not_configured(cls, value: Any) -> Any:
         """A blank value (a Helm default, `${X:-}`) means "not configured": no route."""
         raw = value.get_secret_value() if isinstance(value, SecretStr) else value
         if isinstance(raw, str) and not raw.strip():
             return None
+        return value
+
+    @field_validator("webhook_logto_secret")
+    @classmethod
+    def logto_secret_is_well_formed(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            raw = value.get_secret_value().strip()
+            if len(raw) < MIN_LOGTO_SECRET_LENGTH:
+                raise ValueError("WEBHOOK_LOGTO_SECRET is too short to be a Logto signing key")
+            return SecretStr(raw)
         return value
 
     @field_validator("webhook_clerk_secret")
@@ -92,6 +108,12 @@ class Settings(BaseSettings):
                 raise ValueError("WEBHOOK_STRIPE_SECRET must start with `whsec_`")
             return SecretStr(raw)
         return value
+
+    @model_validator(mode="after")
+    def remember_logto_events_longer_than_its_retries(self) -> Self:
+        if self.webhook_logto_secret and self.webhook_event_retention_days < MIN_LOGTO_RETENTION_DAYS:
+            raise ValueError("WEBHOOK_EVENT_RETENTION_DAYS must be at least 2 with WEBHOOK_LOGTO_SECRET")
+        return self
 
     @model_validator(mode="after")
     def require_auth_in_production(self) -> Self:

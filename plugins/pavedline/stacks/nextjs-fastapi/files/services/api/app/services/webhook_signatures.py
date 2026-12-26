@@ -1,8 +1,11 @@
-"""Webhook signature verification for the two default schemes: Svix (Clerk) and Stripe.
+"""Webhook signature verification for the three built-in schemes: Logto, Svix (Clerk) and Stripe.
 
 Pure functions over the RAW request body bytes (never re-serialised JSON). Constant-time comparison, a
 timestamp window in both directions, several signatures accepted (secret rotation). No HTTP, no database.
 
+Logto:  header logto-signature-sha-256: HMAC-SHA256 over the body with the webhook's signing key; hex digest.
+        No timestamp header: the event's own `createdAt` and `deliveryId` are inside the signed body, so read
+        them after verification and check them with `check_logto_age`.
 Svix:   headers svix-id, svix-timestamp, svix-signature (space-separated `v1,<base64>` entries); secret
         `whsec_<base64>`; HMAC-SHA256 over `{id}.{timestamp}.{body}`; the digest is base64.
 Stripe: header `Stripe-Signature: t=<unix>,v1=<hex>[,v1=<hex>][,v0=...]`; HMAC-SHA256 over `{t}.{body}`
@@ -18,6 +21,7 @@ import time
 from dataclasses import dataclass
 
 DEFAULT_TOLERANCE_SECONDS = 300
+LOGTO_MAX_AGE_SECONDS = 25 * 3600  # its retries last up to 24 hours
 # Defence in depth: an empty or tiny key never verifies (Settings enforces the real minimum).
 MIN_KEY_BYTES = 8
 MAX_SIGNATURES = 16  # a header with more entries than any rotation needs is hostile
@@ -52,6 +56,23 @@ def _any_equal(expected: str, candidates: list[str]) -> bool:
     for cand in candidates[:MAX_SIGNATURES]:
         ok |= hmac.compare_digest(expected.encode(), cand.encode())  # no early exit: constant work
     return ok
+
+
+def verify_logto(secret: str, *, body: bytes, signature_header: str | None) -> None:
+    if len(secret.encode()) < MIN_KEY_BYTES:
+        raise ValueError("The webhook secret is empty or too short")
+    if not signature_header:
+        raise WebhookError("missing", "The logto-signature-sha-256 header is required")
+    expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    if not _any_equal(expected, [signature_header]):
+        raise WebhookError("invalid", "The signature does not match")
+
+
+def check_logto_age(created_at: float, *, tolerance: int = DEFAULT_TOLERANCE_SECONDS) -> None:
+    """Logto resends a failed delivery for 24 hours with the same body, so the past window is a day long."""
+    now = time.time()
+    if created_at > now + tolerance or created_at < now - LOGTO_MAX_AGE_SECONDS:
+        raise WebhookError("invalid", "The event is outside the allowed window")
 
 
 def verify_svix(

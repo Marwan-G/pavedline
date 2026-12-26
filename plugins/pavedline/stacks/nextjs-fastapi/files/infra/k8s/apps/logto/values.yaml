@@ -1,0 +1,107 @@
+# Logto, the default sign-in service: open source, runs in this cluster. Shared by every environment;
+# values-<environment>.yaml overrides it. No credential here: secrets are referenced by name.
+#
+# The ADMIN CONSOLE has no route, on purpose. Logto decides by the request's host name, not by the port, whether a request
+# is for the console, and it believes X-Forwarded-Host. So the route below removes that header, and only the Gateway may
+# reach the pod: without both, anyone could ask for the console through the public address. Open it from your machine:
+#   kubectl -n logto port-forward deploy/app-logto-logto 3002:3002     then http://localhost:3002
+# The first person to open it creates the administrator, so do that right after the first deploy.
+priorityClassName: app-critical
+
+gateway:
+  name: shared
+  namespace: gateway
+  sectionName: http
+
+workloads:
+  logto:
+    # 1.47.0, published 2026-12-07; multi-arch index digest. To upgrade: read the release notes, change the digest here
+    # and appVersion in Chart.yaml; the PreSync Job below then runs that version's database changes.
+    image:
+      repository: ghcr.io/logto-io/logto
+      digest: "sha256:178f43826ac7fca253e1bb730ad6b18a969bec17894fd462ad655f8de4cd8bbf"
+    port: 3001
+    servicePort: 80
+    replicas: 1
+    args: ["start"]
+    env:
+      ADMIN_ENDPOINT: http://localhost:3002
+      TRUST_PROXY_HEADER: "1"        # TLS ends in front of the Gateway
+      DATABASE_POOL_SIZE: "5"        # per pool; Logto opens several pools per pod and shares the server with the product
+      npm_config_cache: /tmp/npm
+      CI: "true"
+    secretEnv:
+      - name: DB_URL
+        secretName: logto-db
+        key: DB_URL
+    probes:
+      liveness:
+        path: /api/status
+        initialDelaySeconds: 30
+        failureThreshold: 6
+        timeoutSeconds: 5
+      readiness:
+        path: /api/status
+        timeoutSeconds: 5
+    resources:
+      requests: {cpu: 100m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1Gi}
+    tmpSizeLimit: 256Mi
+    extraEmptyDirs:
+      - name: alteration-scripts
+        mountPath: /etc/logto/packages/cli/alteration-scripts
+        sizeLimit: 128Mi
+    route:
+      enabled: true
+      pathPrefix: /
+      requestHeaders:
+        remove: [X-Forwarded-Host, Forwarded]
+        set: {X-Forwarded-Proto: https}   # TLS ends before the Gateway, which would say http; values-local.yaml says http
+    networkPolicy:
+      ingress:
+        # Only the Gateway's data plane. The API and the web app come through it too.
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  gateway.envoyproxy.io/owning-gateway-name: shared
+                  gateway.envoyproxy.io/owning-gateway-namespace: gateway
+          ports:
+            - port: 3001
+              protocol: TCP
+      egress:
+        # Its database (directly, not through the pooler: Logto keeps its own pools).
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: postgres
+              podSelector:
+                matchLabels:
+                  cnpg.io/cluster: db
+                  cnpg.io/instanceRole: primary
+          ports:
+            - port: 5432
+              protocol: TCP
+        # Social and enterprise sign-in providers (443) and the mail server (465, 587): public addresses only.
+        - to:
+            - ipBlock:
+                cidr: 0.0.0.0/0
+                except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+          ports:
+            - {port: 443, protocol: TCP}
+            - {port: 465, protocol: TCP}
+            - {port: 587, protocol: TCP}
+    # PreSync Job, same image: creates the tables on a first deploy, then applies this version's changes. Safe to repeat.
+    migrations:
+      enabled: true
+      command: ["sh", "-c", "npm run cli -- db seed --swe && npm run cli -- db alteration deploy latest"]
+      backoffLimit: 6
+      databaseUrlEnv: DB_URL
+      databaseUrlSecret:
+        name: logto-db
+        key: DB_URL
+      env:
+        npm_config_cache: /tmp/npm
+        CI: "true"

@@ -153,6 +153,13 @@ class StateBudgetTests(Project):
         self.write("STATE.md", STATE + ("y" * 900 + "\n") * 20)
         self.assertEqual(self.write_state(STATE + ("y" * 899 + "\n") * 19).returncode, 0)
 
+    def test_removing_lines_from_a_file_over_the_line_cap_is_allowed(self):
+        self.stamp()
+        self.write("STATE.md", STATE + "z\n" * 100)
+        self.assertEqual(self.write_state(STATE + "z\n" * 80).returncode, 0)
+        self.assertEqual(self.write_state(STATE + "z\n" * 100).returncode, 2)
+        self.assertEqual(self.write_state(STATE + "z\n" * 101).returncode, 2)
+
     def test_a_project_not_upgraded_yet_is_warned_never_blocked(self):
         r = self.write_state(STATE + "x" * 2000)
         self.assertEqual(r.returncode, 0)
@@ -264,6 +271,14 @@ class UpgradeTests(Project):
         self.assertTrue((self.dir / "docs/CARRIED.md").is_file())
         self.commit()
         self.assertIn("up to date", self.script("upgrade_project.py").stdout)
+
+    def test_a_file_where_a_folder_is_needed_leaves_nothing_behind(self):
+        self.write("docs", "a file\n")
+        self.commit()
+        r = self.script("upgrade_project.py", "--apply")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertEqual(git(self.dir, "status", "--porcelain"), "")
 
     def test_other_template_files_are_listed_not_added(self):
         r = self.script("upgrade_project.py", "--apply")

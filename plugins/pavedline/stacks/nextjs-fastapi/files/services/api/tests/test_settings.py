@@ -31,7 +31,7 @@ def test_production_with_auth_settings_is_valid() -> None:
         auth_audience="acme-api",
         auth_jwks_url="https://issuer.test/jwks.json",
     )
-    assert settings.auth_tenant_claim == "o.id"  # Clerk session token v2
+    assert settings.auth_tenant_claim == "organization_id"  # Logto organization token
     assert settings.max_body_bytes == 1024 * 1024
 
 

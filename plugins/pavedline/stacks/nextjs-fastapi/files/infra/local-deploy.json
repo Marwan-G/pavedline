@@ -10,6 +10,14 @@
       "checks": []
     },
     {
+      "name": "logto",
+      "surface": "logto",
+      "image": null,
+      "wait": "rollout",
+      "host": "auth.localtest.me",
+      "checks": ["/oidc/jwks"]
+    },
+    {
       "name": "api",
       "surface": "api",
       "image": {"context": "services/api", "dockerfile": "services/api/Dockerfile"},

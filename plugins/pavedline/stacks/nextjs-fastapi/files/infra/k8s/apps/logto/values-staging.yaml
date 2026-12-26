@@ -1,0 +1,9 @@
+# Staging. Step 6 replaces the hostname. ENDPOINT is what tokens name as their issuer (https://auth.staging.example.com/oidc): once
+# people have signed in, do not change it. Webhooks go to the API's public https address, so no private address is allowed.
+workloads:
+  logto:
+    replicas: 1
+    env:
+      ENDPOINT: https://auth.staging.example.com
+    route:
+      hostnames: ["auth.staging.example.com"]

@@ -75,6 +75,20 @@ Once Pavedline loads, `/pavedline:doctor` checks every tool and skill Pavedline 
 the exact command, then installs it; Claude Code asks your permission for each command. It never uses `sudo`, and a
 new paid service or account still needs your go first.
 
+## Update Pavedline, and a project you already started
+
+```
+/plugin marketplace update pavedline
+/reload-plugins
+```
+
+Then open your project and type `/pavedline:upgrade`. It works in the middle of a build: your code, decisions, sign-in
+provider and current step stay as they are. It first shows what it would do, then adds the new record files, shortens a
+`STATE.md` that grew too long (a full copy is kept in `docs/archive/`), and asks before it changes your `CLAUDE.md`. It
+is one commit, so `git revert` undoes it. Afterwards `/pavedline:continue` goes on where you stopped.
+
+It is for projects started with Pavedline. It does not take over an app that was built without it.
+
 ## Requirements
 
 Asked for **just in time**, never all on day one:
@@ -85,7 +99,7 @@ Asked for **just in time**, never all on day one:
 | Claude Code | step 0 | your Claude plan or API |
 | A Mac or Linux machine, 16 GB memory (32 GB recommended), a container runtime | step 0 | — |
 | Figma, **Full seat** | step 7 | paid |
-| Authentication: Clerk by default, or the provider you choose at step 4 (for example Supabase) | first auth slice | per provider pricing |
+| Sign-in: Logto by default (runs in your cluster, no account), or the provider you choose at step 4 (for example Clerk or Supabase) | first auth slice | free, or per provider pricing |
 | Apple Developer Program · Google Play Console | before the first mobile build | yearly fee · one-time fee |
 | A Kubernetes cluster (OCI profile included, or your own) · domain + Cloudflare · S3-compatible storage | step 12 | your cloud bill |
 | Google Search Console · Bing Webmaster Tools | step 12 | free |

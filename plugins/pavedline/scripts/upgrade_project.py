@@ -55,15 +55,17 @@ def main(argv=None):
     print("you continue at: %s" % _common.clean(_common.state_field(state, "NEXT") or "(no NEXT recorded)", 300))
 
     new = {}
-    if have < want:
-        new[_common.STAMP] = json.dumps({"version": dotted(want)}) + "\n"
     if not (repo / CARRIED).exists():
         new[CARRIED] = (TEMPLATES / CARRIED).read_text(encoding="utf-8")
     if (repo / "decisions").is_dir() and not (repo / records.INDEX).exists():
         new[records.INDEX] = records.index_text(repo)
+    if have < want:  # last: a project counts as upgraded only when everything else is in place
+        new[_common.STAMP] = json.dumps({"version": dotted(want)}) + "\n"
     for rel in new:
         if blocked(repo, rel):
             return fail("%s is a link, or sits behind one" % rel)
+        if (repo / rel).parent.exists() and not (repo / rel).parent.is_dir():
+            return fail("%s is a file, and a folder is needed there" % pathlib.Path(rel).parent)
     if args.apply and new:
         r = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True)
         if r.returncode != 0 or r.stdout.strip():

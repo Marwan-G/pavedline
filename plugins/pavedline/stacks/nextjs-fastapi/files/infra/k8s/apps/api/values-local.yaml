@@ -21,3 +21,31 @@ workloads:
     resources:
       requests: {cpu: 50m, memory: 128Mi}
       limits: {cpu: 500m, memory: 512Mi}
+    # pavedline-begin: logto
+    networkPolicy:
+      # Locally Logto's address is http://auth.localtest.me:8080: the Gateway, also from inside the cluster (up.sh, 7a).
+      extraEgress:
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  gateway.envoyproxy.io/owning-gateway-name: shared
+                  gateway.envoyproxy.io/owning-gateway-namespace: gateway
+          ports:
+            - port: 10080
+              protocol: TCP
+      # Logto sends its webhooks straight to the API here.
+      extraIngress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: logto
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: logto
+          ports:
+            - port: 8000
+              protocol: TCP
+    # pavedline-end

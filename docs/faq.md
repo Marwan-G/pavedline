@@ -5,6 +5,22 @@ No. Steps 0–7 decide the expensive things once (tenancy, data, authentication,
 work ships in small waves of slices, each tested and reviewed. Any earlier step can be reopened with a recorded
 decision, and a small fix takes the light path straight to build.
 
+**When does it end?**
+Every session does one piece of work: one step, or one slice while building. It ends as done, done with a written list
+of what is left, or blocked on one named thing. A wave has at most 6 slices, and a slice at most two rounds of fixes
+before you are asked. The last line of every session is the next command.
+
+**Why does it clear the window?**
+A long conversation costs more and remembers less. Everything the next session needs is in your repository, so
+`/pavedline-next` clears the window and starts the next piece fresh. If your Claude Code does not have that command,
+type `/clear`, then `/pavedline:continue`.
+
+**I started with an older version. Do I start again?**
+No. Update, then type `/pavedline:upgrade` in your project. See [install](install.md).
+
+**How is this better than other AI factories?**
+Some of their problems we solve, some we share. [The honest list](common-problems.md).
+
 **Does it need the cloud?**
 Not until step 12. Everything up to the last step runs on your machine, on a local Kubernetes
 cluster. You choose a cloud provider only when the product is ready for production.
@@ -40,7 +56,7 @@ research. [CREDITS.md](../CREDITS.md) lists each with its licence. `/pavedline:d
 
 **What works today, and what is released?**
 Steps 0–12 work: discover (0–3), design (4–7), deliver on local Kubernetes (8–11), then the integration
-wave, step 12 and the Grow loop. All of it is in v0.2.0. Details in the [roadmap](roadmap.md).
+wave, step 12 and the Grow loop. All of it is released. Details in the [roadmap](roadmap.md).
 
 **Will it ever run commands on my real cluster?**
 A hook blocks mutating `kubectl`, `helm` and `argocd` commands unless the context is a local `kind-pavedline-*`

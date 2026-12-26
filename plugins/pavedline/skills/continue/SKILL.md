@@ -29,7 +29,7 @@ Run the skill of the step in `STATE.md ▶ STEP`:
 | 2 | `mattpocock-skills:grilling` |
 | 3 | `spec` |
 | 4 | `system-design` |
-| 5 | `domain-model`, then `db-schema`, then `api-contract` |
+| 5 | `domain-model`, then `db-schema`, then `multi-tenancy` (not for a single-tenant product), then `api-contract` |
 | 6 | `system-architecture` |
 | 7 | `design-system-contract` |
 | 8 | `plan-graph` |
@@ -37,6 +37,9 @@ Run the skill of the step in `STATE.md ▶ STEP`:
 | 10 | `deploy` |
 | 11 | `lessons` |
 | 12 | `go-to-production` |
+| Grow | `content-ops` |
+
+A step with several skills may take several sessions: when one skill is done and the step is not, `NEXT` names the next skill of the row, and `STEP` stays.
 
 `NEXT` is the go to start this one piece. Everything a step asks on its own (a gate, a wave, a new service, production) is still asked.
 

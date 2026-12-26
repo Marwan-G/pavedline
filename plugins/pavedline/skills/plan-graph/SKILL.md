@@ -38,7 +38,7 @@ Under each slice: scope (what a person can do when it is merged), the files and 
 
 Rules for the shape of a wave:
 
-- **At most 6 slices,** so a wave ends. `check` refuses more, unless the wave is already being built. What does not fit is the next wave. With 10 carried items open in `docs/CARRIED.md`, the first slice closes some of them.
+- **At most 6 slices,** so a wave ends. `check` refuses more, unless one of its slices is already merged. What does not fit is the next wave. With 10 carried items open in `docs/CARRIED.md`, the first slice closes some of them.
 - **Wave 1 is a thin vertical slice** (spec section 6.7): one core journey end to end through every layer, on web and api, deployed to the local cluster. Mobile and the website follow in later waves.
 - Each later wave adds whole journeys, never a layer alone. A slice is mergeable on its own and leaves the product working.
 - A slice's surfaces are among those decision 0005 selected (`api` always counts).
@@ -70,8 +70,8 @@ Local verification cannot prove a real provider (spec 11.6). Once `plan_graph.py
 
 What it contains, only for the providers the product uses (each is a service, so `SERVICES.md` already has it; every account is a founder step in `WAITING.md`, see `templates/WAITING.md`):
 
-- **Provider test modes:** payments (the provider's sandbox or test keys), email (the local Mailpit first, then the real sender's test mode), SMS (the local sink first, then the provider's test credentials), auth (the identity provider's development instance). Keys live in the gitignored `.env.local`, read only by `scripts/local_secrets.sh`; never in chat, a prompt or git.
-- **Real webhooks:** the API's signed receivers (`fastapi-service`, webhooks). Stripe: `stripe listen --forward-to` (no tunnel). Clerk and any other provider: `scripts/local-cluster/tunnel.sh` (a Cloudflare quick tunnel: free, no account, testing only, the URL changes each start; it needs the founder's approval row in `SERVICES.md`). One slice sends a real event through, and shows it accepted once and a replay refused.
+- **Provider test modes:** payments (the provider's sandbox or test keys), email (the local Mailpit first, then the real sender's test mode), SMS (the local sink first, then the provider's test credentials), auth (the local Logto, or the identity provider's development instance). Keys live in the gitignored `.env.local`, read only by `scripts/local_secrets.sh`; never in chat, a prompt or git.
+- **Real webhooks:** the API's signed receivers (`fastapi-service`, webhooks). Logto: inside the cluster (no tunnel). Stripe: `stripe listen --forward-to` (no tunnel). Any hosted provider: `scripts/local-cluster/tunnel.sh` (a Cloudflare quick tunnel: free, no account, testing only, the URL changes each start; it needs the founder's approval row in `SERVICES.md`). One slice sends a real event through, and shows it accepted once and a replay refused.
 - **Mobile:** simulator and emulator builds of the integration branch (`mobile-build`). TestFlight and the Play internal track are founder steps with store accounts from `docs/production/LEAD-TIME.md`; they are not proven here.
 
 Exit: every slice merged and a line `Verified: local — <date>, <what was seen>` in the plan's header block (above the first slice; one inside a slice does not count); then `plan_graph.py status` prints exactly `integration wave: done`. **Step 12 refuses to start until it does.** Say plainly what local still does not prove (real DNS and TLS, cloud IAM, multi-node failure, load); never write `Verified: cloud`.

@@ -16,6 +16,8 @@ Follow the shared step rules in `${CLAUDE_PLUGIN_ROOT}/skills/state/references/s
 
 Continue when `STATE.md` says `STEP: 12 — Go to production`. Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_graph.py status`. Read its output generically: **refuse** unless it prints `feature-complete` (exit 0) **and** the exact line `integration wave: done` (its slices merged and its `Verified: local` line in the plan's header; any other state — `not due`, `due`, `planned` — means not yet). If it does not, say what is missing and what to run (the open slices or tests it names; the integration wave section of `plan-graph`, `local-cluster` and `fastapi-service`), do not ask the intake, and leave `STATE.md` at the step before.
 
+Refuse too while an open item in `docs/CARRIED.md` says `Must close before: step 12`: name each one, set `STEP: 8 — Plan` and `NEXT: add a slice to the integration wave that closes <ids>`, and stop.
+
 Then ask, and wait: **"Everything works on local Kubernetes and the integration wave passed. Is it time to go to production?"** Anything but a clear yes ends the step with `STATE.md` unchanged.
 
 ## 2. Infra intake: "what do you already have?"

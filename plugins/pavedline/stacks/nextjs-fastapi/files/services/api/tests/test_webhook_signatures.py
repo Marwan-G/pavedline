@@ -5,13 +5,14 @@ import time
 
 import pytest
 
-from app.services.webhook_signatures import WebhookError, verify_stripe, verify_svix
+from app.services.webhook_signatures import WebhookError, verify_logto, verify_stripe, verify_svix
 
 NOW = 1_800_000_000
 KEY = b"throwaway-key-bytes-0123456789ab"
 SVIX_SECRET = "whsec_" + base64.b64encode(KEY).decode()
 OTHER_SECRET = "whsec_" + base64.b64encode(b"another-throwaway-key-0123456789").decode()
 STRIPE_SECRET = "whsec_stripe_throwaway_secret"
+LOGTO_SECRET = "logto-throwaway-signing-key-0123"
 BODY = b'{"type":"user.created",  "data":{"id":"user_1"}}'  # odd spacing: raw bytes
 
 
@@ -24,6 +25,10 @@ def svix_sig(secret: str, msg_id: str, ts: int, body: bytes) -> str:
 def stripe_header(secret: str, ts: int, body: bytes, *extra: str) -> str:
     mac = hmac.new(secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
     return ",".join([f"t={ts}", f"v1={mac}", *extra])
+
+
+def logto_sig(secret: str, body: bytes) -> str:
+    return hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
 
 
 def svix(**over: object) -> dict[str, object]:
@@ -147,3 +152,29 @@ def test_an_empty_or_tiny_stripe_key_never_verifies_even_with_a_forged_signature
     forged = stripe_header(secret, NOW, BODY)
     with pytest.raises(ValueError, match="empty or too short"):
         verify_stripe(secret, body=BODY, signature_header=forged, now=NOW)
+
+
+def test_logto_valid_and_known_vector() -> None:
+    verify_logto(LOGTO_SECRET, body=BODY, signature_header=logto_sig(LOGTO_SECRET, BODY))
+    # HMAC-SHA256 of RFC 4231 test case 2 written as text: the scheme is a plain hex digest over the raw body
+    expected = "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+    assert hmac.new(b"Jefe", b"what do ya want for nothing?", hashlib.sha256).hexdigest() == expected
+
+
+@pytest.mark.parametrize("header", [None, ""])
+def test_logto_missing_header(header: str | None) -> None:
+    with pytest.raises(WebhookError) as e:
+        verify_logto(LOGTO_SECRET, body=BODY, signature_header=header)
+    assert e.value.kind == "missing"
+
+
+@pytest.mark.parametrize("header", ["00", "é" * 64, logto_sig("another-signing-key-012345", BODY)])
+def test_logto_bad_signature(header: str) -> None:
+    with pytest.raises(WebhookError) as e:
+        verify_logto(LOGTO_SECRET, body=BODY, signature_header=header)
+    assert e.value.kind == "invalid"
+
+
+def test_logto_empty_secret_never_verifies() -> None:
+    with pytest.raises(ValueError, match="empty or too short"):
+        verify_logto("", body=BODY, signature_header=logto_sig("", BODY))

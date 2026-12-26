@@ -1,6 +1,6 @@
 # Step 1: Market and SEO research
 
-Starts when `STATE.md` says `STEP: 1` and you say go.
+Starts when `STATE.md` says `STEP: 1` and you type `/pavedline-next`.
 
 ## What it is for
 

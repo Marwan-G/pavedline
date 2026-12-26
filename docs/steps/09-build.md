@@ -1,6 +1,6 @@
 # Step 9: Build (per slice)
 
-Starts when `STATE.md` says `STEP: 9` and you say go. Skill: `quality-gates`. Agents: `builder`, `reviewer`, `adversary`.
+Starts when `STATE.md` says `STEP: 9` and you type `/pavedline-next`. Skill: `quality-gates`. Agents: `builder`, `reviewer`, `adversary`.
 
 ## What it is for
 

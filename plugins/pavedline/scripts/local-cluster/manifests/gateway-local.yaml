@@ -1,0 +1,15 @@
+# The shared Gateway on port 8080 inside the cluster, for *.localtest.me (see up.sh, 7a). Local only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-local
+  namespace: envoy-gateway-system
+spec:
+  selector:
+    gateway.envoyproxy.io/owning-gateway-name: shared
+    gateway.envoyproxy.io/owning-gateway-namespace: gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 10080   # Envoy Gateway listens on 10000 + the listener's port 80
+      protocol: TCP

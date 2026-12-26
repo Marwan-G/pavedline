@@ -118,3 +118,19 @@ def test_signature_errors_do_not_contain_the_secret() -> None:
         with pytest.raises(ValueError, match="webhook secret") as info:
             call()
         assert LEAK not in repr(info.value) and LEAK[:3] not in str(info.value)
+
+
+def test_the_logto_signing_key_is_trimmed_and_a_short_one_fails_at_startup() -> None:
+    s = settings(webhook_logto_secret=f" {'k' * 32}\n")
+    assert s.webhook_logto_secret is not None
+    assert s.webhook_logto_secret.get_secret_value() == "k" * 32
+    assert settings(webhook_logto_secret="  ").webhook_logto_secret is None
+    with pytest.raises(ValidationError, match="WEBHOOK_LOGTO_SECRET") as info:
+        settings(webhook_logto_secret=LEAK)
+    assert LEAK not in str(info.value)
+
+
+def test_logto_event_ids_are_remembered_longer_than_logto_retries() -> None:
+    with pytest.raises(ValidationError, match="WEBHOOK_EVENT_RETENTION_DAYS"):
+        settings(webhook_logto_secret="k" * 32, webhook_event_retention_days=1)
+    assert settings(webhook_logto_secret="k" * 32, webhook_event_retention_days=2)

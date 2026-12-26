@@ -83,7 +83,7 @@ async def test_none_algorithm_is_401(probe_client: httpx.AsyncClient, world: Wor
         "aud": "acme-api",
         "sub": "u",
         "exp": now + 300,
-        "o": {"id": world.ext_a},
+        "organization_id": world.ext_a,
     }
     token = f"{b64({'alg': 'none', 'typ': 'JWT'})}.{b64(payload)}."
     await assert_401(await probe_client.get("/v1/_probe", headers=bearer(token)))
@@ -101,7 +101,7 @@ async def test_hs256_token_with_the_public_key_as_secret_is_401(
             "aud": "acme-api",
             "sub": "u",
             "exp": now + 300,
-            "o": {"id": world.ext_a},
+            "organization_id": world.ext_a,
         },
         "a-shared-secret-that-is-long-enough-for-hs256",
         algorithm="HS256",
@@ -113,7 +113,7 @@ async def test_hs256_token_with_the_public_key_as_secret_is_401(
 async def test_valid_rs256_and_es256_tokens_work(
     probe_client: httpx.AsyncClient, tokens: TokenFactory, world: World
 ) -> None:
-    for algorithm in ("RS256", "ES256"):
+    for algorithm in ("RS256", "ES256", "ES384"):
         token = tokens.token(tenant=world.ext_a, subject="user_x", algorithm=algorithm)
         r = await probe_client.get("/v1/_probe", headers=bearer(token))
         assert r.status_code == 200, r.text
@@ -145,18 +145,43 @@ async def test_unknown_tenant_is_403(probe_client: httpx.AsyncClient, tokens: To
     assert r.status_code == 403
 
 
-async def test_default_claim_is_the_clerk_v2_nested_organisation(tokens: TokenFactory, world: World) -> None:
+async def test_a_logto_organization_token_is_accepted_by_default(tokens: TokenFactory, world: World) -> None:
+    """The shape of a real Logto 1.47 organization-level API token: ES384, flat `organization_id`."""
     settings = make_settings(world.db)
-    assert settings.auth_tenant_claim == "o.id"
+    assert settings.auth_tenant_claim == "organization_id"
     app = create_app(settings, jwks_client=tokens.jwks_client(), extra_v1_routers=[probes.router])
     try:
         async with client_for(app) as c:
-            r = await c.get("/v1/_probe", headers=bearer(tokens.token(tenant=world.ext_a)))
+            good = tokens.token(
+                tenant=world.ext_a, algorithm="ES384", extra={"scope": "read", "client_id": "app"}
+            )
+            r = await c.get("/v1/_probe", headers=bearer(good))
             assert r.status_code == 200, r.text
             assert r.json()["data"]["tenant_id"] == str(world.tenant_a)
-            # a v1 style flat claim is not read unless configured
-            flat = tokens.token(tenant=None, extra={"org_id": world.ext_a})
-            assert (await c.get("/v1/_probe", headers=bearer(flat))).status_code == 403
+            # an organization token's own audience is the organization, not this API: refused
+            other = tokens.token(
+                tenant=world.ext_a, algorithm="ES384", audience=f"urn:logto:organization:{world.ext_a}"
+            )
+            assert (await c.get("/v1/_probe", headers=bearer(other))).status_code == 401
+            # a claim of another provider is not read unless configured
+            nested = tokens.token(tenant=None, extra={"o": {"id": world.ext_a}})
+            assert (await c.get("/v1/_probe", headers=bearer(nested))).status_code == 403
+    finally:
+        await app.state.engine.dispose()
+
+
+async def test_the_clerk_v2_nested_claim_is_supported_by_configuration(
+    tokens: TokenFactory, world: World
+) -> None:
+    app = create_app(
+        make_settings(world.db, auth_tenant_claim="o.id"),
+        jwks_client=tokens.jwks_client(),
+        extra_v1_routers=[probes.router],
+    )
+    try:
+        async with client_for(app) as c:
+            r = await c.get("/v1/_probe", headers=bearer(tokens.token(tenant=world.ext_a, claim="o.id")))
+            assert r.status_code == 200, r.text
     finally:
         await app.state.engine.dispose()
 

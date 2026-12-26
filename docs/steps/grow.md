@@ -1,6 +1,6 @@
 # Grow (standing loop after launch)
 
-Starts when `STATE.md` says `STEP: Grow — after launch` and you say go. Skills: `seo-foundation` (the baseline) and `content-ops` (the loop). Agent: `growth`. Uses Anthropic's `marketing` plugin (`seo-audit`, `content-creation`, `draft-content`, `performance-report`), optional: install it when the loop starts (`/pavedline:doctor` prints the command).
+Starts when `STATE.md` says `STEP: Grow — after launch` and you type `/pavedline-next`. Skills: `seo-foundation` (the baseline) and `content-ops` (the loop). Agent: `growth`. Uses Anthropic's `marketing` plugin (`seo-audit`, `content-creation`, `draft-content`, `performance-report`), optional: install it when the loop starts (`/pavedline:doctor` prints the command).
 
 ## What it is for
 

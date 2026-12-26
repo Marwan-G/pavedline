@@ -305,7 +305,8 @@ class Rendering(unittest.TestCase):
         roles = {}
         for m in re.finditer(r"(?m)^      - name: (\w+)\n((?:        .*\n)+)", c.split("managed:")[1]):
             roles[m.group(1)] = m.group(2)
-        self.assertEqual(sorted(roles), ["app_admin", "app_owner", "app_runtime"])
+        self.assertEqual(sorted(roles), ["app_admin", "app_owner", "app_runtime", "logto_owner"])
+        self.assertIn("name: db-logto", roles.pop("logto_owner"))
         for name, body in roles.items():
             self.assertIn("login: true", body, name)
             self.assertIn("ensure: present", body, name)

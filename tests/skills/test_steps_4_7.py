@@ -50,7 +50,7 @@ class Step4Contracts(unittest.TestCase):
 
     def test_exact_strings(self):
         t = read("system-design")
-        for s in ("Clerk (default), or do you need something else?",
+        for s in ("Logto (default), or do you need something else?",
                   '"Not needed" is valid only with a recorded reason',
                   "Next.js is frontend only", "WCAG 2.2 AA", "never designed to a free tier"):
             self.assertIn(s, t)
@@ -593,7 +593,7 @@ class FounderInputs(unittest.TestCase):
         q = (SKILLS / "system-design/references/questions.md").read_text()
         for s in ("already named", "do not list options or compare", "Compare alternatives only if the check finds a blocker",
                   "founder's choice", "only when the founder confirms", "ask-before-adding",
-                  "checks the named backend instead of FastAPI", "names the founder's provider instead of Clerk"):
+                  "checks the named backend instead of FastAPI", "names the founder's provider instead of Logto"):
             self.assertIn(s, q)
         self.assertIn("named by the founder", RULES.read_text())
 
