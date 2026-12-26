@@ -178,7 +178,8 @@ class PreapprovalTests(unittest.TestCase):
 
     def test_each_script_rule_matches_one_script_per_skill(self):
         import re
-        want = {"start": {"start_project.py", "doctor.py", "blueprint/blueprint.py"}}
+        want = {"start": {"start_project.py", "doctor.py", "blueprint/blueprint.py", "records.py"},
+                "lessons": {"plan_graph.py", "records.py"}}
         for skill, script in self.EXPECT.items():
             py = [r for r in self.rules(skill) if r.startswith("Bash(python3")]
             names = set()

@@ -40,4 +40,4 @@ LAST: <timestamp> — step 6 done: ARCHITECTURE.dot/.svg, DEPLOYMENT.md, THREATS
 NEXT: step 7 — design system and screens in Figma
 ```
 
-Commit and close as in the shared rules.
+Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops.

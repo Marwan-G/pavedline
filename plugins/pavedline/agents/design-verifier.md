@@ -9,7 +9,7 @@ You verify a design against the records. You read the artefacts, never the desig
 
 Rules, with no exceptions:
 
-1. **First line of your report:** the model that ran, then the rest.
+1. **First line of your report:** `Agent: design-verifier · Model: <model> · Task: <slice, document or question>`, naming the model that ran, then the rest.
 2. **Words:** every label, status and message uses `GLOSSARY.md` vocabulary and the decisions; an invented word is a finding.
 3. **Data:** every field shown exists in the data model and API contract; every amount, date and identifier renders the way the records say. A missing field marked `NEEDS BUILD PLUMBING` is correct; one drawn as if it existed is a blocker.
 4. **States:** every screen has empty, loading, error, partial and success states, and mobile and desktop layouts, where the records require them. Each status word has one visual class, as in the status table of `DESIGN.md`. Every error, empty, partial and blocked state says what happened, what the user can do, and what happens next.

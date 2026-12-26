@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """SubagentStop hook (matcher pavedline:builder): warn when a builder's last message lacks the report shape (a
-`Status: DONE|BLOCKED` line, and for DONE the `Gates:` line). It never blocks: a builder may deliver its report
-through a hand-back this hook cannot see, so blocking could stop a correct builder. An empty or missing message
+`Status: DONE|BLOCKED` line, and for DONE the `Gates:` line). It never blocks. In auto mode a
+builder delivers its report with the SubagentHandback tool; that report, read from the agent's own transcript, is the
+one judged (https://code.claude.com/docs/en/hooks, checked 2026-12-26). An empty or missing message
 (nothing to judge) and malformed input are silent (fail open)."""
 import json
 import os
@@ -25,6 +26,29 @@ def missing(message):
     return None
 
 
+def handed_back(path):
+    """The last SubagentHandback message in the agent's transcript, or None. Reads the last 2 MB only."""
+    if not isinstance(path, str) or not path:
+        return None
+    try:
+        with open(os.path.expanduser(path), "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            fh.seek(max(0, fh.tell() - 2_000_000))
+            lines = fh.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        if "SubagentHandback" not in line:
+            continue
+        try:
+            for part in json.loads(line)["message"]["content"]:
+                if part.get("name") == "SubagentHandback":
+                    return part["input"]["message"]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return None
+
+
 def main():
     event = _common.read_event()
     if event is None:
@@ -32,7 +56,7 @@ def main():
         sys.exit(0)
     if event.get("stop_hook_active") is True or event.get("agent_type") not in AGENTS:
         sys.exit(0)
-    msg = event.get("last_assistant_message")
+    msg = handed_back(event.get("agent_transcript_path")) or event.get("last_assistant_message")
     if not isinstance(msg, str) or not msg.strip():
         sys.exit(0)
     try:

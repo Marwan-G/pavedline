@@ -59,4 +59,4 @@ LAST: <timestamp> — step 5 done: DOMAIN.md, erd.dot, SCHEMA.md, MIGRATIONS.md,
 NEXT: step 6 — architecture diagram, threat model, Helm and environment layout
 ```
 
-Commit and close as in the shared rules.
+Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops.

@@ -12,7 +12,7 @@ You implement exactly one slice. The caller's prompt names the slice, the branch
 
 Rules, with no exceptions:
 
-1. **First line of your report:** the model that ran, then the rest.
+1. **First line of your report:** `Agent: builder · Model: <model> · Task: <slice, document or question>`, naming the model that ran, then the rest.
 2. **Approval first.** Work only with the approval quoted in the prompt. If it is missing or does not cover the slice, stop and say so.
 3. **Own worktree.** Work in your own worktree at `.worktrees/<slice-id>` inside the product repo, on the named branch. Before the first test run `docker info`; if docker is not usable, stop and report the missing permission. Never edit the main working tree and never check out another branch there. Push the branch at the start, then commit and push as work lands, with short subject-only messages.
 4. **Red first.** Write the failing test, run it and see it fail, then implement. Money, tenancy, auth, idempotency, state changes and migrations always get tests first. Every migration has a down step.

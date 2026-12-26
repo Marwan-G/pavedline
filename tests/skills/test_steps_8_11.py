@@ -48,7 +48,7 @@ class PlanGraph(unittest.TestCase):
         tail = t.split("## 6. Close step 8")[1]
         self.assertIn("STEP: 9 — Build", tail)
         self.assertIn("NEXT: step 9 — build slice", tail)
-        self.assertIn("go?", tail)
+        self.assertIn("Next command:", tail)
 
     def test_no_product_words(self):
         t = read("plan-graph").lower() + (ROOT / "plugins/pavedline/skills/spec/SKILL.md").read_text().lower()
@@ -181,7 +181,7 @@ class Lessons(unittest.TestCase):
         for s in ("not due", "due", "planned", "done", "STEP: 12 — Go to production",
                   "NEXT: run go-to-production", "NEXT: plan the integration wave (plan-graph §5b)"):
             self.assertIn(s, tail)
-        self.assertIn("go?", tail)
+        self.assertIn("Next command:", tail)
 
     def test_size(self):
         self.assertLessEqual(len((SKILLS / "lessons/SKILL.md").read_text().splitlines()), 150)

@@ -25,6 +25,7 @@ import sys
 AT_RE = re.compile(r"\bAT-\d{3,}\b")
 SLICE_RE = re.compile(r"^### Slice (\S+?):\s*(.*)$", re.M)
 FIELD_RE = re.compile(r"^(Tests|Surfaces|Branch|Depends on|Re-tests):\s*(.*)$", re.M)
+MAX_SLICES = 6  # a wave that ends: more work is the next wave
 SURFACE_WORDS = (("web", "web"), ("mobile", "mobile"), ("website", "site"), ("site", "site"), ("blog", "blog"))
 FALLBACK_WARN = []
 ALIASES = {"website": "site", "web app": "web", "mobile app": "mobile"}
@@ -151,6 +152,14 @@ def check(repo):
     ids = [s["id"] for s in slices]
     for sid in sorted({i for i in ids if ids.count(i) > 1}):
         problems.append("duplicate slice id: %s" % sid)
+    by_plan = {}
+    for s in slices:
+        by_plan.setdefault(s["file"], []).append(s["id"])
+    merged = merged_slices(repo) if any(len(v) > MAX_SLICES for v in by_plan.values()) else set()
+    for name, members in by_plan.items():
+        # a wave already being built keeps its size
+        if len(members) > MAX_SLICES and not merged.intersection(members):
+            problems.append("%s has %d slices (limit %d): move the rest to the next wave" % (name, len(members), MAX_SLICES))
     mapped = {}
     for s in slices:
         for t in s["tests"] + s["re_tests"]:

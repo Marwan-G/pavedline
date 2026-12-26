@@ -92,7 +92,7 @@ class Step12(unittest.TestCase):
         tail = skill().split("## 7.")[1]
         self.assertIn("STEP: Grow", tail)
         self.assertIn('date "+%Y-%m-%d %H:%M"', tail)
-        self.assertIn("go?", tail)
+        self.assertIn("Next command:", tail)
 
     def test_pointer_and_size(self):
         self.assertIn(POINTER, skill())

@@ -7,16 +7,20 @@ Pavedline collects nothing. Every answer stays in your own repository.
 
 ## Reading order (every session, before any work)
 
+Read 1 to 5 whole. Open the rest only when the work in `NEXT` needs it, and search big files instead of reading them.
+
 1. `CLAUDE.md` (this file, at most 150 lines).
 2. `PRODUCT.md`: the one-paragraph product statement. `docs/business/VISION.md`, if it exists: the founder's full
    vision, read by every step as input; it becomes a decision only when a step records one.
-3. `STATE.md` (at most 60 lines): STEP, WAVE, SLICES IN FLIGHT, LAST, NEXT, LEFT BEHIND, STALE, GROW DUE, OWNER, MODE.
+3. `STATE.md` (at most 60 lines, 400 characters a line, 4,000 in all): STEP, WAVE, SLICES IN FLIGHT, LAST, NEXT, LEFT BEHIND, STALE, GROW DUE, OWNER, MODE.
    A missing MODE means review-only: write no code.
 4. `WAITING.md`: every step only the founder can take. Remove an item only on the founder's word.
-5. `decisions/NNNN-*.md`: ADRs, dated, append-only; a changed decision is superseded by number, never edited.
+5. `decisions/INDEX.md`: one line per decision (made by a script, never edited). The decisions themselves,
+   `decisions/NNNN-*.md`, are ADRs, dated, append-only; a changed one is superseded by number, never edited.
 6. `GLOSSARY.md`: one name per concept across UI, API, database and code.
 7. `handoff/<branch>.md`: one per working branch, folded into `STATE.md` on merge.
-8. `docs/archive/`: overflow and history. `docs/rules-index.md`: where each rule lives.
+8. `docs/CARRIED.md`: the detail of each open item in `STATE.md` LEFT BEHIND, by id.
+9. `docs/archive/`: overflow and history. `docs/rules-index.md`: where each rule lives.
 
 ## Where rules live
 
@@ -36,7 +40,11 @@ superpowers' brainstorming skill: before it asks anything it reads `PRODUCT.md`,
 
 One approval starts one wave. The wave ends by verifying, updating the records, stating the next recommended wave,
 and stopping. Never continue into the next wave on your own. The next wave is re-derived from the files, not
-inherited from the conversation.
+inherited from the conversation. A wave has at most 6 slices.
+
+**One session does one piece of work:** one step, or one slice while building. Then it records, commits and stops. It
+ends as DONE, as DONE WITH CARRIED ITEMS (each in `docs/CARRIED.md`) or as BLOCKED (the need in `WAITING.md`), never
+"still open". The next piece starts in a fresh window: `/pavedline-next`, or `/clear` then `/pavedline:continue`.
 
 ## Standing rules
 
@@ -53,8 +61,9 @@ inherited from the conversation.
 ## Opening and closing blocks
 
 Open every session with a short block: current state, recommended next step, and what needs approval. Close every
-session that changed anything with: done, changed, next, waiting on you (all open items from `WAITING.md`), and
-whether it is safe to clear the session. Update `STATE.md` before the closing block.
+session that changed anything with: result, done, changed, agents (each agent by name, with its verdict), waiting on you
+(all open items from `WAITING.md`), next, whether it is safe to clear the session, and last `Next command:`. Update
+`STATE.md` before the closing block. Name every agent when it starts and when it returns.
 
 ## Pull request gates
 

@@ -13,7 +13,7 @@ Follow the shared step rules in `${CLAUDE_PLUGIN_ROOT}/skills/state/references/s
 
 1. `STATE.md` says `STEP: 9 — Build`. Continue when `STATE.md` says `STEP: 9 — Build`; if it names another step, say so and ask.
 2. Pick the next slice from the approved wave in `docs/plans/<date>-wave-<n>.md` (`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_graph.py status` lists what is merged). Its dependencies must be merged. Quote the founder's approval (decision `NNNN-wave-<n>-approved`).
-3. **Fewer prompts, same gates.** Once a wave is approved, tell the founder they can type `/goal every slice of wave <n> is merged with its gates line, or Claude is blocked on something only the founder can decide; stop after 40 turns` (Claude Code's built-in command, https://code.claude.com/docs/en/goal, checked 2026-12-12). Claude then goes from slice to slice without a "continue" each time. A goal approves nothing new: the wave's approval covers merging its slices after all five gates (gate 5). Where the founder wants to press merge, branch protection with a required approval enforces it, and the goal stops there. A cloud deploy and every new service always wait for the founder.
+3. **Fewer prompts, same gates.** Once a wave is approved, its approval covers merging each slice after all five gates (gate 5), so a slice runs from start to merge without a "continue". For a long slice the founder can type `/goal slice <id> is merged with its gates line and the closing block is printed, or it is blocked on something only the founder can decide; stop after 40 turns` (Claude Code's built-in command, https://code.claude.com/docs/en/goal, checked 2026-12-26). A goal covers one slice, never a whole wave: each slice gets a fresh window. Where the founder wants to press merge, branch protection with a required approval enforces it, and the goal stops there. A cloud deploy and every new service always wait for the founder.
 4. Read the slice: scope, files, the `AT-` ids, the gates it needs, and whether it touches a risky area (see 3b).
 
 ## 1. Dispatch the builder
@@ -36,7 +36,7 @@ Run the built-in `security-review` skill on the branch, briefed with the slice's
 
 **3b, the adversarial review (required)** when the slice touches auth, tenancy, IAM, infra, CI, secrets, input parsing, payments or migrations; optional elsewhere. Run `pavedline:adversary` in addition to gates 2 and 3, never instead. Its first prompt carries the threat model and the stop rule (what counts: a credential, money or tenancy defect in a common idiom, a hang, a functional break, a regression, a fail-open; a contrived spelling of a covered class is INFO). Each finding is a concrete input; the builder turns each into a red test. It ends `ADVERSARIAL: APPROVE` or `ADVERSARIAL: REJECT — <one sentence>`.
 
-**Fix rounds.** After a reject, the builder fixes and ONE narrow reviewer re-checks: is each finding fixed, did nothing regress, do the new tests fail on the old code. A full new review runs only after a HIGH or BLOCKER was fixed or the fix opened new security surface. After round two, a finding that is another spelling of a covered class is recorded `accepted — same class` and carried.
+**Fix rounds.** After a reject, the builder fixes and ONE narrow reviewer re-checks: is each finding fixed, did nothing regress, do the new tests fail on the old code. A full new review runs only after a HIGH or BLOCKER was fixed or the fix opened new security surface. After round two, a finding that is another spelling of a covered class is recorded `accepted — same class` and carried. Two fix rounds is the limit: with a blocker still open, stop and ask the founder whether to split the slice or park it (`finish-rules.md`).
 
 ## Gate 4: verification
 
@@ -77,4 +77,4 @@ LAST: <timestamp> — step 9 done: wave <n> slices merged (<ids>), gates passed
 NEXT: step 10 — deploy to local (Post-deploy check from the last PR)
 ```
 
-While slices remain, `STATE.md` keeps `STEP: 9 — Build` and `NEXT:` names the next slice. Commit and close as in the shared rules, then ask: **go?**
+While slices remain, `STATE.md` keeps `STEP: 9 — Build` and `NEXT:` names the next slice. Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops. One slice per session: the next slice starts in a fresh window.

@@ -10,10 +10,12 @@ Standard library only.
 import argparse
 import datetime
 import hashlib
+import json
 import re
 import pathlib
 import sys
 
+PLUGIN = pathlib.Path(__file__).resolve().parent.parent / ".claude-plugin" / "plugin.json"
 TEMPLATES = pathlib.Path(__file__).resolve().parent.parent / "templates"
 
 
@@ -73,7 +75,8 @@ def main(argv=None) -> int:
         print("nothing written: existing files are never overwritten", file=sys.stderr)
         return 1
 
-    values = {"PROJECT_NAME": args.name, "MODE": args.mode, "DATE": datetime.date.today().isoformat()}
+    values = {"PROJECT_NAME": args.name, "MODE": args.mode, "DATE": datetime.date.today().isoformat(),
+              "PAVEDLINE_VERSION": json.loads(PLUGIN.read_text(encoding="utf-8"))["version"]}
     for src, rel in zip(files, rels):
         if args.dry_run:
             print("would create: " + rel.as_posix())
