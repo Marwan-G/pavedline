@@ -2,7 +2,7 @@
 name: start
 description: Starts a new Pavedline product (step 0). Checks the machine, shows the blueprint (a local page with the diagram of what will be built, where the user keeps or changes each choice), copies the project templates and records each answer as a decision. Run it once, in the repository of the new product, by typing /pavedline:start.
 disable-model-invocation: true
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/blueprint/blueprint.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/blueprint/blueprint.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start_project.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start_project.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py *) Bash(date *) Bash(git rev-parse *) Bash(git init*) Bash(git add *) Bash(git commit *)
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/blueprint/blueprint.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/blueprint/blueprint.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start_project.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start_project.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/doctor.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py *) Bash(date *) Bash(git rev-parse *) Bash(git init*) Bash(git add *) Bash(git commit *)
 ---
 
 # start
@@ -95,9 +95,9 @@ LAST: <timestamp> — step 0 done: PRODUCT.md and decisions 0001–0007 written
 NEXT: step 1 — ask which competitors and sites the founder already has in mind, then start the market and SEO research
 ```
 
-Commit the new files in one commit. If the repository already has commits by someone else, ask the user for a go before committing.
+Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py index` to make `decisions/INDEX.md`, then commit the new files in one commit. If the repository already has commits by someone else, ask the user for a go before committing.
 
-## 7. Close and wait for the go
+## 7. Close
 
 End with a short summary:
 
@@ -105,4 +105,4 @@ End with a short summary:
 - anything only the user can do (for example an install the user refused): add each to `WAITING.md` as `- Fn · what · where/how · what it unblocks` and list it here;
 - the next step: market and SEO research.
 
-Then ask: **go?** Step 1 starts only when the user says go. Do not start it on your own.
+Then print the closing block of `${CLAUDE_PLUGIN_ROOT}/skills/state/references/finish-rules.md`, with `Next command:` last, and stop. Step 1 starts in a fresh session, when the user runs that command. Do not start it on your own.

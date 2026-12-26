@@ -14,7 +14,7 @@ Follow the shared step rules in `${CLAUDE_PLUGIN_ROOT}/skills/state/references/s
 
 After the records of the shared rules: `docs/spec/SPEC.md` (the acceptance tests `AT-001` and on), `docs/architecture/DEPLOYMENT.md`, `THREATS.md`, `SYSTEM-DESIGN.md`, `docs/design/DESIGN.md`, `docs/data/DOMAIN.md`, `docs/api/openapi.yaml`, `docs/intent/` and any earlier plan in `docs/plans/`. Surfaces come from decision 0005.
 
-**Read in full:** the surfaces decision (0005), tenancy (0002), compliance (0003), backend and auth (step 4), the data and API decisions (step 5), the deployment and threat decisions (step 6), the design decision (step 7), and every decision marked accepted since. Other decisions may be read by title, through a decisions index if the project has one.
+**Read in full:** the surfaces decision (0005), tenancy (0002), compliance (0003), backend and auth (step 4), the data and API decisions (step 5), the deployment and threat decisions (step 6), the design decision (step 7), and every decision marked accepted since. Other decisions are read by title, in the decisions index (`decisions/INDEX.md`).
 
 Continue when `STATE.md` says `STEP: 8 — Plan`.
 
@@ -38,6 +38,7 @@ Under each slice: scope (what a person can do when it is merged), the files and 
 
 Rules for the shape of a wave:
 
+- **At most 6 slices,** so a wave ends. `check` refuses more, unless the wave is already being built. What does not fit is the next wave. With 10 carried items open in `docs/CARRIED.md`, the first slice closes some of them.
 - **Wave 1 is a thin vertical slice** (spec section 6.7): one core journey end to end through every layer, on web and api, deployed to the local cluster. Mobile and the website follow in later waves.
 - Each later wave adds whole journeys, never a layer alone. A slice is mergeable on its own and leaves the product working.
 - A slice's surfaces are among those decision 0005 selected (`api` always counts).
@@ -85,4 +86,4 @@ LAST: <timestamp> — step 8 done: docs/plans/<date>-wave-<n>.md approved (decis
 NEXT: step 9 — build slice <wave>.1
 ```
 
-Commit and close as in the shared rules, then ask "go?" to start step 9: the build runs the first slice.
+Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops. Step 9 builds the first slice.

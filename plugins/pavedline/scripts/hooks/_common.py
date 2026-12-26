@@ -259,3 +259,75 @@ def uncommitted_records(base) -> list:
         if name and name not in files:
             files.append(name)
     return files
+
+
+# ---------------------------------------------------------------------------
+# Size limits, project version and "what comes next" (session, state and stop hooks, records.py, upgrade_project.py)
+# ---------------------------------------------------------------------------
+
+STATE_LINES = 60
+STATE_LINE_CHARS = 400
+STATE_CHARS = 4000  # what the session-start hook can show without cutting
+STAMP = ".pavedline.json"
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
+
+
+def clean(text, limit) -> str:
+    """One line for the terminal: no control characters, clipped."""
+    s = CONTROL.sub(" ", str(text)).strip()
+    return s if len(s) <= limit else s[:limit].rstrip() + "…"
+
+
+def state_field(text, name) -> str:
+    """The value after `NAME:` at the start of a line, or ''."""
+    m = re.search(r"^%s:[ \t]*(.*)$" % re.escape(name), text, re.MULTILINE)
+    return m.group(1).strip() if m else ""
+
+
+def longest_line(text) -> int:
+    return max((len(x) for x in text.split("\n")), default=0)
+
+
+def _version(path) -> tuple:
+    try:
+        v = json.loads(read_text(path, 100000)).get("version")
+        m = re.match(r"^(\d{1,6})\.(\d{1,6})\.(\d{1,6})$", v)
+        return tuple(int(x) for x in m.groups()) if m else ()
+    except (ValueError, AttributeError, TypeError):
+        return ()
+
+
+def plugin_version() -> tuple:
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return _version(os.path.join(root, ".claude-plugin", "plugin.json"))
+
+
+def project_version(base) -> tuple:
+    """The Pavedline version the project's files follow; () when it was never stamped (0.2.0 and older)."""
+    return _version(os.path.join(base, STAMP))
+
+
+def needs_upgrade(base) -> bool:
+    return project_version(base) < plugin_version()
+
+
+def session_file(event) -> str:
+    """Where this session's starting point is kept (the plugin's own data folder); '' when there is none."""
+    data, sid = os.environ.get("CLAUDE_PLUGIN_DATA"), event.get("session_id")
+    if not data or not isinstance(sid, str) or not sid:
+        return ""
+    import hashlib
+    key = hashlib.sha256((sid + "\0" + os.path.realpath(project_dir(event))).encode("utf-8", "replace")).hexdigest()
+    return os.path.join(data, "sessions", key[:32] + ".txt")
+
+
+def state_mark(state) -> str:
+    """Changes when a piece of work ends (the step, the wave or the next action moved), not on every note."""
+    import hashlib
+    return hashlib.sha256("\0".join(state_field(state, k) for k in ("STEP", "WAVE", "NEXT")).encode()).hexdigest()
+
+
+def write_mark(path, mark) -> None:
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(mark)

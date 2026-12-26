@@ -341,7 +341,7 @@ class Step6Architecture(unittest.TestCase):
         self.assertIn("VERDICT: APPROVE", t)
         self.assertIn("docs/reviews/06-architecture-review.md", t)
         self.assertIn("STEP: 7", t)
-        self.assertIn("go?", t)
+        self.assertIn("Next command:", t)
         self.assertIn("LAST", t)
         self.assertIn("reviewer APPROVE, see docs/reviews/06-architecture-review.md", t)
         self.assertIn("docs/reviews/06-architecture-review.md",
@@ -423,7 +423,7 @@ class FinalReviewFixes(unittest.TestCase):
         agents = ROOT / "plugins/pavedline/agents"
         for f in SKILLS.rglob("*.md"):
             for a in re.findall(r"pavedline:([a-z-]+)", f.read_text()):
-                if a not in ("doctor", "start"):
+                if a not in ("doctor", "start", "continue", "upgrade"):
                     self.assertTrue((agents / (a + ".md")).exists(), "%s: %s" % (f.name, a))
 
 
@@ -498,7 +498,7 @@ class Step7Figma(unittest.TestCase):
         self.assertLess(t.index("DESIGN VERDICT: APPROVE"), t.index("STEP: 8"))
         self.assertNotIn("later release", t)
         self.assertIn("NEXT: step 8 — plan the first wave (plan-graph)", t)
-        self.assertIn("go?", t)
+        self.assertIn("Next command:", t)
 
     def test_protocol(self):
         t = skill_and_rules("design-system-contract")

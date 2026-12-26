@@ -58,4 +58,4 @@ LAST: <timestamp> — step 7 done: DESIGN.md, tokens.json, Figma file; design-ve
 NEXT: step 8 — plan the first wave (plan-graph)
 ```
 
-Commit and close as in the shared rules, then ask "go?" to start step 8: the `plan-graph` skill plans the first wave from these records.
+Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops. Step 8 plans the first wave from these records.

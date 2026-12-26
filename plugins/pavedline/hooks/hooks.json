@@ -1,4 +1,7 @@
 {
+  "modules": [
+    "./next.js"
+  ],
   "hooks": {
     "PreToolUse": [
       {
@@ -44,6 +47,16 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/guard_state_size.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/agent_names.py\"",
+            "timeout": 10
           }
         ]
       }

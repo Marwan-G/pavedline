@@ -1,7 +1,7 @@
 ---
 name: lessons
 description: Step 11 of Pavedline, at the end of every wave. Runs the retro skill from mattpocock-skills over the wave, writes docs/retros/<date>.md (what shipped, what went well, what hurt, gate findings by class, lessons), files each lesson as a rule in the one home docs/rules-index.md names, as an intent in docs/intent/ with Source - retro, or drops it with a reason, checks that STATE.md and CLAUDE.md stay small, and closes with the next wave to plan or the integration wave when plan_graph.py says feature-complete. Use while STATE.md says STEP 11.
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_graph.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_graph.py *)
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_graph.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_graph.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py *)
 ---
 
 # lessons
@@ -40,7 +40,7 @@ Show the lessons as one table (lesson, outcome, where) and ask the founder to ap
 
 ## 5. Records bloat check
 
-- `STATE.md` at most 60 lines: move closed items and old history to `docs/archive/<date>-<topic>.md`, keep the present state only.
+- Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py check` and fix every `over:` line. `STATE.md` (at most 60 lines) keeps the present state only: closed items and old history go to `docs/archive/<date>-<topic>.md`, open detail to `docs/CARRIED.md`.
 - `CLAUDE.md` at most 150 lines: move detail to its home and leave a pointer.
 - A rule that grew by amendments (a rule plus dated patches) is rewritten in its home as one current statement; the history stays in `decisions/`.
 
@@ -55,4 +55,4 @@ Read the `integration wave:` line it prints (`not due | due | planned | done`; p
 - `planned` (the integration plan exists, slices open): `STEP: 9 — Build`, `NEXT: step 9 — build slice int.<n>` (the first open integration slice).
 - `done` (the integration wave is closed): `STEP: 12 — Go to production`, `NEXT: run go-to-production`.
 
-Commit and close as in the shared rules, then ask: **go?** The founder reads the retro; that is the step's gate. Starting the next wave needs the founder's go.
+The founder reads the retro; that is the step's gate, asked before the close. Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops. Starting the next wave is the founder's to do, with that command.

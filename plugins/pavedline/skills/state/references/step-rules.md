@@ -4,13 +4,13 @@ Every guided step skill (`system-design`, `domain-model`, `db-schema`, `api-cont
 
 ## Read first
 
-Read the records in the order of the `state` skill: `CLAUDE.md`, `PRODUCT.md`, `STATE.md`, `WAITING.md`, every file in `decisions/`, `GLOSSARY.md`, `SYSTEM-GUARDRAILS.md` if it exists, `docs/business/VISION.md` if it exists (the founder's full vision: input, not a decision), then the files the skill names. If `STATE.md` names an earlier step than the skill's own, say so and ask. Ask only what is undecided: never re-ask an answer an earlier step or decision already gave.
+Read the records in the order of the `state` skill: `CLAUDE.md`, `PRODUCT.md`, `STATE.md`, `WAITING.md`, `decisions/INDEX.md` and the decisions in it that this step builds on, `docs/business/VISION.md` if it exists (the founder's full vision: input, not a decision), then the files the skill names. Search `GLOSSARY.md`, and `SYSTEM-GUARDRAILS.md` if it exists, when they are big (the `state` skill, "What to read"). Before an area is asked, check the index for a decision on it. If `STATE.md` names an earlier step than the skill's own, say so and ask. Ask only what is undecided: never re-ask an answer an earlier step or decision already gave.
 
 An area already answered by a decision is shown as `decided in NNNN` and not re-asked; only its undecided detail is asked. A choice named by the founder in `docs/business/VISION.md` is proposed as the answer and checked, not compared; it is recorded as a decision once the founder confirms it.
 
 ## Agents
 
-Design work goes to the `architect` agent (subagent type `pavedline:architect`), vendor and version facts to the `researcher` agent (subagent type `pavedline:researcher`), each with a self-contained prompt: the files to read, the document to write, the report format. Run agents in the foreground and never wait on a background task or timer: a non-interactive session stalls or ends while it waits. One exception: the `blueprint` page, which opens only when a person is at the machine.
+Design work goes to the `architect` agent (subagent type `pavedline:architect`), vendor and version facts to the `researcher` agent (subagent type `pavedline:researcher`), each with a self-contained prompt: the files to read, the document to write, the report format. Name the agent when it starts and when it returns (finish rules, "Agent names"). Run agents in the foreground and never wait on a background task or timer: a non-interactive session stalls or ends while it waits. One exception: the `blueprint` page, which opens only when a person is at the machine.
 
 ## How to ask
 
@@ -55,4 +55,4 @@ Any of steps 1 to 7 can be reopened. A changed answer is a new decision that sup
 
 ## Closing a step
 
-The step's last skill closes it. Edit `STATE.md` as the skill's close shows (time from `date "+%Y-%m-%d %H:%M"`), commit, print the closing block (done, changed, next, waiting on you, clear-safe) and ask: **go?** The founder approves each decision; do not move on without that.
+The step's last skill closes it. Ask the step's own gate first, if it has one, and record the answer. Then follow `${CLAUDE_PLUGIN_ROOT}/skills/state/references/finish-rules.md`: decide how the step ends (DONE, DONE WITH CARRIED ITEMS or BLOCKED), edit `STATE.md` as the skill's close shows (time from `date "+%Y-%m-%d %H:%M"`), run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py index` when decisions were added, commit, print the closing block with `Next command:` last, and stop. The next step runs in a fresh session, started by the founder with that command.

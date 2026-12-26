@@ -139,7 +139,7 @@ class StepZeroContracts(unittest.TestCase):
     def test_start_privacy_first(self):
         t = read("start")
         self.assertLess(t.index(PRIVACY), t.index("**What are you building?**"))
-        self.assertIn("go?", t)
+        self.assertIn("Next command:", t)
 
     def test_start_one_adr_per_question(self):
         t = read("start")

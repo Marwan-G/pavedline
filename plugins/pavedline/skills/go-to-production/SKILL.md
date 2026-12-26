@@ -57,4 +57,4 @@ LAST: <timestamp> — step 12 done: live at <production sha>
 NEXT: the Grow loop (SEO and content, the three alerts); every wave goes local, then staging, then production, each promotion by PR
 ```
 
-Commit and close as in the shared rules, then ask: **go?**
+Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops.

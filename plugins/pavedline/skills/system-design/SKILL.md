@@ -54,4 +54,4 @@ LAST: <timestamp> — step 4 done: SYSTEM-DESIGN.md, AUTH.md, TENANCY-LIFECYCLE.
 NEXT: step 5 — domain model, schema, API contract
 ```
 
-Commit and close as in the shared rules.
+Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops.

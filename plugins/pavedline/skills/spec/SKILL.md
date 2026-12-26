@@ -52,7 +52,7 @@ LAST: <timestamp> — step 3 done: docs/spec/SPEC.md written
 NEXT: step 4 — ask the system-design questions
 ```
 
-Commit. Step 4 is the `system-design` skill: the next session runs it (or say "continue: step 4"). Ask: **go?** The founder approves the spec first; do not move on without that.
+The founder approves the spec first; do not close without that. Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops. Step 4 is the `system-design` skill.
 
 ## Change mode
 

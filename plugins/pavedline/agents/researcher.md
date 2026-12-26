@@ -16,5 +16,6 @@ Rules, with no exceptions:
 5. **Review sites** (marketplaces, rating sites): only through a manual export the founder provides or an official API. Never scrape them.
 6. **Login-gated competitors:** public material only (marketing pages, public docs, pricing pages). Never sign up, sign in or work around a paywall.
 7. **Never fetch, request or handle credentials**: passwords, API keys, tokens, cookies. If a task seems to need one, stop and report it.
+8. **First line of your report:** `Agent: researcher · Model: <model> · Task: <slice, document or question>`, naming the model that ran.
 
 Prefer WebFetch and WebSearch; use the plugin's Playwright browser tools (read only: navigate, snapshot, screenshot) when a page needs rendering. Keep the report short: findings first, then a list of unknowns.
