@@ -112,7 +112,10 @@
         },
         "networkPolicy": {
           "type": "object",
-          "properties": {"ingress": {"type": "array"}, "egress": {"type": "array"}},
+          "properties": {
+            "ingress": {"type": "array"}, "egress": {"type": "array"},
+            "extraIngress": {"type": "array"}, "extraEgress": {"type": "array"}
+          },
           "additionalProperties": false
         },
         "route": {
@@ -120,7 +123,15 @@
           "properties": {
             "enabled": {"type": "boolean"},
             "hostnames": {"type": "array", "items": {"type": "string"}, "minItems": 1},
-            "pathPrefix": {"type": "string"}
+            "pathPrefix": {"type": "string"},
+            "requestHeaders": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "remove": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+                "set": {"type": "object", "additionalProperties": {"type": "string"}, "minProperties": 1}
+              }
+            }
           }
         },
         "migrations": {

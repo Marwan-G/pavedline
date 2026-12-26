@@ -19,6 +19,7 @@ only** (read for inspiration, no code or text used) · **used by templates or CI
 | [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | nextlevelbuilder | MIT | **Optional**: step 7 style reference, used only if installed, never copied; `doctor` lists it as optional |
 | [impeccable](https://github.com/pbakaus/impeccable) | Paul Bakaus | Apache-2.0 | **Optional**, from v0.2: design critique in step 7; `doctor` lists it as optional |
 | [Figma plugin and MCP](https://www.figma.com/) | Figma | Figma terms (a Full seat writes to the canvas) | **Installed** (`plugin.json` dependency, from v0.2): step 7, the only agent that writes to the canvas is the `designer` |
+| [Logto](https://github.com/logto-io/logto) | Silverhand | MPL-2.0 | **Runs as is**: the default sign-in service of a new product, its official image pinned by digest; no code copied |
 | Clerk skills | Clerk | no licence file detected | **Later** (stack pack, v0.3): authentication; `doctor` will print the install command |
 | [next.js skills](https://github.com/vercel/next.js) | Vercel | MIT | **Later** (stack pack, v0.3) |
 | [agent-skills](https://github.com/vercel-labs/agent-skills) | Vercel Labs | no licence file detected | **Later** (stack pack, v0.3) |

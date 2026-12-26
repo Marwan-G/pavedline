@@ -1,6 +1,6 @@
 # Step 6: Architecture
 
-Starts when `STATE.md` says `STEP: 6` and you say go. Skills, in order: `system-architecture`, `threat-model`. Agents: `architect` (the documents) and `reviewer` (blind gate).
+Starts when `STATE.md` says `STEP: 6` and you type `/pavedline-next`. Skills, in order: `system-architecture`, `threat-model`. Agents: `architect` (the documents) and `reviewer` (blind gate).
 
 ## What it is for
 

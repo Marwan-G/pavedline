@@ -390,6 +390,9 @@ def build_plan(args, pack: dict, pack_dir: pathlib.Path, surfaces: list):
         d = surf_defs[s]
         for rel in list(d.get("paths", [])) + list(d.get("infra", [])):
             add_path(entries, files_root, rel, hard=True, scan=True)
+        if args.auth == "logto":
+            for rel in d.get("logto_infra", []):
+                add_path(entries, files_root, rel, hard=True, scan=True)
     shared = pack.get("shared", {})
     if chosen & set(shared.get("needed_by", [])):
         for rel in shared.get("paths", []):
@@ -474,6 +477,9 @@ def append_missing_lines(current: str, pack_text: str) -> str:
 
 def transform(entries: dict, args, surfaces: list, known=None, pack=None):
     chosen = set(surfaces)
+    if "api" in chosen and args.auth == "logto":
+        chosen.add("logto")
+    known = list(known or []) + ["logto"] if known is not None else None
     files = set(entries)
     workspace_names = set()
     workspace_dirs = set()
@@ -604,6 +610,8 @@ def main(argv=None) -> int:
     ap.add_argument("--pack", required=True)
     ap.add_argument("--surfaces", required=True, help="comma list of the pack's surfaces, e.g. api,web,site,mobile")
     ap.add_argument("--tenancy", choices=["multi", "single"], default="multi")
+    ap.add_argument("--auth", choices=["logto", "other"], default="logto",
+                    help="sign-in: logto (default) adds its chart, database and network rules; other adds none")
     ap.add_argument("--name", help="product slug (a DNS label); renames the mobile app")
     ap.add_argument("--github-repo", help="OWNER/REPO: fills the image repositories and CODEOWNERS")
     ap.add_argument("--postgres-major", type=int, help="PostgreSQL major from the product's database decision (the pack pins its own list)")

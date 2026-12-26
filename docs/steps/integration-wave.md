@@ -1,6 +1,6 @@
 # Integration wave (once, before step 12)
 
-Starts when `plan_graph.py status` prints `feature-complete` and `integration wave: due`, and you say go. Skills: `plan-graph` (how the wave is planned), `local-cluster` (the local fakes and the tunnel), `fastapi-service` (webhook signature checks), `mobile-build` (simulator builds). There is no separate skill; this is one more wave, planned once.
+Starts when `plan_graph.py status` prints `feature-complete` and `integration wave: due`, and you type `/pavedline-next`. Skills: `plan-graph` (how the wave is planned), `local-cluster` (the local fakes and the tunnel), `fastapi-service` (webhook signature checks), `mobile-build` (simulator builds). There is no separate skill; this is one more wave, planned once.
 
 ## What it is for
 

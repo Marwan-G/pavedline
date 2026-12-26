@@ -147,7 +147,7 @@ class SkillAndSources(unittest.TestCase):
         # the parents of these test tools still ask for majors with known advisories
         lock = (FILES / "pnpm-lock.yaml").read_text()
         workspace = (FILES / "pnpm-workspace.yaml").read_text()
-        for selector in ("glob@<14.0.6", "minimatch@>=7 <11.0.8", "test-exclude@<8"):
+        for selector in ("glob@<14.0.6", "minimatch@>=7 <11.0.10", "test-exclude@<8"):
             self.assertIn('"%s": ' % selector, workspace)
             self.assertIn(selector, lock.split("\nimporters:")[0], selector)
 

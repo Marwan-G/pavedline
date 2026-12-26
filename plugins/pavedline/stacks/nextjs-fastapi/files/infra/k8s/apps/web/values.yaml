@@ -48,7 +48,7 @@ workloads:
             - port: 3000
               protocol: TCP
       # Out (DNS is added by the base chart): the API pods, port 8000 (the pod port; a policy is evaluated after the
-      # Service's port 80 is translated). Nothing else: the web app has no database and no other backend.
+      # Service's port 80 is translated). The web app has no database and no other backend.
       egress:
         - to:
             - namespaceSelector:
@@ -60,3 +60,13 @@ workloads:
           ports:
             - port: 8000
               protocol: TCP
+        # pavedline-begin: logto
+        # Sign-in runs on the web app's server, which talks to Logto by its public https address.
+        - to:
+            - ipBlock:
+                cidr: 0.0.0.0/0
+                except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+          ports:
+            - port: 443
+              protocol: TCP
+        # pavedline-end

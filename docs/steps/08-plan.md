@@ -1,6 +1,6 @@
 # Step 8: Plan
 
-Starts when `STATE.md` says `STEP: 8` and you say go. Skill: `plan-graph`. Script: `plan_graph.py`.
+Starts when `STATE.md` says `STEP: 8` and you type `/pavedline-next`. Skill: `plan-graph`. Script: `plan_graph.py`.
 
 ## What it is for
 

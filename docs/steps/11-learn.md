@@ -1,6 +1,6 @@
 # Step 11: Learn (end of every wave)
 
-Starts when `STATE.md` says `STEP: 11` and you say go. Skill: `lessons`.
+Starts when `STATE.md` says `STEP: 11` and you type `/pavedline-next`. Skill: `lessons`.
 
 ## What it is for
 

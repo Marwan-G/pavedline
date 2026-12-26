@@ -1,6 +1,6 @@
 # Step 5: Data and API
 
-Starts when `STATE.md` says `STEP: 5` and you say go. Skills, in order: `domain-model`, `db-schema`, `multi-tenancy`, `api-contract`. Agents: `architect` (the documents) and `reviewer` (blind gate).
+Starts when `STATE.md` says `STEP: 5` and you type `/pavedline-next`. Skills, in order: `domain-model`, `db-schema`, `multi-tenancy`, `api-contract`. Agents: `architect` (the documents) and `reviewer` (blind gate).
 
 ## What it is for
 

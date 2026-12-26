@@ -213,6 +213,22 @@ spec:
         - path:
             type: PathPrefix
             value: {{ $r.pathPrefix | default "/" }}
+      {{- with $r.requestHeaders }}
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            {{- with .remove }}
+            remove:
+              {{- toYaml . | nindent 14 }}
+            {{- end }}
+            {{- with .set }}
+            set:
+              {{- range $k, $v := . }}
+              - name: {{ $k }}
+                value: {{ $v | quote }}
+              {{- end }}
+            {{- end }}
+      {{- end }}
       backendRefs:
         - name: {{ .fullname }}
           port: {{ .w.servicePort | default 80 }}
@@ -241,9 +257,9 @@ spec:
   policyTypes:
     - Ingress
     - Egress
-  {{- if and (not .hook) $np.ingress }}
+  {{- if and (not .hook) (or $np.ingress $np.extraIngress) }}
   ingress:
-    {{- toYaml $np.ingress | nindent 4 }}
+    {{- toYaml (concat ($np.ingress | default list) ($np.extraIngress | default list)) | nindent 4 }}
   {{- end }}
   egress:
     - to:
@@ -259,6 +275,9 @@ spec:
         - port: 53
           protocol: TCP
     {{- with $np.egress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- with $np.extraEgress }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 {{- end -}}

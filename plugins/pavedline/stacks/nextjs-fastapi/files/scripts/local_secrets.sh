@@ -6,12 +6,15 @@
 #   namespace postgres: db-owner, db-runtime, db-admin  (kubernetes.io/basic-auth, random passwords)
 #                       db-backup-s3  (keys access-key-id, secret-access-key) ONLY when the cluster was made with
 #                       `up.sh <project> --full`: copied from the local S3 store's own Secret; absent otherwise
+#                       db-logto  (Logto's database role) when the product has infra/k8s/apps/logto
+#   namespace logto:    logto-db  DB_URL, with the same condition
 #   namespace api:      api-db   DATABASE_URL (runtime role, through the pooler), DATABASE_OWNER_URL (owner, direct)
-#                       api-webhooks WEBHOOK_CLERK_SECRET, WEBHOOK_STRIPE_SECRET from .env.local (only keys with a value;
+#                       api-webhooks WEBHOOK_LOGTO_SECRET, WEBHOOK_CLERK_SECRET, WEBHOOK_STRIPE_SECRET from .env.local (only keys with a value;
 #                       may be empty; mounted by the local API values, optional)
 #                       api-provider-keys CLERK_SECRET_KEY, STRIPE_SECRET_KEY (provider TEST keys, only when set;
 #                       created only when at least one is set; not mounted by any chart: the product's own slices do)
-#                       api-auth AUTH_ISSUER, AUTH_AUDIENCE, AUTH_JWKS_URL, AUTH_TENANT_CLAIM from .env.local (may be empty)
+#                       api-auth AUTH_ISSUER, AUTH_AUDIENCE, AUTH_JWKS_URL, AUTH_TENANT_CLAIM from .env.local; when it sets
+#                       none of them and the product has Logto, the addresses of the Logto in this cluster
 set -euo pipefail
 
 [ "$#" -eq 1 ] || { echo "usage: scripts/local_secrets.sh <project>" >&2; exit 2; }
@@ -82,6 +85,17 @@ OWNER_PW="$(role_password postgres db-owner app_owner)"
 RUNTIME_PW="$(role_password postgres db-runtime app_runtime)"
 role_password postgres db-admin app_admin >/dev/null
 
+# Logto, when the product has it: its database role's password, and its connection string in its own namespace. The
+# server's certificate is the operator's own, so the connection is encrypted but not checked against a public CA.
+LOGTO=0
+if [ -d "$ROOT/infra/k8s/apps/logto" ]; then
+  LOGTO=1
+  ensure_namespace logto gateway-access=shared
+  LOGTO_PW="$(role_password postgres db-logto logto_owner)"
+  printf 'DB_URL=postgresql://logto_owner:%s@%s:5432/logto?sslmode=no-verify\n' "$LOGTO_PW" "$RW_HOST" \
+    | apply_secret logto logto-db Opaque
+fi
+
 # The local S3 store (up.sh --full) owns its throwaway key; the database's backups read a copy in their namespace.
 if k -n seaweedfs get secret seaweedfs-s3 >/dev/null 2>&1; then
   ak="$(k -n seaweedfs get secret seaweedfs-s3 -o jsonpath='{.data.access-key-id}' | base64 -d)"
@@ -108,15 +122,25 @@ if [ -f "$ENV_FILE" ]; then
     fi
   done
 fi
+AUTH_FROM="$ENV_FILE"
+if [ "${#found[@]}" -eq 0 ] && [ "$LOGTO" -eq 1 ]; then
+  AUTH_FROM="the Logto in this cluster"
+  found=(AUTH_ISSUER AUTH_AUDIENCE AUTH_JWKS_URL AUTH_TENANT_CLAIM)
+  auth_lines="AUTH_ISSUER=http://auth.localtest.me:8080/oidc
+AUTH_AUDIENCE=http://api.localtest.me:8080
+AUTH_JWKS_URL=http://auth.localtest.me:8080/oidc/jwks
+AUTH_TENANT_CLAIM=organization_id
+"
+fi
 printf '%s' "$auth_lines" | apply_secret api api-auth Opaque
 
-# api-webhooks: only the signing secrets of the webhook providers (Clerk dev instance endpoint, `stripe listen`); same
+# api-webhooks: only the signing secrets of the webhook providers (Logto, a Clerk endpoint, `stripe listen`); same
 # rules (empty values are skipped). api-provider-keys: the providers' TEST secret keys for the integration wave,
 # created only when one is set and mounted by nothing here (the API does not use them).
 hook_lines=""
 provider_lines=""
 if [ -f "$ENV_FILE" ]; then
-  for key in WEBHOOK_CLERK_SECRET WEBHOOK_STRIPE_SECRET CLERK_SECRET_KEY STRIPE_SECRET_KEY; do
+  for key in WEBHOOK_LOGTO_SECRET WEBHOOK_CLERK_SECRET WEBHOOK_STRIPE_SECRET CLERK_SECRET_KEY STRIPE_SECRET_KEY; do
     value="$(grep -E "^${key}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/" || true)"
     if [ -n "$value" ]; then
       case "$key" in
@@ -130,8 +154,9 @@ printf '%s' "$hook_lines" | apply_secret api api-webhooks Opaque
 if [ -n "$provider_lines" ]; then printf '%s' "$provider_lines" | apply_secret api api-provider-keys Opaque; fi
 
 echo "ok: ${CTX}: Secrets db-owner, db-runtime, db-admin${S3_NOTE} (postgres) and api-db, api-auth, api-webhooks (api) are in place"
+if [ "$LOGTO" -eq 1 ]; then echo "ok: Secrets db-logto (postgres) and logto-db (logto) are in place"; fi
 if [ "${#found[@]}" -eq 0 ]; then
   echo "note: no AUTH_* keys in ${ENV_FILE}: api-auth is empty and the API runs with APP_ENV=development (every /v1 route answers 401). Copy .env.local.example to .env.local, fill it in and run this script again to test tokens."
 else
-  echo "api-auth keys set: ${found[*]}"
+  echo "api-auth keys set from ${AUTH_FROM}: ${found[*]}"
 fi

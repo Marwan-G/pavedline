@@ -144,6 +144,25 @@ retry kubectl --context "$CTX" apply --server-side -f "$CHART_DIR/gateway-helm/c
 retry helm upgrade --install eg "${ENVOY_GATEWAY_CHART}:${ENVOY_GATEWAY_CHART_VERSION}@${ENVOY_GATEWAY_CHART_DIGEST}" \
   --kube-context "$CTX" --namespace envoy-gateway-system --create-namespace --set crds.enabled=false --wait --timeout 10m
 
+# 7a. *.localtest.me inside the cluster. On your machine those names are 127.0.0.1 and port 8080 is the Gateway; inside a
+# pod they would be the pod itself. This Service gives the Gateway the same port 8080 in the cluster and CoreDNS sends the
+# names to it, so an address such as http://auth.localtest.me:8080 (the sign-in service) is the same on both sides.
+kubectl --context "$CTX" apply -f "$HERE/manifests/gateway-local.yaml"
+corefile="$(kubectl --context "$CTX" -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}')"
+if ! grep -q 'localtest' <<<"$corefile"; then
+  python3 -c '
+import json, sys
+text = sys.argv[1]
+rule = "    rewrite name regex (.*)\\.localtest\\.me gateway-local.envoy-gateway-system.svc.cluster.local answer auto\n"
+head, sep, rest = text.partition("    kubernetes ")
+if not sep:
+    sys.exit("error: the CoreDNS configuration has an unexpected form")
+print(json.dumps({"data": {"Corefile": head + rule + sep + rest}}))' "$corefile" \
+    | kubectl --context "$CTX" -n kube-system patch configmap coredns --type merge --patch-file /dev/stdin
+  kubectl --context "$CTX" -n kube-system rollout restart deployment/coredns
+  kubectl --context "$CTX" -n kube-system rollout status deployment/coredns --timeout=180s
+fi
+
 # 7b. --full: what backups need. cert-manager (the plugin's certificates), the Barman Cloud plugin in cnpg-system, and
 # the local S3 store. Every pin is in versions.env; the plugin manifest is checked against its sha256 and both of its
 # images are then moved to their digests.

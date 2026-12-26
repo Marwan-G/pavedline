@@ -1,6 +1,6 @@
 # Step 12: Go to production (once)
 
-Starts when `STATE.md` says `STEP: 12` and you say go. Skill: `go-to-production`. Agents: `deployer` and `architect`, in the foreground.
+Starts when `STATE.md` says `STEP: 12` and you type `/pavedline-next`. Skill: `go-to-production`. Agents: `deployer` and `architect`, in the foreground.
 
 ## What it is for
 

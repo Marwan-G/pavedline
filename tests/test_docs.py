@@ -135,7 +135,7 @@ class Docs(unittest.TestCase):
             for n in needles:
                 self.assertIn(n, t, f"{rel}: {n}")
         arch = (ROOT / "docs/architecture.md").read_text()
-        for s in ("pavedline-cockpit", "marketing", "growth", "11 hooks", "steps/12-go-to-production.md"):
+        for s in ("pavedline-cockpit", "marketing", "growth", "12 hooks", "steps/12-go-to-production.md"):
             self.assertIn(s, arch, s)
         self.assertNotIn("four dependencies", arch)
         self.assertNotIn("eight agents", arch)

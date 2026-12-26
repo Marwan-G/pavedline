@@ -6,6 +6,42 @@ All notable changes to Pavedline are recorded here. The format follows
 
 ## [Unreleased]
 
+## 0.2.1 — 2026-12-26
+
+Work that ends, and sign-in you own.
+
+### Highlights
+- **One piece of work per session.** Each session does one step or one slice, saves it, prints the next command and stops. `/pavedline-next` clears the window and starts the next piece.
+- **Everything has an end:** done, done with a numbered list of what is left, or blocked on one named thing.
+- **Upgrade a project you already started** with `/pavedline:upgrade`, in the middle of a build.
+- **Logto is the default sign-in:** open source, inside your own cluster, on your machine from the first deploy.
+
+### Upgrade from 0.2.0
+Run `/plugin marketplace update pavedline`, then `/reload-plugins`, then `/pavedline:upgrade` in your project. Your code, decisions, current step and sign-in provider stay as they are.
+
+### Added
+- `/pavedline:continue`: one piece of work in a fresh session, from the files in the repository.
+- Limits: a wave has at most 6 slices (a wave with a merged slice is left alone), a slice and a design comparison get at most two rounds of fixes, and at most 10 items may be carried.
+- `docs/CARRIED.md` for what is left, and `decisions/INDEX.md` so a session reads a short list instead of every decision.
+- Agent names: each agent is named when it starts, in its report and in the closing block.
+- Logto 1.47.0: its chart, its own database and role on the product's PostgreSQL server, network rules, local secrets with nothing to fill in, and a signed webhook receiver at `/webhooks/logto`. The admin console is never public. `apply_stack.py --auth other` leaves the chart, database and network rules out; the webhook receiver exists only when its secret is set.
+- `*.localtest.me` addresses now work inside the local cluster too.
+- [Common problems](docs/common-problems.md): what people report about AI factories, and where Pavedline stands.
+
+### Changed
+- The API template accepts ES384 tokens, and its default tenant claim is `organization_id` (Logto). With Clerk set `AUTH_TENANT_CLAIM=o.id`, or signed-in users get 403. This is only for new projects; files in your project are never changed.
+- The product's database refuses connections from roles that are not its own.
+- `STATE.md` also has a limit on line length (400) and total size (4,000 characters). A project that was not upgraded only gets a warning.
+- The base chart can add and remove request headers on a route, and takes extra network rules per environment.
+- `minimatch` 11.0.10 in the starter template closes the last open advisory.
+- The suggested `/goal` line covers one slice, not a whole wave.
+
+### Known limits
+- `/pavedline-next` needs a Claude Code version that loads plugin modules (tested with 2.1.358). Without it: `/clear`, then `/pavedline:continue`.
+- `/pavedline:upgrade` is for projects started with Pavedline. It does not take over other apps.
+- Logto's free version has one console administrator and three SAML apps, and you connect your own email service.
+- The limits of 0.2.0 still apply: no product has gone all the way to a live cloud with Pavedline yet.
+
 ## 0.2.0 — 2026-12-13
 
 The whole path, from the first question to production. Version 0.1 stopped at the spec (step 3).

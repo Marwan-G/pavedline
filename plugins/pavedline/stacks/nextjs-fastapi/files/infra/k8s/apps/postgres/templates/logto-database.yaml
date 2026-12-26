@@ -1,0 +1,17 @@
+{{- if (.Values.logto).enabled }}
+# Logto's own database, owned by its own role. Removing this object keeps the data (reclaim policy retain).
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: logto
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  name: {{ .Values.logto.database }}
+  owner: logto_owner
+  cluster:
+    name: {{ .Values.cluster.name }}
+  databaseReclaimPolicy: retain
+{{- end }}

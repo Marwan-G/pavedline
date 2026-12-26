@@ -9,11 +9,12 @@ The [README](../README.md#what-you-get) shows the pictures. This page explains t
 | **Argo CD** | makes the cluster match Git | every change has an author, a reason and a way back |
 | **Helm charts** | one hardened recipe for every app | the same recipe on your machine and in the cloud |
 | **PostgreSQL** (CloudNativePG) | the database, inside your cluster | keeps each customer's rows apart, and restores are tested |
+| **Logto** | sign-in, inside your cluster | your users' accounts stay with you, with no fee per user |
 | **Safety rules** | apps closed to each other unless allowed | one broken app does not open the others |
 | **Stand-ins** | pretend email and SMS | test invitations and receipts without sending any |
 
 Kubernetes is the program that runs your apps and restarts them when they fail. The tools you run yourself (Kubernetes,
-Argo CD, Helm, PostgreSQL, Envoy Gateway) are open source. The services around them (GitHub, Cloudflare, sign-in, your
+Argo CD, Helm, PostgreSQL, Logto, Envoy Gateway) are open source. The services around them (GitHub, Cloudflare, your
 cloud, the app stores) are accounts of yours, and each is proposed with its cost before it is added.
 
 ## What it sets up on your machine
@@ -128,10 +129,10 @@ One line from the API template (wrapped here; on stdout it is a single line):
   then [the Grow loop](steps/grow.md).
 - **Memory in your repository:** `PRODUCT.md`, `STATE.md`, `WAITING.md`, `GLOSSARY.md` and numbered decision records,
   so a fresh session resumes from files.
-- **Eleven hooks:** block `.env` reads and secrets written into files; block cluster commands outside the local
+- **Twelve hooks:** block `.env` reads and secrets written into files; block cluster commands outside the local
   `kind-pavedline-*` cluster; block `--no-verify` and force-pushes to the main branch; block a `STATE.md` over 60
-  lines; warn when `CLAUDE.md` passes 150 lines; warn when a pull request body lacks the gates line; warn when code
-  changes under a folder whose `ARCHITECTURE.dot` did not; print the project state when a session starts; keep the key `STATE.md` lines through compaction; remind Claude to commit uncommitted records when a turn ends; warn when a builder agent's report lacks its status or gates line.
+  lines or with very long lines; warn when `CLAUDE.md` passes 150 lines; warn when a pull request body lacks the gates line; warn when code
+  changes under a folder whose `ARCHITECTURE.dot` did not; print the project state and the next command when a session starts; show each agent's name when it starts work; keep the key `STATE.md` lines through compaction; remind Claude to commit uncommitted records when a turn ends, and say when a piece of work is finished; warn when a builder agent's report lacks its status or gates line.
 - **`/pavedline:doctor`:** checks the machine and plugins; for anything missing it tells you what it will install and why, then installs it.
 - **Local cluster scripts:** a kind cluster with Argo CD, CloudNativePG and a local image registry, with `up`,
   `verify` and `down` scripts. See [environments](environments.md).

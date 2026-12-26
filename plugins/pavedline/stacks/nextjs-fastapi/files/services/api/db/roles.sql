@@ -31,6 +31,14 @@ ALTER ROLE app_admin   LOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREA
 -- owner) creates tables, through migrations.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
+-- Another service may keep its own database on this server (Logto does). Its roles must not even connect to this one.
+DO $$
+BEGIN
+  EXECUTE format('REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO app_owner, app_runtime, app_admin', current_database());
+END
+$$;
+
 -- The runtime role must never be able to become, or inherit from, the owner. Revoke a drifted
 -- membership (guarded, so a fresh cluster does not error).
 DO $$

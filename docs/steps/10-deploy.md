@@ -1,6 +1,6 @@
 # Step 10: Deploy to local
 
-Starts when `STATE.md` says `STEP: 10` and you say go. Skill: `deploy`. Agent: `deployer`, run in the foreground.
+Starts when `STATE.md` says `STEP: 10` and you type `/pavedline-next`. Skill: `deploy`. Agent: `deployer`, run in the foreground.
 
 ## What it is for
 

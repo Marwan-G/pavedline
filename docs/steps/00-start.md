@@ -63,7 +63,7 @@ In your repository:
 
 ## Who approves
 
-You. The step ends with a summary and the question "go?". Step 1 starts only when you say go.
+You. The step ends with a summary and the question "go?". Step 1 starts in a fresh session, when you type `/pavedline-next`.
 
 ## Hand-off to the next step
 

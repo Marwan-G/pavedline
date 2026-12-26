@@ -48,7 +48,7 @@ def main():
     else:
         _common.allow()
     n = _common.count_lines(result)
-    if n > CAP:
+    if n > CAP and n >= _common.count_lines(current):
         _common.block("STATE.md would be %d lines (cap %d). Move closed items to docs/archive/state-YYYY-MM.md first." % (n, CAP))
     problems = []
     longest = _common.longest_line(result)

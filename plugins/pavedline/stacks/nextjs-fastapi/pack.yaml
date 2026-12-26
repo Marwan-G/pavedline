@@ -20,6 +20,10 @@ surfaces:
     infra:
       - infra/k8s/apps/api
       - infra/k8s/apps/postgres
+    # Copied with this surface when sign-in is Logto (apply_stack.py --auth logto, the default); blocks marked
+    # `pavedline-begin: logto` in other files follow the same choice.
+    logto_infra:
+      - infra/k8s/apps/logto
     ci_markers:
       - "# pavedline-surface: api"
     commands:

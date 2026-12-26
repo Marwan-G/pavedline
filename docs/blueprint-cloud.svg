@@ -76,10 +76,10 @@
 <text x="130" y="466" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">protects the front</text>
 </g>
 <g class="node" data-node="signin" data-surface="">
-<title>Outside services: The accounts the product depends on. Each one is proposed with its cost before it is added.</title>
+<title>Outside services: The accounts the product depends on, and a hosted sign-in service if you choose one. Logto runs inside the cluster instead. Each one is proposed with its cost before it is added.</title>
 <rect x="36" y="504" width="188" height="62" rx="10" fill="#B83A26"/>
 <text x="130" y="531" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">Outside services</text>
-<text x="130" y="550" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">sign-in, email, SMS</text>
+<text x="130" y="550" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="middle">email, SMS</text>
 </g>
 <g class="node" data-node="mobile" data-surface="mobile">
 <title>App stores: The same mobile app, signed and sent to both stores.</title>

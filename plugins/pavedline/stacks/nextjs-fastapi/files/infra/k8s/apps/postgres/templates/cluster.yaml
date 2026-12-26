@@ -90,3 +90,15 @@ spec:
         bypassrls: false
         passwordSecret:
           name: {{ .Values.secrets.admin }}
+      {{- if (.Values.logto).enabled }}
+      - name: logto_owner
+        ensure: present
+        login: true
+        superuser: false
+        createdb: false
+        createrole: true
+        inherit: false
+        bypassrls: false
+        passwordSecret:
+          name: {{ .Values.logto.passwordSecret }}
+      {{- end }}

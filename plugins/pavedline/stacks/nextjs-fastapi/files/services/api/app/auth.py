@@ -12,7 +12,8 @@ from jwt.exceptions import PyJWKClientConnectionError
 from app.errors import ApiError
 from app.settings import Settings
 
-ALGORITHMS = ["RS256", "ES256"]  # asymmetric only: never "none", never HMAC
+# Asymmetric only: never "none", never HMAC. Logto signs with ES384, Clerk with RS256.
+ALGORITHMS = ["RS256", "ES256", "ES384"]
 
 
 class JwksClient(Protocol):
@@ -43,7 +44,7 @@ def unauthorized() -> ApiError:
 
 
 def claim_at(payload: dict[str, Any], path: str) -> Any:
-    """Read a claim by dotted path ("org_id", or "o.id" for a nested claim)."""
+    """Read a claim by dotted path ("organization_id", or "o.id" for a nested claim)."""
     value: Any = payload
     for part in path.split("."):
         if not isinstance(value, dict):

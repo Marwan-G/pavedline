@@ -122,14 +122,14 @@
     },
     {
      "id": "signin",
-     "x": 36,
+     "x": 296,
      "y": 336,
      "kind": "edge",
      "title": "Sign-in",
-     "sub": "test mode, no real users",
-     "what": "Who people are. The provider checks the password; your API decides what they may do.",
+     "sub": "Logto by default",
+     "what": "Who people are. It checks the password; your API decides what they may do. Logto is open source and runs right here; you can pick another provider.",
      "why": "Passwords and account recovery are the wrong thing to build yourself.",
-     "arrives": "The first sign-in slice. You create the test account then."
+     "arrives": "With the first deploy. No account to open and no key to copy."
     },
     {
      "id": "browser",
@@ -308,11 +308,11 @@
     ],
     [
      [
-      130,
+      390,
       420
      ],
      [
-      130,
+      390,
       398
      ]
     ],
@@ -594,8 +594,8 @@
      "y": 504,
      "kind": "edge",
      "title": "Outside services",
-     "sub": "sign-in, email, SMS",
-     "what": "The accounts the product depends on. Each one is proposed with its cost before it is added.",
+     "sub": "email, SMS",
+     "what": "The accounts the product depends on, and a hosted sign-in service if you choose one. Logto runs inside the cluster instead. Each one is proposed with its cost before it is added.",
      "why": "You never discover a service on an invoice.",
      "arrives": "Asked just in time, confirmed at step 12."
     },
@@ -1146,8 +1146,13 @@
    "nodes": [
     "signin"
    ],
-   "default": "clerk",
+   "default": "logto",
    "options": [
+    {
+     "id": "logto",
+     "label": "Logto",
+     "changes": "Free and open source. It runs in your own cluster, so you also keep it updated."
+    },
     {
      "id": "clerk",
      "label": "Clerk",

@@ -35,6 +35,16 @@ Then type:
 The page above opens on your computer. Select any block to see what it is and why it is there, keep or change the
 choices, and approve. Until you do, nothing more is installed.
 
+From then on there is one command to remember. Each session does one piece of work, saves it, and stops. This clears the
+window and starts the next piece:
+
+```
+/pavedline-next
+```
+
+Already started with an older version? [Upgrade your project](docs/install.md#update-pavedline-and-a-project-you-already-started) and
+go on where you stopped.
+
 It is free and open source. Pavedline collects nothing. Every answer stays in your own repository.
 Something not working? See [install](docs/install.md).
 
@@ -80,14 +90,15 @@ to break it.
 **A backup counts once it has been restored.**
 Restoring is practised before launch, and the launch checklist blocks "go live" until it has passed.
 
-**The project remembers, so the chat does not have to.**
-Decisions, state and next steps live in your repository. Close the session, come back next week, and continue.
+**Every session ends.**
+One step or one slice, then a fresh window. What is left is a numbered list, not a feeling. Decisions and next steps
+live in your repository, so you can close the session and continue next week.
 
 **You decide, once.**
 Claude recommends and you approve. Answer only what matters, or every question: your choice on the first page.
 
-The stack is an opinion too: FastAPI, PostgreSQL, Next.js, Expo, Kubernetes and Argo CD. You choose the sign-in
-provider. You can choose another backend, but only FastAPI comes with a ready-made starter.
+The stack is an opinion too: FastAPI, PostgreSQL, Next.js, Expo, Logto for sign-in, Kubernetes and Argo CD. All open
+source. You can choose another sign-in provider or backend, but only FastAPI comes with a ready-made starter.
 
 ## What you get
 
@@ -119,7 +130,7 @@ Other tools do that well. Windows is not supported yet.
 
 ## Where it stands
 
-The latest release is **v0.2.0**: every step from the first question to production. On every pull request, CI builds a
+The latest release is **v0.2.1**: every step from the first question to production. On every pull request, CI builds a
 starter product and deploys its API, web app and website to local Kubernetes. No product has gone all the way to a live cloud with it yet, and
 we say so in the [known limits](CHANGELOG.md). Be one of the first, and
 [tell us what breaks](https://github.com/Marwan-G/pavedline/issues/new/choose).
@@ -133,6 +144,7 @@ we say so in the [known limits](CHANGELOG.md). Be one of the first, and
 | [The steps](docs/steps/00-start.md) | what each step asks, writes and hands over |
 | [Roadmap](docs/roadmap.md) | what is released and what comes next |
 | [FAQ](docs/faq.md) | cost, teams, safety, data |
+| [Common problems](docs/common-problems.md) | what people dislike about AI factories, and where we stand |
 | [How Pavedline is built](docs/architecture.md) | skills, agents, hooks, and the checks on every change |
 | [Contributing](CONTRIBUTING.md) | issues and pull requests are welcome |
 

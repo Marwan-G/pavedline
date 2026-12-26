@@ -99,5 +99,5 @@ fi
 echo "tunnel up: ${URL}  ->  ${NODE}:30080 (Host: ${HOST_HEADER}); testing only, the URL changes at every start"
 echo "Founder step: in the provider dashboard, set the webhook endpoint to ${URL}/webhooks/<provider> (Clerk: Configure > Webhooks > Add endpoint,"
 echo "  development instance; copy its Signing Secret into .env.local as WEBHOOK_CLERK_SECRET, never into chat), then run scripts/local_secrets.sh ${PROJECT}."
-echo "Stripe needs no tunnel: stripe listen --forward-to http://api.localtest.me:8080/webhooks/stripe"
+echo "Logto in this cluster needs no tunnel. Stripe needs no tunnel: stripe listen --forward-to http://api.localtest.me:8080/webhooks/stripe"
 echo "Only /webhooks/* and /healthz are reachable through it. Stop it with: tunnel.sh stop ${PROJECT}"
