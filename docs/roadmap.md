@@ -5,6 +5,7 @@
 | **v0.1** | steps 0–3 · memory files and hooks · `doctor` · local Kubernetes cluster (kind + ArgoCD + CNPG) · CI for the factory itself | released |
 | **v0.2** | steps 4–12: design, build with five gates, the starter product, deploy to local, production, then the Grow loop · the blueprint page · guardrails · the optional cockpit pane | released |
 | **v0.2.1** | work that ends: one piece per session, `/pavedline-next`, limits on waves and fixes · agent names · upgrade of a started project · Logto as the default sign-in | released |
+| **v0.2.2** | security updates in the starter product · a README that lists the commands and shows how to continue and save tokens | released |
 | **v1.0** | a real product built with Pavedline has completed every step and runs in a live cloud | next |
 
 ## The flow

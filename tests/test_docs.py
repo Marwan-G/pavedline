@@ -56,7 +56,8 @@ class Docs(unittest.TestCase):
     def test_readme_sells_first_and_links_the_details(self):
         t = (ROOT / "README.md").read_text()
         order = ["## Build your SaaS from scratch to production", "docs/blueprint-page.png", "## Quick start",
-                 "## What makes it different", "## It learns from its mistakes", "## Commands", "## Why Pavedline exists", "## What we believe", "## What you get", "docs/blueprint-local.svg",
+                 "## What makes it different", "## It learns from its mistakes", "## Commands",
+                 "## Why Pavedline exists", "## What we believe", "## What you get", "docs/blueprint-local.svg",
                  "docs/blueprint-cloud.svg", "docs/flow.svg", "## Is it for you?", "## Where it stands", "## Read more"]
         self.assertEqual([t.index(x) for x in order], sorted(t.index(x) for x in order))
         self.assertLessEqual(len(t.splitlines()), 240, "details belong in docs/, not in the README")
