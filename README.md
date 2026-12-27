@@ -85,6 +85,21 @@ text is cheaper, but it still counts), and the easier it is for a detail to get 
 - `WAITING.md` lists what only you can do. `docs/CARRIED.md` keeps what is still open, so nothing is quietly dropped.
 - Your code, tests and plans are in Git, as always. Clearing the window deletes none of it.
 
+## It learns from its mistakes
+
+After every wave, a small batch of features, Pavedline looks back at what went right and what went wrong. Then it turns
+each lesson into something that lasts:
+
+| What happened | What it becomes |
+|---|---|
+| a mistake that can happen again | a **rule in your project**, written in one place; when a machine can catch it, an automatic check |
+| a problem that was hard to find | a new **log event**, so next time you see it |
+| an idea for the product or the process | a **proposal** that waits for your decision |
+| not worth keeping | dropped, with the reason written down |
+
+You approve every one. The rules are plain files in your repository, where new sessions and new teammates find them.
+[How it works](docs/steps/11-learn.md).
+
 ## What makes it different
 
 | | |
@@ -94,7 +109,12 @@ text is cheaper, but it still counts), and the easier it is for a detail to get 
 | **Many customers from day one** | PostgreSQL keeps each customer's rows apart, and a test tries to break in |
 | **Sign-in you own** | [Logto](https://github.com/logto-io/logto), open source, runs inside your own cluster |
 | **Five gates on every slice** | tests first, blind code review, security review, verification, merge; risky code also gets an attacker |
-| **Sessions that end** | one piece of work, saved in Git, then a fresh window instead of an endless chat |
+| **Research before code** | competitors, pricing, market size and search keywords, with sources, before the first line is written |
+| **Attacks are planned for** | a list of threats and how to stop each one, reviewed before building starts |
+| **Every screen designed first** | in Figma (needs a paid Full seat), in light and dark, with its empty, loading and error states |
+| **Guards on Claude itself** | hooks block common commands that open `.env` files, force-push to `main`, or change a cluster that is not local; a safety net, not a sandbox |
+| **Nine specialist agents** | architect, builder, reviewer, adversary and more; you see each name as it starts |
+| **It continues after launch** | a content calendar, blog drafts you approve, and a monthly search review |
 | **No lock-in** | plain code in your repository; the same charts are made for your own Kubernetes or Oracle Cloud |
 
 ## Why Pavedline exists
