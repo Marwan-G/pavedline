@@ -12,9 +12,11 @@ allowBuilds:
   unrs-resolver: false
 # pavedline-end
 # Security overrides: Jest, its coverage tools and Expo's fingerprint still ask for older majors of these packages, which
-# have known denial-of-service advisories. Checked 2026-12-12 with `jest --coverage` and `expo prebuild`. Remove a line
+# have known denial-of-service advisories (`parse5`: jsdom asks for 7). Checked 2026-12-12 with `jest --coverage` and
+# `expo prebuild`, `parse5` on 2026-12-27 with every unit test and a jsdom parse. Remove a line
 # when `pnpm why <package>` shows the parent asks for the fixed major itself.
 overrides:
   "glob@<14.0.6": "14.0.6"
   "minimatch@>=7 <11.0.10": "11.0.10"
+  "parse5@>=7 <8.1.1": "8.1.1"
   "test-exclude@<8": "8.0.0"

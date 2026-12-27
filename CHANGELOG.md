@@ -6,6 +6,9 @@ All notable changes to Pavedline are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Starter template: `vite` 8.3.8, `parse5` 8.1.1 and `semver` 6.3.2 and 7.8.6. They close three advisories. `parse5` is an override in `pnpm-workspace.yaml`, because `jsdom` still asks for version 7.
+
 ## 0.2.1 — 2026-12-26
 
 Work that ends, and sign-in you own.
