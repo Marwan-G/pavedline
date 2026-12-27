@@ -6,8 +6,23 @@ All notable changes to Pavedline are recorded here. The format follows
 
 ## [Unreleased]
 
+## 0.2.2 — 2026-12-27
+
+Security updates in the starter product, and a clearer README.
+
+### Upgrade from 0.2.1
+Run `/plugin marketplace update pavedline`, then `/reload-plugins`, then `/pavedline:upgrade` in your project. It records the new version and does not change your packages. If `claude plugin list` still shows 0.2.1, run `claude plugin update pavedline@pavedline` in your terminal and restart Claude Code.
+
+New products get the updated packages. A product that already has the starter code keeps its own lockfile. To update it:
+1. Add `"parse5@>=7 <8.1.1": "8.1.1"` under `overrides` in `pnpm-workspace.yaml`.
+2. Run `pnpm install`, then `pnpm update -r vite semver`.
+3. Run your tests, and check the versions with `pnpm why -r vite parse5 semver`.
+
 ### Security
 - Starter template: `vite` 8.3.8, `parse5` 8.1.1 and `semver` 6.3.2 and 7.8.6. They close three advisories. `parse5` is an override in `pnpm-workspace.yaml`, because `jsdom` still asks for version 7.
+
+### Changed
+- README: a table of the commands, how to continue and clear to save tokens, how Pavedline learns from its mistakes, and the features near the top.
 
 ## 0.2.1 — 2026-12-26
 

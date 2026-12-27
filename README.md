@@ -199,7 +199,7 @@ Other tools do that well. Windows is not supported yet.
 
 ## Where it stands
 
-The latest release is **v0.2.1**: every step from the first question to production. On every pull request, CI builds a
+The latest release is **v0.2.2**: every step from the first question to production. On every pull request, CI builds a
 starter product and deploys its API, web app and website to local Kubernetes. No product has gone all the way to a live cloud with it yet, and
 we say so in the [known limits](CHANGELOG.md). Be one of the first, and
 [tell us what breaks](https://github.com/Marwan-G/pavedline/issues/new/choose).
