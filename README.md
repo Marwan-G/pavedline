@@ -58,6 +58,21 @@ Something not working? See [install](docs/install.md).
 | **It continues after launch** | a content calendar, blog drafts you approve, and a monthly search review |
 | **No lock-in** | plain code in your repository; the same charts are made for your own Kubernetes or Oracle Cloud |
 
+## It learns from its mistakes
+
+After every wave, a small batch of features, Pavedline looks back at what went right and what went wrong. Then it turns
+each lesson into something that lasts:
+
+| What happened | What it becomes |
+|---|---|
+| a mistake that can happen again | a **rule in your project**, written in one place; when a machine can catch it, an automatic check |
+| a problem that was hard to find | a new **log event**, so next time you see it |
+| an idea for the product or the process | a **proposal** that waits for your decision |
+| not worth keeping | dropped, with the reason written down |
+
+You approve every one. The rules are plain files in your repository, where new sessions and new teammates find them.
+[How it works](docs/steps/11-learn.md).
+
 ## Commands
 
 Day to day you need two commands: **`/pavedline:start`** once, then **`/pavedline-next`** after each finished piece.
@@ -101,21 +116,6 @@ text is cheaper, but it still counts), and the easier it is for a detail to get 
 - `decisions/INDEX.md` has one line per decision. Claude opens a full decision only when the work needs it.
 - `WAITING.md` lists what only you can do. `docs/CARRIED.md` keeps what is still open, so nothing is quietly dropped.
 - Your code, tests and plans are in Git, as always. Clearing the window deletes none of it.
-
-## It learns from its mistakes
-
-After every wave, a small batch of features, Pavedline looks back at what went right and what went wrong. Then it turns
-each lesson into something that lasts:
-
-| What happened | What it becomes |
-|---|---|
-| a mistake that can happen again | a **rule in your project**, written in one place; when a machine can catch it, an automatic check |
-| a problem that was hard to find | a new **log event**, so next time you see it |
-| an idea for the product or the process | a **proposal** that waits for your decision |
-| not worth keeping | dropped, with the reason written down |
-
-You approve every one. The rules are plain files in your repository, where new sessions and new teammates find them.
-[How it works](docs/steps/11-learn.md).
 
 ## Why Pavedline exists
 
