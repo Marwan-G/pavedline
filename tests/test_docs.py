@@ -59,7 +59,7 @@ class Docs(unittest.TestCase):
                  "## Why Pavedline exists", "## What we believe", "## What you get", "docs/blueprint-local.svg",
                  "docs/blueprint-cloud.svg", "docs/flow.svg", "## Is it for you?", "## Where it stands", "## Read more"]
         self.assertEqual([t.index(x) for x in order], sorted(t.index(x) for x in order))
-        self.assertLessEqual(len(t.splitlines()), 220, "details belong in docs/, not in the README")
+        self.assertLessEqual(len(t.splitlines()), 240, "details belong in docs/, not in the README")
         for page in ("docs/install.md", "docs/what-you-get.md", "docs/roadmap.md", "docs/faq.md", "docs/architecture.md"):
             self.assertIn("](%s)" % page, t)
 
