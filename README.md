@@ -41,6 +41,23 @@ go on where you stopped.
 It is free and open source. Pavedline collects nothing. Every answer stays in your own repository.
 Something not working? See [install](docs/install.md).
 
+## What makes it different
+
+| | |
+|---|---|
+| **One starter, every screen** | website with a blog, web app, API, and an iOS and Android app, in one repository |
+| **Real Kubernetes, zero cloud bill** | Argo CD, Helm and PostgreSQL on your laptop; the base stack is up in about a minute after the downloads |
+| **Many customers from day one** | PostgreSQL keeps each customer's rows apart, and a test tries to break in |
+| **Sign-in you own** | [Logto](https://github.com/logto-io/logto), open source, runs inside your own cluster |
+| **Five gates on every slice** | tests first, blind code review, security review, verification, merge; risky code also gets an attacker |
+| **Research before code** | competitors, pricing, market size and search keywords, with sources, before the first line is written |
+| **Attacks are planned for** | a list of threats and how to stop each one, reviewed before building starts |
+| **Every screen designed first** | in Figma (needs a paid Full seat), in light and dark, with its empty, loading and error states |
+| **Guards on Claude itself** | hooks block common commands that open `.env` files, force-push to `main`, or change a cluster that is not local; a safety net, not a sandbox |
+| **Nine specialist agents** | architect, builder, reviewer, adversary and more; you see each name as it starts |
+| **It continues after launch** | a content calendar, blog drafts you approve, and a monthly search review |
+| **No lock-in** | plain code in your repository; the same charts are made for your own Kubernetes or Oracle Cloud |
+
 ## Commands
 
 Day to day you need two commands: **`/pavedline:start`** once, then **`/pavedline-next`** after each finished piece.
@@ -99,23 +116,6 @@ each lesson into something that lasts:
 
 You approve every one. The rules are plain files in your repository, where new sessions and new teammates find them.
 [How it works](docs/steps/11-learn.md).
-
-## What makes it different
-
-| | |
-|---|---|
-| **One starter, every screen** | website with a blog, web app, API, and an iOS and Android app, in one repository |
-| **Real Kubernetes, zero cloud bill** | Argo CD, Helm and PostgreSQL on your laptop; the base stack is up in about a minute after the downloads |
-| **Many customers from day one** | PostgreSQL keeps each customer's rows apart, and a test tries to break in |
-| **Sign-in you own** | [Logto](https://github.com/logto-io/logto), open source, runs inside your own cluster |
-| **Five gates on every slice** | tests first, blind code review, security review, verification, merge; risky code also gets an attacker |
-| **Research before code** | competitors, pricing, market size and search keywords, with sources, before the first line is written |
-| **Attacks are planned for** | a list of threats and how to stop each one, reviewed before building starts |
-| **Every screen designed first** | in Figma (needs a paid Full seat), in light and dark, with its empty, loading and error states |
-| **Guards on Claude itself** | hooks block common commands that open `.env` files, force-push to `main`, or change a cluster that is not local; a safety net, not a sandbox |
-| **Nine specialist agents** | architect, builder, reviewer, adversary and more; you see each name as it starts |
-| **It continues after launch** | a content calendar, blog drafts you approve, and a monthly search review |
-| **No lock-in** | plain code in your repository; the same charts are made for your own Kubernetes or Oracle Cloud |
 
 ## Why Pavedline exists
 
