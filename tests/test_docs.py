@@ -59,7 +59,7 @@ class Docs(unittest.TestCase):
                  "## Why Pavedline exists", "## What we believe", "## What you get", "docs/blueprint-local.svg",
                  "docs/blueprint-cloud.svg", "docs/flow.svg", "## Is it for you?", "## Where it stands", "## Read more"]
         self.assertEqual([t.index(x) for x in order], sorted(t.index(x) for x in order))
-        self.assertLessEqual(len(t.splitlines()), 170, "details belong in docs/, not in the README")
+        self.assertLessEqual(len(t.splitlines()), 190, "details belong in docs/, not in the README")
         for page in ("docs/install.md", "docs/what-you-get.md", "docs/roadmap.md", "docs/faq.md", "docs/architecture.md"):
             self.assertIn("](%s)" % page, t)
 
@@ -87,6 +87,16 @@ class Docs(unittest.TestCase):
                        "kind-pavedline-<project>", "loopback only", "down.sh <project> --all", "**Tested on:**"]:
             self.assertIn(needle, t, needle)
         self.assertNotRegex(t, r"@[A-Z_]+@", "unfilled README placeholder")
+
+    def test_every_command_in_the_readme_exists(self):
+        t = (ROOT / "README.md").read_text()
+        table = t.split("## Commands")[1].split("\n## ")[0]
+        for name in ("/pavedline:start", "/pavedline-next", "/pavedline:continue", "/pavedline:upgrade",
+                     "/pavedline:doctor", "/pavedline:blueprint", "/pavedline:guardrails"):
+            self.assertIn("| `%s` |" % name, table)
+        for name in set(re.findall(r"`/pavedline:([a-z-]+)`", t)):
+            self.assertTrue((ROOT / "plugins/pavedline/skills" / name / "SKILL.md").is_file(), name)
+        self.assertIn("const NAME = 'pavedline-next'", (ROOT / "plugins/pavedline/hooks/next.js").read_text())
 
     def test_readme_privacy_and_install(self):
         t = (ROOT / "README.md").read_text()

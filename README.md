@@ -35,18 +35,40 @@ Then type:
 The page above opens on your computer. Select any block to see what it is and why it is there, keep or change the
 choices, and approve. Until you do, nothing more is installed.
 
-From then on there is one command to remember. Each session does one piece of work, saves it, and stops. This clears the
-window and starts the next piece:
-
-```
-/pavedline-next
-```
-
 Already started with an older version? [Upgrade your project](docs/install.md#update-pavedline-and-a-project-you-already-started) and
 go on where you stopped.
 
 It is free and open source. Pavedline collects nothing. Every answer stays in your own repository.
 Something not working? See [install](docs/install.md).
+
+## Commands
+
+Day to day you need two commands: **`/pavedline:start`** once, then **`/pavedline-next`** after each finished piece.
+
+| Type this | When | What happens |
+|---|---|---|
+| `/pavedline:start` | once, in an empty folder | the blueprint page opens; you approve, and the project begins |
+| `/pavedline-next` | each time a piece is finished | clears the window and starts the next piece; your work is already saved in Git |
+| `/pavedline:continue` | next morning, or next month | reads your repository and goes on where you stopped |
+| `/pavedline:upgrade` | after updating Pavedline | brings a project you already started up to date, between two pieces of work |
+| `/pavedline:doctor` | something is missing or broken | finds missing tools, explains each one, and installs them |
+| `/pavedline:blueprint` | you want to see the plan again | opens the picture of what will be built, on your laptop and in the cloud |
+| `/pavedline:guardrails` | before a big change | checks that your security rules and limits still agree with each other |
+
+You never need to remember what comes next: every session ends by printing the next command. If your
+Claude Code does not know `/pavedline-next` yet, type `/clear`, then `/pavedline:continue`.
+
+## What makes it different
+
+| | |
+|---|---|
+| **One starter, every screen** | website with a blog, web app, API, and an iOS and Android app, in one repository |
+| **Real Kubernetes, zero cloud bill** | Argo CD, Helm and PostgreSQL on your laptop; the base stack is up in about a minute after the downloads |
+| **Many customers from day one** | PostgreSQL keeps each customer's rows apart, and a test tries to break in |
+| **Sign-in you own** | [Logto](https://github.com/logto-io/logto), open source, runs inside your own cluster |
+| **Five gates on every slice** | tests first, blind code review, security review, verification, merge; risky code also gets an attacker |
+| **Sessions that end** | one piece of work, saved in Git, then a fresh window instead of an endless chat |
+| **No lock-in** | plain code in your repository; the same charts are made for your own Kubernetes or Oracle Cloud |
 
 ## Why Pavedline exists
 
