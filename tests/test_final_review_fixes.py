@@ -231,7 +231,7 @@ class DocsFixes(unittest.TestCase):
 
     def test_changelog_has_no_blank_line_inside_added_and_is_accurate(self):
         t = read(ROOT / "CHANGELOG.md")
-        added = t.split("### Added\n", 1)[1].split("\n### Changed", 1)[0]
+        added = re.split(r"\n##+ ", t.split("### Added\n", 1)[1], maxsplit=1)[0]
         self.assertNotIn("\n\n", added.strip("\n"))
         self.assertNotIn("pre-approve only their own scripts", t)
 

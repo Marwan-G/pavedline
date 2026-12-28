@@ -266,6 +266,10 @@ class SignInChoice(unittest.TestCase):
                 self.assertNotRegex((d / f).read_text(), r"(?i)logto|SessionBar|pavedline-", f)
             self.assertIn("next", json.loads((web / "package.json").read_text())["dependencies"])
 
+    def test_run_md_explains_the_test_users_only_with_logto(self):
+        self.assertIn("test_a_member", (self.web()[0] / "RUN.md").read_text())
+        self.assertNotRegex((self.web("--auth", "other")[0] / "RUN.md").read_text(), "test_a_member|pavedline-(begin|end)")
+
     def test_removed_markers_leave_no_double_blank_line(self):
         for args in ((), ("--auth", "other")):
             self.assertNotIn("\n\n\n", (self.web(*args)[1] / "app/page.tsx").read_text(), args)

@@ -606,12 +606,13 @@ def to_fill(entries: dict):
 # ---------------------------------------------------------------- the RUN.md fragment
 
 
-def build_fragment(pack: dict, pack_dir: pathlib.Path, surfaces: list, tenancy: str) -> str:
+def build_fragment(pack: dict, pack_dir: pathlib.Path, surfaces: list, tenancy: str, logto: bool = False) -> str:
     chosen = set(surfaces)
     frag_name = pack.get("run_fragment")
     text = ""
     if frag_name and (pack_dir / "files" / frag_name).is_file():
-        text = apply_markers((pack_dir / "files" / frag_name).read_text(encoding="utf-8"), chosen, list(pack.get("surfaces", {})))
+        shown = chosen | ({"logto"} if logto else set())
+        text = apply_markers((pack_dir / "files" / frag_name).read_text(encoding="utf-8"), shown, [*pack.get("surfaces", {}), "logto"])
     text = re.sub(r"^## ", "### ", text, flags=re.M)
     # a heading whose code block lost every line goes with it
     text = re.sub(r"\*\*[^\n]*\*\*\n```[a-z]*\n```\n", "", text)
@@ -759,7 +760,7 @@ def main(argv=None) -> int:
     heading = RUN_HEADING.format(pack=args.pack)
     existing = run_md.read_text(encoding="utf-8") if run_md.is_file() else None
     if existing is None or not re.search(r"^" + re.escape(heading) + r"\s*$", existing, flags=re.M):
-        fragment = build_fragment(pack, pack_dir, surfaces, args.tenancy)
+        fragment = build_fragment(pack, pack_dir, surfaces, args.tenancy, has_logto(args, surfaces))
         if args.dry_run:
             print("would append: RUN.md" if existing is not None else "would create: RUN.md")
         else:

@@ -48,7 +48,7 @@ pnpm -r lint && pnpm -r typecheck && pnpm -r test     # biome ci, tsc --noEmit, 
 pnpm run check:generated                              # the API client and the tokens match docs/api/openapi.yaml and docs/design/tokens.json
 # pavedline-end
 # pavedline-begin: web,site
-python3 scripts/web_boundary_check.py                 # Next.js is frontend only: no route handlers, server actions or database imports
+python3 scripts/web_boundary_check.py                 # Next.js is frontend only: no route handlers (but /healthz and /auth), server actions or database imports
 # pavedline-end
 # pavedline-begin: web
 pnpm --filter @app/web build && pnpm --filter @app/web exec playwright install chromium && pnpm e2e   # browser test with axe (WCAG 2.2 AA)
@@ -60,6 +60,12 @@ docker build -f apps/web/Dockerfile -t web:dev .      # context is the repositor
 
 <!-- pavedline-begin: web -->
 After the contract changes (step 5, or a slice that changes the API): `pnpm --filter @app/api-client generate`.
+<!-- pavedline-end -->
+
+<!-- pavedline-begin: logto -->
+**Sign-in on your machine.** `scripts/deploy_local.sh` creates two test companies with one user each
+(`test_a_member`, `test_b_member`) in the local Logto. Open http://app.localtest.me:8080 and choose "Sign in". The passwords:
+`kubectl --context kind-pavedline-<project> -n logto get secret test-users -o jsonpath='{.data.users\.json}' | base64 -d`.
 <!-- pavedline-end -->
 
 <!-- pavedline-begin: web,site -->

@@ -6,6 +6,10 @@ All notable changes to Pavedline are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Sign-in works after the first local deploy, with no setup by hand.** The starter's web app signs users in with Logto, and `scripts/local_signin.py` creates two test companies with one user each on the local cluster. New products only: `/pavedline:upgrade` does not add it yet. A product with another provider gets none of it.
+- The starter check signs in with a real browser as a user of each test company, and checks that each sees only its own company's items.
+
 ## 0.2.2 — 2026-12-27
 
 Security updates in the starter product, and a clearer README.
