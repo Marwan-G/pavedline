@@ -1,4 +1,4 @@
-# Shared by every environment; values-<environment>.yaml overrides it. No credential here: the web app holds none.
+# Shared by every environment; values-<environment>.yaml overrides it. No credential here: Secrets are referenced by name.
 priorityClassName: app-default
 
 gateway:

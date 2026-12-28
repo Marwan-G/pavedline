@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare sign-in on the LOCAL kind cluster kind-pavedline-<project>: no person, no administrator account.
 
-    python3 scripts/local_signin.py <project> identity   # after Logto runs, before the API starts
+    python3 scripts/local_signin.py <project> identity   # when Logto runs
     python3 scripts/local_signin.py <project> tenants    # after the API's database migrations
 
 `identity` gives itself access to Logto's Management API (one machine-to-machine application, written
@@ -30,6 +30,8 @@ import secrets
 import subprocess
 import sys
 import time
+from collections.abc import Generator
+from contextlib import contextmanager
 from typing import Any, NoReturn
 from urllib.parse import quote, urlencode
 
@@ -44,10 +46,10 @@ SETUP_APP_ID = "pavedlinelocalsetup"
 ROLE = "member"
 TEST_USERS = (("test_a_member", "Test company A"), ("test_b_member", "Test company B"))
 PAGE_SIZE = 100
+MAX_MESSAGE = 600
 SAFE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 FIND_ROLE_SQL = f"""
-set role logto_owner;
 select r.id from roles r
   join roles_scopes rs on rs.role_id = r.id
   join scopes s on s.id = rs.scope_id
@@ -62,8 +64,7 @@ GRANT_SQL = """
 \\set sec '{secret}'
 \\set internal '{internal}'
 \\set link '{link}'
-\\set role '{role}'
-set role logto_owner;
+\\set management_role '{role}'
 begin;
 insert into applications (tenant_id, id, name, secret, description, type, oidc_client_metadata)
  values ('default', :'aid', 'Pavedline local setup', :'internal',
@@ -74,7 +75,7 @@ insert into application_secrets (tenant_id, application_id, name, value)
  values ('default', :'aid', 'Default secret', :'sec')
  on conflict (tenant_id, application_id, name) do update set value = excluded.value;
 insert into applications_roles (tenant_id, id, application_id, role_id)
- values ('default', :'link', :'aid', :'role')
+ values ('default', :'link', :'aid', :'management_role')
  on conflict (tenant_id, application_id, role_id) do nothing;
 commit;
 """
@@ -83,14 +84,15 @@ hidden: list[str] = []  # every secret value this run has seen; `fail` removes t
 
 
 def hide(value: str) -> str:
-    hidden.append(value)
+    if value:
+        hidden.append(value)
     return value
 
 
 def fail(message: str) -> NoReturn:
     for value in sorted(hidden, key=len, reverse=True):
         message = message.replace(value, "***")
-    print(f"error: {message}", file=sys.stderr)
+    print(f"error: {message[:MAX_MESSAGE]}", file=sys.stderr)  # cut only after the values are gone
     sys.exit(1)
 
 
@@ -125,9 +127,10 @@ class Kube:
         data: dict[str, str] = json.loads(r.stdout).get("data") or {}
         return {k: hide(base64.b64decode(v).decode()) for k, v in data.items()}
 
-    def save_secret(self, namespace: str, name: str, values: dict[str, str]) -> None:
+    def save_secret(self, namespace: str, name: str, values: dict[str, str]) -> bool:
+        """True when it changed."""
         if self.secret(namespace, name) == values:
-            return
+            return False
         data = {k: base64.b64encode(hide(v).encode()).decode() for k, v in values.items()}
         for encoded in data.values():
             hide(encoded)
@@ -137,23 +140,77 @@ class Kube:
         r = self.run(*args, stdin=json.dumps(manifest))
         if r.returncode != 0:
             fail(f"could not write Secret {namespace}/{name}: {r.stderr.strip()}")
+        return True
 
-    def sql(self, database: str, text: str) -> subprocess.CompletedProcess[str]:
-        """Run SQL in the primary database pod. The text travels on stdin, so no value is ever an argument."""
+    def restart(self, namespace: str, deployment: str) -> None:
+        """A pod reads its Secrets only when it starts. Before the first deploy nothing runs yet."""
+        name = f"deployment/{deployment}"
+        found = self.run("-n", namespace, "get", "deployment", deployment, "--ignore-not-found", "-o", "name")
+        if not found.stdout.strip():
+            return
+        for args in (("restart", name), ("status", "--timeout=180s", name)):
+            r = self.run("-n", namespace, "rollout", *args)
+            if r.returncode != 0:
+                fail(f"could not restart {name} in {namespace}: {r.stderr.strip()}")
+
+    def sql(self, database: str, role: str, secret: str, text: str) -> subprocess.CompletedProcess[str]:
+        """Run SQL in the primary database pod as `role`, never as superuser. The password (the first line)
+        and the text travel on stdin, so no value is ever an argument."""
+        password = self.secret("postgres", secret).get("password", "")
+        if not SAFE.fullmatch(password):
+            fail(f"Secret postgres/{secret} has no usable password: run scripts/local_secrets.sh first")
         selector = "cnpg.io/cluster=db,cnpg.io/instanceRole=primary"
         path = "jsonpath={.items[0].metadata.name}"
         pod = self.run("-n", "postgres", "get", "pods", "-l", selector, "-o", path).stdout.strip()
         if not pod:
             fail("the database's primary pod was not found in namespace postgres")
-        psql = ("psql", "-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-d", database)
-        return self.run("-n", "postgres", "exec", "-i", pod, "-c", "postgres", "--", *psql, stdin=text)
+        shell = ("sh", "-c", 'read -r PGPASSWORD; export PGPASSWORD; exec psql "$@"', "psql")
+        psql = (
+            "-X",
+            "-q",
+            "-A",
+            "-t",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-h",
+            "127.0.0.1",
+            "-U",
+            role,
+            "-d",
+            database,
+        )
+        args = ("-n", "postgres", "exec", "-i", pod, "-c", "postgres", "--", *shell, *psql)
+        return self.run(*args, stdin=f"{password}\n{text}")
+
+    @contextmanager
+    def forward(self, namespace: str, deployment: str, port: int) -> Generator[int]:
+        """A free local port that leads to this cluster's own pod, whatever else runs on this computer."""
+        where = (
+            "-n",
+            namespace,
+            "port-forward",
+            "--address",
+            "127.0.0.1",
+            f"deployment/{deployment}",
+            f":{port}",
+        )
+        cmd = ["kubectl", "--context", self.context, *where]
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) as p:  # noqa: S603
+            try:
+                line = p.stdout.readline() if p.stdout else ""
+                match = re.match(r"Forwarding from 127\.0\.0\.1:(\d+) ->", line)
+                if not match:
+                    fail(f"could not reach {deployment} in namespace {namespace}: is it running?")
+                yield int(match.group(1))
+            finally:
+                p.terminate()
 
 
 class Logto:
-    """Logto through the local Gateway, by the same address the browser uses."""
+    """Logto in this cluster, by the host name the browser uses."""
 
-    def __init__(self) -> None:
-        self.port = int(os.environ.get("PAVEDLINE_GATEWAY_PORT", "8080"))  # another port only in tests
+    def __init__(self, port: int) -> None:
+        self.port = port
         self.wait = float(os.environ.get("PAVEDLINE_SIGNIN_WAIT", "90"))
         self.token = ""
 
@@ -171,7 +228,7 @@ class Logto:
         form = urlencode({"grant_type": "client_credentials", "resource": MANAGEMENT_API, "scope": "all"})
         headers = {"Authorization": f"Basic {basic}", "Content-Type": "application/x-www-form-urlencoded"}
         deadline = time.monotonic() + self.wait
-        while True:  # right after a deploy the Gateway may not send traffic to the new pod yet
+        while True:  # right after a deploy the pod may still be starting
             try:
                 status, text = self._send("POST", "/oidc/token", form, headers)
             except (OSError, http.client.HTTPException) as exc:
@@ -190,7 +247,7 @@ class Logto:
         except (OSError, http.client.HTTPException) as exc:
             fail(f"Logto: {method} {path}: {type(exc).__name__}")
         if not 200 <= status < 300:
-            fail(f"Logto: {method} {path} answered {status}: {text[:300]}")
+            fail(f"Logto: {method} {path} answered {status}: {text}")
         return json.loads(text) if text else None
 
     def all(self, path: str) -> list[dict[str, Any]]:
@@ -212,7 +269,7 @@ class Logto:
 
 
 def management_access(kube: Kube, logto: Logto) -> None:
-    found = kube.sql("logto", FIND_ROLE_SQL)
+    found = kube.sql("logto", "logto_owner", "db-logto", FIND_ROLE_SQL)
     role = found.stdout.strip()
     if found.returncode != 0 or not SAFE.fullmatch(role):
         fail(
@@ -226,7 +283,10 @@ def management_access(kube: Kube, logto: Logto) -> None:
     kube.save_secret("logto", "signin-setup", {"M2M_ID": SETUP_APP_ID, "M2M_SECRET": secret})
     internal, link = hide(secrets.token_hex(16)), secrets.token_hex(10)
     granted = kube.sql(
-        "logto", GRANT_SQL.format(app=SETUP_APP_ID, secret=secret, internal=internal, link=link, role=role)
+        "logto",
+        "logto_owner",
+        "db-logto",
+        GRANT_SQL.format(app=SETUP_APP_ID, secret=secret, internal=internal, link=link, role=role),
     )
     if granted.returncode != 0:
         fail(
@@ -250,7 +310,8 @@ def web_app(kube: Kube, logto: Logto) -> None:
         "LOGTO_APP_SECRET": key["value"],
         "LOGTO_COOKIE_SECRET": cookie,
     }
-    kube.save_secret("web", "web-signin", values)
+    if kube.save_secret("web", "web-signin", values):
+        kube.restart("web", "app-web-web")
 
 
 def test_users(kube: Kube, logto: Logto) -> None:
@@ -309,17 +370,19 @@ def sign_in_page_and_webhook(kube: Kube, logto: Logto) -> None:
         hook = logto.call(
             "POST", "/hooks", {"name": "product-api", "events": events, "config": {"url": WEBHOOK_URL}}
         )
-    kube.save_secret("api", "api-webhook-logto", {"WEBHOOK_LOGTO_SECRET": hook["signingKey"]})
+    if kube.save_secret("api", "api-webhook-logto", {"WEBHOOK_LOGTO_SECRET": hook["signingKey"]}):
+        kube.restart("api", "app-api-api")
 
 
 def identity(kube: Kube) -> None:
-    logto = Logto()
-    management_access(kube, logto)
-    logto.ensure("/resources", "indicator", {"name": "api", "indicator": API_RESOURCE})
-    if (ROOT / "apps/web").is_dir():
-        web_app(kube, logto)
-    test_users(kube, logto)
-    sign_in_page_and_webhook(kube, logto)
+    with kube.forward("logto", "app-logto-logto", 3001) as port:
+        logto = Logto(port)
+        management_access(kube, logto)
+        logto.ensure("/resources", "indicator", {"name": "api", "indicator": API_RESOURCE})
+        if (ROOT / "apps/web").is_dir():
+            web_app(kube, logto)
+        test_users(kube, logto)
+        sign_in_page_and_webhook(kube, logto)
     names = ", ".join(u for u, _ in TEST_USERS)
     print(f"ok: {kube.context}: sign-in is ready; test users {names} (passwords: Secret logto/test-users)")
 
@@ -328,7 +391,7 @@ def tenants(kube: Kube) -> None:
     users = json.loads(kube.secret("logto", "test-users").get("users.json", "[]"))
     if not users:
         fail("there are no test users yet: run `identity` first")
-    lines = ["set role app_owner;"]
+    lines: list[str] = []
     for u in users:
         name, external_id = str(u["company"]), str(u["organization_id"])
         if name not in {c for _, c in TEST_USERS} or not SAFE.fullmatch(external_id):
@@ -337,7 +400,7 @@ def tenants(kube: Kube) -> None:
             f"insert into tenants (external_id, name) values ('{external_id}', '{name}')"
             " on conflict (external_id) do nothing;"
         )
-    r = kube.sql("app", "\n".join(lines) + "\n")
+    r = kube.sql("app", "app_owner", "db-owner", "\n".join(lines) + "\n")
     if r.returncode != 0:
         fail(f"could not add the test companies to the product's database: {r.stderr.strip()}")
     print(f"ok: {kube.context}: the test companies are in the product's database")
