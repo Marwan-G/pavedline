@@ -8,6 +8,14 @@ workloads:
     route:
       hostnames: ["app.localtest.me"] # *.localtest.me resolves to 127.0.0.1; host port 8080 is the Gateway
     # pavedline-begin: logto
+    # Sign-in: the values come from scripts/local_signin.py. Optional: without them the page says sign-in is not set up.
+    envFromSecrets:
+      - name: web-signin
+        optional: true
+    env:
+      LOGTO_ENDPOINT: http://auth.localtest.me:8080
+      APP_BASE_URL: http://app.localtest.me:8080
+      API_AUDIENCE: http://api.localtest.me:8080
     networkPolicy:
       # Locally Logto's address is http://auth.localtest.me:8080: the Gateway, also from inside the cluster (up.sh, 7a).
       extraEgress:

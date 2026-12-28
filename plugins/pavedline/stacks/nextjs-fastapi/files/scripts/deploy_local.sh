@@ -311,11 +311,25 @@ wait_cluster() { # <namespace>/<name>: the Cluster object may not exist for a fe
   done
 }
 
+# Sign-in (Logto products): right after Logto runs and before the API starts, a script creates the web app, two test
+# companies and their users; after the API's migrations it adds the companies to the product's database.
+SIGNIN=0
+signin() { # <identity|tenants>
+  if python3 "$ROOT/scripts/local_signin.py" "$PROJECT" "$1"; then return 0; fi
+  fail "sign-in setup (scripts/local_signin.py ${PROJECT} $1) failed, see its error above"
+  return 1
+}
+
 while IFS=$'\t' read -r -u 3 name _img _ctx _dockerfile wait _host _checks; do
   if sync_app "$name"; then
     case "$wait" in
       cnpg-cluster:*) wait_cluster "${wait#cnpg-cluster:}" || true ;;
     esac
+    if [ "$name" = logto ] && [ -f "$ROOT/scripts/local_signin.py" ]; then
+      if signin identity; then SIGNIN=1; fi
+    elif [ "$name" = api ] && [ "$SIGNIN" -eq 1 ]; then
+      signin tenants || true
+    fi
   fi
 done 3<<<"$plan"
 

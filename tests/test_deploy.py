@@ -231,6 +231,59 @@ class DeployCase(unittest.TestCase):
         return self.git("rev-parse", "refs/pavedline/local-deploy/ci")
 
 
+class SignInSetup(DeployCase):
+    """With Logto in the product, the deploy prepares sign-in by itself (scripts/local_signin.py)."""
+
+    def add_logto(self, rc=0):
+        mini = json.loads(json.dumps(MINI))
+        mini["apps"].insert(1, {"name": "logto", "surface": "logto", "image": None, "wait": "rollout", "host": None, "checks": []})
+        (self.repo / "infra/local-deploy.json").write_text(json.dumps(mini, indent=2))
+        (self.repo / "infra/k8s/apps/logto").mkdir()
+        (self.repo / "infra/k8s/apps/logto/values-local.yaml").write_text("workloads: {}\n")
+        (self.repo / "scripts/local_signin.py").write_text(
+            "import os, sys\nopen(os.environ['STUB_LOG'], 'a').write('signin ' + ' '.join(sys.argv[1:]) + '\\n')\nsys.exit(%d)\n" % rc)
+        sh(["git", "add", "-A"], self.repo, self.env)
+        sh(["git", "commit", "-q", "-m", "logto"], self.repo, self.env)
+        self.set_rules(app_logto=app_json())
+
+    def order(self):
+        out = []
+        for line in self.log_lines():
+            if line.startswith("signin "):
+                out.append(line)
+            elif " patch application app-" in line:
+                out.append("patch " + line.split(" patch application ")[1].split()[0])
+        return out
+
+    def test_signin_runs_after_logto_and_before_the_api(self):
+        self.add_logto()
+        r = self.run_deploy("ci")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.order(), ["patch app-postgres", "patch app-logto", "signin ci identity", "patch app-api",
+                                        "signin ci tenants", "patch app-web"])
+
+    def test_a_failed_signin_setup_is_not_verified(self):
+        self.add_logto(rc=1)
+        r = self.run_deploy("ci")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("NOT verified: sign-in setup", r.stdout)
+        self.assertNotIn("signin ci tenants", self.order())
+
+    def test_no_signin_without_logto(self):
+        self.assertEqual(self.run_deploy("ci").returncode, 0)
+        self.log.write_text("")
+        self.add_logto()
+        self.assertEqual(self.run_deploy("ci", "--apps", "api,web").returncode, 0)
+        self.assertFalse([x for x in self.order() if x.startswith("signin")])
+
+    def test_a_logto_product_from_before_the_script_still_deploys(self):
+        self.add_logto()
+        sh(["git", "rm", "-q", "scripts/local_signin.py"], self.repo, self.env)
+        sh(["git", "commit", "-q", "-m", "older"], self.repo, self.env)
+        r = self.run_deploy("ci")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
 class Refusals(DeployCase):
     def test_other_context_refused_before_anything_else(self):
         for ctx in ("docker-desktop", "kind-pavedline-other", "prod-cluster"):
