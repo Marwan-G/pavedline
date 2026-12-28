@@ -57,6 +57,9 @@ surfaces:
       - apps/web/app/session-bar.tsx
       - apps/web/lib/signin.ts
       - apps/web/lib/signin.test.ts
+      - apps/web/playwright.signin.config.ts
+      - apps/web/e2e/signin.ts
+      - apps/web/e2e/signin.cluster.spec.ts
     logto_dependencies:
       apps/web: ["@logto/next"]
     ci_markers:
