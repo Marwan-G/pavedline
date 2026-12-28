@@ -12,7 +12,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? 'github' : 'list',
-  // No trace, video or screenshot: they would hold the typed password.
+  // Nothing of a failed run is kept: a trace, a screenshot and even the page description hold the typed password.
+  preserveOutput: 'never',
   use: { baseURL, trace: 'off', video: 'off', screenshot: 'off' },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 })

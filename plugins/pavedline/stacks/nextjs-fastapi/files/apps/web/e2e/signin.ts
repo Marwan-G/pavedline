@@ -18,7 +18,10 @@ export async function submitSignIn(page: Page, username: string, password: strin
   await page.locator('input[name=identifier]').fill(username)
   const field = page.locator('input[name=password]')
   if (!(await field.isVisible())) await page.locator('button[type=submit]').click()
-  await field.fill(password)
+  // Playwright's own error would print the password.
+  await field.fill(password).catch(() => {
+    throw new Error('the password field could not be filled')
+  })
   await page.locator('button[type=submit]').click()
 }
 

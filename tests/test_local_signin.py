@@ -32,6 +32,17 @@ if "get-contexts" in a:
     print(cfg.get("context", "kind-pavedline-ci")); sys.exit(0)
 if "get nodes" in line:
     print(cfg.get("node", "node/pavedline-ci-control-plane")); sys.exit(0)
+if "port-forward" in a:
+    import time
+    if cfg.get("no_forward"):
+        sys.stderr.write("error: unable to forward port\n"); sys.exit(1)
+    print("Forwarding from 127.0.0.1:%d -> 3001" % json.loads((d / "port.json").read_text()), flush=True)
+    time.sleep(60); sys.exit(0)
+if "get deployment" in line:
+    n = a[a.index("deployment") + 1]
+    print("deployment.apps/" + n if n in cfg.get("running", []) else ""); sys.exit(0)
+if "rollout" in a:
+    sys.exit(0)
 if "get pods" in line:
     print("db-1"); sys.exit(0)
 if "get secret" in line:
@@ -162,13 +173,20 @@ class LocalSignin(unittest.TestCase):
         k.write_text(STUB.replace("@PY@", sys.executable).replace("@DIR@", str(self.tmp)))
         k.chmod(k.stat().st_mode | stat.S_IXUSR)
         self.cfg()
+        for name in ("db-logto", "db-owner"):
+            data = {"password": base64.b64encode(f"pw-of-{name}".encode()).decode()}
+            (self.tmp / f"secret-postgres-{name}.json").write_text(json.dumps({"data": data}))
+
+    def restarts(self):
+        return [c["args"][-1] for c in self.calls() if "restart" in c["args"]]
 
     def cfg(self, **kw):
         (self.tmp / "cfg.json").write_text(json.dumps(kw))
 
     def run_it(self, command="identity", *args):
         env = dict(os.environ, PATH=f"{self.tmp / 'bin'}{os.pathsep}{os.environ['PATH']}",
-                   PAVEDLINE_GATEWAY_PORT=str(self.logto.port), PAVEDLINE_SIGNIN_WAIT="1")
+                   PAVEDLINE_SIGNIN_WAIT="1")
+        (self.tmp / "port.json").write_text(str(self.logto.port))
         return subprocess.run([sys.executable, str(self.tmp / "p/scripts/local_signin.py"), "ci", command, *args],
                               capture_output=True, text=True, env=env)
 
@@ -247,7 +265,8 @@ class LocalSignin(unittest.TestCase):
                 self.logto.close()
                 self.logto = FakeLogto()
                 for p in self.tmp.glob("secret-*"):
-                    p.unlink()
+                    if "postgres" not in p.name:
+                        p.unlink()
                 self.logto.fail_on = steps[i]
                 r = self.run_it()
                 self.assertEqual(r.returncode, 1)
@@ -277,7 +296,7 @@ class LocalSignin(unittest.TestCase):
         values = [v for ns, n in (("logto", "signin-setup"), ("web", "web-signin"), ("api", "api-webhook-logto"))
                   for k, v in (self.secret(ns, n) or {}).items() if k not in ("M2M_ID", "LOGTO_APP_ID")]
         values += [u["password"] for u in json.loads((self.secret("logto", "test-users") or {"users.json": "[]"})["users.json"])]
-        values += ["tok-secret-value", *self.logto.passwords.values()]
+        values += ["tok-secret-value", "pw-of-db-logto", "pw-of-db-owner", *self.logto.passwords.values()]
         text = " ".join(r.stdout + r.stderr for r in results) + json.dumps([c["args"] for c in self.calls()])
         for v in values:
             self.assertNotIn(v, text)
@@ -295,6 +314,44 @@ class LocalSignin(unittest.TestCase):
         sent = [b["password"] for _, p, b in self.logto.writes if p == "/api/users"]
         self.assert_no_leak(r1, r2)
         self.assertFalse([p for p in sent if p in r1.stderr])
+
+    def test_sql_never_runs_as_the_superuser(self):
+        self.ok()
+        self.ok("tenants")
+        for c in (c for c in self.calls() if "exec" in c["args"]):
+            role, secret = ("app_owner", "db-owner") if "app" in c["args"] else ("logto_owner", "db-logto")
+            self.assertEqual(c["args"][c["args"].index("-U") + 1], role)
+            self.assertEqual(c["stdin"].splitlines()[0], f"pw-of-{secret}")
+            self.assertNotIn("set role", c["stdin"].lower())
+
+    def test_it_talks_only_to_the_pod_of_this_cluster(self):
+        self.ok()
+        (forward,) = [c["args"] for c in self.calls() if "port-forward" in c["args"]]
+        self.assertEqual(forward[:2], ["--context", "kind-pavedline-ci"])
+        self.assertIn("deployment/app-logto-logto", forward)
+        self.assertNotIn("PAVEDLINE_GATEWAY_PORT", SCRIPT.read_text())
+        self.cfg(no_forward=True)
+        r = self.run_it()
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_a_running_app_restarts_only_when_its_secret_changed(self):
+        self.cfg(running=["app-web-web", "app-api-api"])
+        self.ok()
+        self.assertEqual(sorted(self.restarts()), ["deployment/app-api-api", "deployment/app-web-web"])
+        self.ok()
+        self.assertEqual(len(self.restarts()), 2)
+
+    def test_an_app_that_does_not_run_yet_is_not_restarted(self):
+        self.ok()
+        self.assertEqual(self.restarts(), [])
+
+    def test_messages_are_cleaned_before_they_are_cut_and_empty_values_are_ignored(self):
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import local_signin as m; m.hide(''); m.hide('S' * 40);"
+                "m.fail('x' * (m.MAX_MESSAGE - 20) + 'S' * 40)")
+        r = subprocess.run([sys.executable, "-c", code, str(SCRIPT.parent)], capture_output=True, text=True)
+        self.assertNotIn("S", r.stderr)
+        self.assertEqual(r.stderr.count("***"), 1)
 
     def test_stops_when_logto_changed(self):
         self.cfg(role="")
@@ -315,7 +372,6 @@ class LocalSignin(unittest.TestCase):
         self.assertIn("s.name = 'all'", sql)
         self.assertIn("https://default.logto.app/api", sql)
         self.assertNotIn("admin-role", SCRIPT.read_text())
-        self.assertLess(sql.lower().index("set role logto_owner"), sql.lower().index("insert into"))
 
     def test_sign_in_page_is_username_and_password_without_sign_up(self):
         self.ok()
@@ -336,7 +392,7 @@ class LocalSignin(unittest.TestCase):
         self.ok("tenants")
         (call,) = [c for c in self.calls() if "exec" in c["args"]]
         self.assertEqual(call["args"][call["args"].index("-d") + 1], "app")
-        self.assertIn("set role app_owner", call["stdin"].lower())
+        self.assertIn("app_owner", call["args"])
         self.assertEqual(call["stdin"].lower().count("on conflict (external_id) do nothing"), 2)
         for name, oid in self.logto.named("organizations").items():
             self.assertIn(f"('{oid}', '{name}')", call["stdin"])

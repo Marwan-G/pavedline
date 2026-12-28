@@ -268,6 +268,7 @@ class SignInChoice(unittest.TestCase):
 
     def test_run_md_explains_the_test_users_only_with_logto(self):
         self.assertIn("test_a_member", (self.web()[0] / "RUN.md").read_text())
+        self.assertRegex((self.web()[0] / "RUN.md").read_text(), "(?i)with a web app, open http://app")
         self.assertNotRegex((self.web("--auth", "other")[0] / "RUN.md").read_text(), "test_a_member|pavedline-(begin|end)")
 
     def test_removed_markers_leave_no_double_blank_line(self):

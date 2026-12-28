@@ -86,14 +86,25 @@ describe('/auth/callback', () => {
 })
 
 describe('/auth/sign-out', () => {
-  const from = (site?: string) =>
-    new Request(`${app}/auth/sign-out`, { headers: site ? { 'sec-fetch-site': site } : {} })
-  it('ends the session at Logto and comes back home', async () => {
-    await expect(signOut(from('same-origin'))).rejects.toThrow('/oidc/session/end')
+  const from = (headers: Record<string, string>) => new Request(`${app}/auth/sign-out`, { headers })
+  // Over plain http (your machine) browsers send no Sec-Fetch-Site: there the Referer decides.
+  it.each<Record<string, string>>([
+    { 'sec-fetch-site': 'same-origin' },
+    { 'sec-fetch-site': 'none' },
+    { referer: `${app}/items` },
+  ])('ends the session at Logto for our own page: %j', async (headers) => {
+    await expect(signOut(from(headers))).rejects.toThrow('/oidc/session/end')
     expect(client.handleSignOut).toHaveBeenCalledWith(`${app}/`)
   })
-  it('ignores a request that another website makes', async () => {
-    await expect(signOut(from('cross-site'))).rejects.toThrow(/^redirect:\/$/)
+  it.each<Record<string, string>>([
+    { 'sec-fetch-site': 'cross-site' },
+    { 'sec-fetch-site': 'same-site' },
+    { 'sec-fetch-site': 'cross-site', referer: `${app}/` },
+    { referer: 'http://evil.localtest.me:8080/' },
+    { referer: 'not an address' },
+    {},
+  ])('ignores a request that may come from another website: %j', async (headers) => {
+    await expect(signOut(from(headers))).rejects.toThrow(/^redirect:\/$/)
     expect(client.handleSignOut).not.toHaveBeenCalled()
   })
 })

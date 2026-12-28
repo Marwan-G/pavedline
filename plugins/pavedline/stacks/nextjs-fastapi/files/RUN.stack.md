@@ -64,7 +64,7 @@ After the contract changes (step 5, or a slice that changes the API): `pnpm --fi
 
 <!-- pavedline-begin: logto -->
 **Sign-in on your machine.** `scripts/deploy_local.sh` creates two test companies with one user each
-(`test_a_member`, `test_b_member`) in the local Logto. Open http://app.localtest.me:8080 and choose "Sign in". The passwords:
+(`test_a_member`, `test_b_member`) in the local Logto. With a web app, open http://app.localtest.me:8080 and choose "Sign in". The passwords:
 `kubectl --context kind-pavedline-<project> -n logto get secret test-users -o jsonpath='{.data.users\.json}' | base64 -d`.
 <!-- pavedline-end -->
 

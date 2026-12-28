@@ -311,27 +311,30 @@ wait_cluster() { # <namespace>/<name>: the Cluster object may not exist for a fe
   done
 }
 
-# Sign-in (Logto products): right after Logto runs and before the API starts, a script creates the web app, two test
-# companies and their users; after the API's migrations it adds the companies to the product's database.
-SIGNIN=0
+# Sign-in (Logto products): once Logto runs, a script creates the web app, two test companies and their users; when the
+# API has made its tables it adds the companies to the product's database. Every deploy of Logto, the API or the web app
+# runs it (about a second when nothing is missing), so a setup that an earlier deploy left unfinished is finished here.
+SIGNIN=skip   # skip | todo | ok | failed
+if [ -f "$ROOT/scripts/local_signin.py" ] && [ -d "$ROOT/infra/k8s/apps/logto" ]; then SIGNIN=todo; fi
 signin() { # <identity|tenants>
-  if python3 "$ROOT/scripts/local_signin.py" "$PROJECT" "$1"; then return 0; fi
+  if python3 "$ROOT/scripts/local_signin.py" "$PROJECT" "$1"; then SIGNIN=ok; return 0; fi
+  SIGNIN=failed
   fail "sign-in setup (scripts/local_signin.py ${PROJECT} $1) failed, see its error above"
-  return 1
 }
+runs() { [ -n "$(k -n "$1" get deployment "$2" --ignore-not-found -o name 2>/dev/null)" ]; }
 
 while IFS=$'\t' read -r -u 3 name _img _ctx _dockerfile wait _host _checks; do
+  case "$name" in
+    api|web) if [ "$SIGNIN" = todo ] && runs logto app-logto-logto; then signin identity; fi ;;
+  esac
   if sync_app "$name"; then
     case "$wait" in
       cnpg-cluster:*) wait_cluster "${wait#cnpg-cluster:}" || true ;;
     esac
-    if [ "$name" = logto ] && [ -f "$ROOT/scripts/local_signin.py" ]; then
-      if signin identity; then SIGNIN=1; fi
-    elif [ "$name" = api ] && [ "$SIGNIN" -eq 1 ]; then
-      signin tenants || true
-    fi
+    if [ "$name" = logto ] && [ "$SIGNIN" = todo ]; then signin identity; fi
   fi
 done 3<<<"$plan"
+if [ "$SIGNIN" = ok ] && runs api app-api-api; then signin tenants; fi
 
 # 8. Verify the running state, never the Synced label.
 verify_pods() { # <name> <expected tag> -> prints one problem per line
