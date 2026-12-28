@@ -49,8 +49,8 @@ LEAK_AND_RLS_FILES = (
 RUN_HEADING = "## Stack: {pack}"
 SLUG_RE = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
 REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9._-]+")
-BEGIN_RE = re.compile(r"^\s*(?:#|//|<!--)\s*pavedline-begin:\s*(.*?)\s*(?:-->)?\s*$")
-END_RE = re.compile(r"^\s*(?:#|//|<!--)\s*pavedline-end\s*(?:-->)?\s*$")
+BEGIN_RE = re.compile(r"^\s*(?:#|//|<!--|\{/\*)\s*pavedline-begin:\s*(.*?)\s*(?:-->|\*/\})?\s*$")
+END_RE = re.compile(r"^\s*(?:#|//|<!--|\{/\*)\s*pavedline-end\s*(?:-->|\*/\})?\s*$")
 
 
 def sub_once(pattern, new, text, dest, keep_prefix=False):
@@ -237,6 +237,31 @@ def _sections(lines, start, end):
     return entries
 
 
+def has_logto(args, surfaces) -> bool:
+    """Logto is part of the product: chosen for sign-in, and there is an API it signs people in to."""
+    return args.auth == "logto" and "api" in surfaces
+
+
+def drop_dependency(text: str, name: str) -> str:
+    """package.json without this dependency."""
+    data = json.loads(text)
+    data.get("dependencies", {}).pop(name, None)
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def drop_lock_dependency(text: str, workspace: str, name: str) -> str:
+    """The lockfile without this dependency of one workspace; filter_lock then drops what nothing reaches."""
+    out, inside, skipping = [], False, False
+    for line in text.split("\n"):
+        if re.match(r"^ {0,2}\S", line):
+            inside = _unquote(line.strip().rstrip(":")) == workspace
+        if re.match(r"^ {0,6}\S", line):
+            skipping = inside and re.match(r"^ {6}\S", line) and _unquote(line.strip().rstrip(":")) == name
+        if not skipping:
+            out.append(line)
+    return "\n".join(out)
+
+
 def filter_lock(text: str, workspace_dirs) -> str:
     """Keep the importers of copied workspaces, and only the packages and snapshots they can reach."""
     lines = text.split("\n")
@@ -390,9 +415,13 @@ def build_plan(args, pack: dict, pack_dir: pathlib.Path, surfaces: list):
         d = surf_defs[s]
         for rel in list(d.get("paths", [])) + list(d.get("infra", [])):
             add_path(entries, files_root, rel, hard=True, scan=True)
-        if args.auth == "logto":
+        if has_logto(args, chosen):
             for rel in d.get("logto_infra", []):
                 add_path(entries, files_root, rel, hard=True, scan=True)
+        else:
+            for rel in d.get("logto_paths", []):
+                for dest in [x for x in entries if x == rel or x.startswith(rel + "/")]:
+                    del entries[dest]
     shared = pack.get("shared", {})
     if chosen & set(shared.get("needed_by", [])):
         for rel in shared.get("paths", []):
@@ -477,8 +506,12 @@ def append_missing_lines(current: str, pack_text: str) -> str:
 
 def transform(entries: dict, args, surfaces: list, known=None, pack=None):
     chosen = set(surfaces)
-    if "api" in chosen and args.auth == "logto":
+    unused = []  # (workspace, package) pairs that only sign-in with Logto needs
+    if has_logto(args, chosen):
         chosen.add("logto")
+    else:
+        for surface in (pack or {}).get("surfaces", {}).values():
+            unused += [(w, n) for w, names in (surface.get("logto_dependencies") or {}).items() for n in names]
     known = list(known or []) + ["logto"] if known is not None else None
     files = set(entries)
     workspace_names = set()
@@ -509,7 +542,13 @@ def transform(entries: dict, args, surfaces: list, known=None, pack=None):
             if dest == "package.json":
                 text = filter_package_json(text, workspace_names, files)
             elif dest == "pnpm-lock.yaml":
+                for workspace, name in unused:
+                    text = drop_lock_dependency(text, workspace, name)
                 text = filter_lock(text, workspace_dirs)
+            elif any(dest == w + "/package.json" for w, _ in unused):
+                for workspace, name in unused:
+                    if dest == workspace + "/package.json":
+                        text = drop_dependency(text, name)
             elif dest == "infra/k8s/apps/postgres/values.yaml" and pack is not None:
                 pins = postgres_image(pack, args.postgres_major)
                 image = pins.get("cluster") if isinstance(pins, dict) else None

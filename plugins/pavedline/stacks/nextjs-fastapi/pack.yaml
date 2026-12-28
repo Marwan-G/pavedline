@@ -51,6 +51,14 @@ surfaces:
       - scripts/web_boundary_check.py
     infra:
       - infra/k8s/apps/web
+    # Sign-in with Logto: left out, with its package, when the product has no Logto.
+    logto_paths:
+      - apps/web/app/auth
+      - apps/web/app/session-bar.tsx
+      - apps/web/lib/signin.ts
+      - apps/web/lib/signin.test.ts
+    logto_dependencies:
+      apps/web: ["@logto/next"]
     ci_markers:
       - "# pavedline-surface: web"
     commands:
