@@ -9,7 +9,7 @@
 #             throwaway Postgres, rls_check and contract_check against the migrated database
 #   cluster   kind cluster, deploy through Argo CD, curl every hostname, sign in with a real browser as a user of each
 #             test company, tear down
-#   full      the cluster stage with the production shape of the database: three Postgres instances, backups to the
+#   full      the cluster stage, without the sign-in, with the production shape of the database: three Postgres instances, backups to the
 #             local S3 store (SeaweedFS, up.sh --full: cert-manager + the Barman Cloud plugin), a completed backup and
 #             the restore drill (scripts/restore_drill.sh: restore into db-restore, read a marker row back)
 #             then the three alerts (full-alerts): the checker chart is deployed against a local sink and each alert is

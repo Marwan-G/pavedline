@@ -7,6 +7,7 @@ import os
 import pathlib
 import re
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -36,13 +37,23 @@ if "port-forward" in a:
     import time
     if cfg.get("no_forward"):
         sys.stderr.write("error: unable to forward port\n"); sys.exit(1)
+    first = (d / "log.jsonl").read_text().count('"port-forward"') == 1
+    if cfg.get("first_forward_dies") and first:
+        print("Forwarding from 127.0.0.1:%d -> 3001" % cfg["first_forward_dies"], flush=True); sys.exit(1)
+    if cfg.get("first_forward_hangs") and first:
+        print("Forwarding from 127.0.0.1:%d -> 3001" % cfg["first_forward_hangs"], flush=True); time.sleep(60)
     print("Forwarding from 127.0.0.1:%d -> 3001" % json.loads((d / "port.json").read_text()), flush=True)
     time.sleep(60); sys.exit(0)
 if "get deployment" in line:
+    if cfg.get("deployment_error"):
+        sys.stderr.write("Unable to connect to the server\n"); sys.exit(1)
     n = a[a.index("deployment") + 1]
     print("deployment.apps/" + n if n in cfg.get("running", []) else ""); sys.exit(0)
 if "rollout" in a:
-    sys.exit(0)
+    sys.exit(1 if "status" in a and cfg.get("rollout_fails") else 0)
+if "annotate" in a:
+    p = d / ("secret-%s-%s.json" % (a[a.index("-n") + 1], a[a.index("secret") + 1]))
+    o = json.loads(p.read_text()); o["metadata"]["annotations"].pop(a[-1].removesuffix("-")); p.write_text(json.dumps(o)); sys.exit(0)
 if "get pods" in line:
     print("db-1"); sys.exit(0)
 if "get secret" in line:
@@ -183,12 +194,13 @@ class LocalSignin(unittest.TestCase):
     def cfg(self, **kw):
         (self.tmp / "cfg.json").write_text(json.dumps(kw))
 
-    def run_it(self, command="identity", *args):
-        env = dict(os.environ, PATH=f"{self.tmp / 'bin'}{os.pathsep}{os.environ['PATH']}",
-                   PAVEDLINE_SIGNIN_WAIT="1")
+    def env(self, wait="1"):
         (self.tmp / "port.json").write_text(str(self.logto.port))
+        return dict(os.environ, PATH=f"{self.tmp / 'bin'}{os.pathsep}{os.environ['PATH']}", PAVEDLINE_SIGNIN_WAIT=wait)
+
+    def run_it(self, command="identity", *args, wait="1"):
         return subprocess.run([sys.executable, str(self.tmp / "p/scripts/local_signin.py"), "ci", command, *args],
-                              capture_output=True, text=True, env=env)
+                              capture_output=True, text=True, env=self.env(wait))
 
     def calls(self):
         p = self.tmp / "log.jsonl"
@@ -200,8 +212,8 @@ class LocalSignin(unittest.TestCase):
             return None
         return {k: base64.b64decode(v).decode() for k, v in json.loads(p.read_text())["data"].items()}
 
-    def ok(self, *a):
-        r = self.run_it(*a)
+    def ok(self, *a, **k):
+        r = self.run_it(*a, **k)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return r
 
@@ -335,16 +347,57 @@ class LocalSignin(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("Traceback", r.stderr)
 
-    def test_a_running_app_restarts_only_when_its_secret_changed(self):
+    BOTH = ["deployment/app-api-api", "deployment/app-web-web"]
+
+    def test_a_running_app_restarts_once_when_its_secret_changed(self):
         self.cfg(running=["app-web-web", "app-api-api"])
         self.ok()
-        self.assertEqual(sorted(self.restarts()), ["deployment/app-api-api", "deployment/app-web-web"])
+        self.assertEqual(self.restarts(), [])  # an unhealthy app must not stop the setup of the users
+        self.ok("restart")
+        self.assertEqual(sorted(self.restarts()), self.BOTH)
         self.ok()
+        self.ok("restart")
         self.assertEqual(len(self.restarts()), 2)
+
+    def test_a_restart_that_failed_is_done_by_the_next_run(self):
+        self.cfg(running=["app-web-web", "app-api-api"], rollout_fails=True)
+        self.ok()
+        self.assertEqual(self.run_it("restart").returncode, 1)
+        self.cfg(running=["app-web-web", "app-api-api"])
+        self.ok()  # changes no Secret
+        before = len(self.restarts())
+        self.ok("restart")
+        self.assertEqual(sorted(self.restarts()[before:]), self.BOTH)
 
     def test_an_app_that_does_not_run_yet_is_not_restarted(self):
         self.ok()
+        self.cfg(running=["app-web-web", "app-api-api"])  # it started later, with the Secret
+        self.ok("restart")
         self.assertEqual(self.restarts(), [])
+
+    def test_not_knowing_whether_an_app_runs_is_a_failure(self):
+        self.cfg(deployment_error=True)
+        self.assertEqual(self.run_it().returncode, 1)
+        self.assertFalse((self.tmp / "secret-web-web-signin.json").exists())
+
+    def test_a_connection_that_closed_is_opened_again(self):
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            nobody = s.getsockname()[1]
+        for how in ("first_forward_dies", "first_forward_hangs"):  # kubectl may stay when the pod is gone
+            with self.subTest(how):
+                (self.tmp / "log.jsonl").unlink(missing_ok=True)
+                self.cfg(**{how: nobody})
+                self.ok(wait="10")
+                self.assertEqual(len([c for c in self.calls() if "port-forward" in c["args"]]), 2)
+
+    def test_nothing_is_sent_to_the_port_of_a_closed_connection(self):
+        self.cfg(first_forward_dies=9)
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import local_signin as m\n"
+                "with m.Forward(m.Kube('ci'), 'logto', 'app-logto-logto', 3001) as f:\n"
+                " first = f.port(); f.process.wait(); print(first, f.port(), f.port())")
+        r = subprocess.run([sys.executable, "-c", code, str(SCRIPT.parent)], capture_output=True, text=True, env=self.env())
+        self.assertEqual(r.stdout.split(), ["9", str(self.logto.port), str(self.logto.port)], r.stderr)
 
     def test_messages_are_cleaned_before_they_are_cut_and_empty_values_are_ignored(self):
         code = ("import sys; sys.path.insert(0, sys.argv[1]); import local_signin as m; m.hide(''); m.hide('S' * 40);"

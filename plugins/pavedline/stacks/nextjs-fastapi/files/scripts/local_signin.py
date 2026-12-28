@@ -3,12 +3,13 @@
 
     python3 scripts/local_signin.py <project> identity   # when Logto runs
     python3 scripts/local_signin.py <project> tenants    # after the API's database migrations
+    python3 scripts/local_signin.py <project> restart    # last: apps that still run with older sign-in values
 
 `identity` gives itself access to Logto's Management API (one machine-to-machine application, written
 into Logto's own tables because Logto has no other way without its console), then creates through that
 API: the API resource, the web app, the organization role `member`, two test companies with one user
 each, and the webhook to the API. `tenants` adds the two companies to the product's `tenants` table.
-scripts/deploy_local.sh runs both. Safe to repeat: what exists is kept, and a run that stopped halfway is
+scripts/deploy_local.sh runs all three. Safe to repeat: what exists is kept, and a run that stopped halfway is
 finished.
 
 It writes these Secrets, in the local cluster only, and never prints a value:
@@ -20,6 +21,8 @@ It writes these Secrets, in the local cluster only, and never prints a value:
 Kind only: it refuses any other context before it changes anything. Exit 0 done, 1 failed or refused, 2 usage.
 """
 
+from __future__ import annotations
+
 import base64
 import http.client
 import json
@@ -27,11 +30,11 @@ import os
 import pathlib
 import re
 import secrets
+import select
 import subprocess
 import sys
+import tempfile
 import time
-from collections.abc import Generator
-from contextlib import contextmanager
 from typing import Any, NoReturn
 from urllib.parse import quote, urlencode
 
@@ -47,6 +50,8 @@ ROLE = "member"
 TEST_USERS = (("test_a_member", "Test company A"), ("test_b_member", "Test company B"))
 PAGE_SIZE = 100
 MAX_MESSAGE = 600
+RESTART = "pavedline/restart"
+READERS = {("web", "web-signin"): "app-web-web", ("api", "api-webhook-logto"): "app-api-api"}
 SAFE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 FIND_ROLE_SQL = f"""
@@ -127,38 +132,35 @@ class Kube:
         data: dict[str, str] = json.loads(r.stdout).get("data") or {}
         return {k: hide(base64.b64decode(v).decode()) for k, v in data.items()}
 
-    def save_secret(self, namespace: str, name: str, values: dict[str, str]) -> bool:
-        """True when it changed."""
+    def runs(self, namespace: str, deployment: str) -> bool:
+        r = self.run("-n", namespace, "get", "deployment", deployment, "--ignore-not-found", "-o", "name")
+        if r.returncode != 0:
+            fail(f"could not read deployment {namespace}/{deployment}: {r.stderr.strip()}")
+        return bool(r.stdout.strip())
+
+    def save_secret(self, namespace: str, name: str, values: dict[str, str], reader: str = "") -> None:
+        """`reader` is the deployment that reads this Secret. A pod reads it only when it starts, so when the
+        reader runs already, the Secret carries a mark until `restart` is done: a later run finds it again."""
         if self.secret(namespace, name) == values:
-            return False
+            return
         data = {k: base64.b64encode(hide(v).encode()).decode() for k, v in values.items()}
         for encoded in data.values():
             hide(encoded)
-        meta = {"name": name, "namespace": namespace}
+        meta: dict[str, Any] = {"name": name, "namespace": namespace}
+        if reader and self.runs(namespace, reader):
+            meta["annotations"] = {RESTART: "needed"}
         manifest = {"apiVersion": "v1", "kind": "Secret", "metadata": meta, "type": "Opaque", "data": data}
         args = ("apply", "--server-side", "--force-conflicts", "-f", "-")
         r = self.run(*args, stdin=json.dumps(manifest))
         if r.returncode != 0:
             fail(f"could not write Secret {namespace}/{name}: {r.stderr.strip()}")
-        return True
-
-    def restart(self, namespace: str, deployment: str) -> None:
-        """A pod reads its Secrets only when it starts. Before the first deploy nothing runs yet."""
-        name = f"deployment/{deployment}"
-        found = self.run("-n", namespace, "get", "deployment", deployment, "--ignore-not-found", "-o", "name")
-        if not found.stdout.strip():
-            return
-        for args in (("restart", name), ("status", "--timeout=180s", name)):
-            r = self.run("-n", namespace, "rollout", *args)
-            if r.returncode != 0:
-                fail(f"could not restart {name} in {namespace}: {r.stderr.strip()}")
 
     def sql(self, database: str, role: str, secret: str, text: str) -> subprocess.CompletedProcess[str]:
         """Run SQL in the primary database pod as `role`, never as superuser. The password (the first line)
         and the text travel on stdin, so no value is ever an argument."""
         password = self.secret("postgres", secret).get("password", "")
         if not SAFE.fullmatch(password):
-            fail(f"Secret postgres/{secret} has no usable password: run scripts/local_secrets.sh first")
+            fail(f"Secret postgres/{secret} has no password this script can use (letters, digits, - and _)")
         selector = "cnpg.io/cluster=db,cnpg.io/instanceRole=primary"
         path = "jsonpath={.items[0].metadata.name}"
         pod = self.run("-n", "postgres", "get", "pods", "-l", selector, "-o", path).stdout.strip()
@@ -182,40 +184,59 @@ class Kube:
         args = ("-n", "postgres", "exec", "-i", pod, "-c", "postgres", "--", *shell, *psql)
         return self.run(*args, stdin=f"{password}\n{text}")
 
-    @contextmanager
-    def forward(self, namespace: str, deployment: str, port: int) -> Generator[int]:
-        """A free local port that leads to this cluster's own pod, whatever else runs on this computer."""
-        where = (
-            "-n",
-            namespace,
-            "port-forward",
-            "--address",
-            "127.0.0.1",
-            f"deployment/{deployment}",
-            f":{port}",
-        )
-        cmd = ["kubectl", "--context", self.context, *where]
-        with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) as p:  # noqa: S603
-            try:
-                line = p.stdout.readline() if p.stdout else ""
-                match = re.match(r"Forwarding from 127\.0\.0\.1:(\d+) ->", line)
-                if not match:
-                    fail(f"could not reach {deployment} in namespace {namespace}: is it running?")
-                yield int(match.group(1))
-            finally:
-                p.terminate()
+
+class Forward:
+    """A local port that leads to this cluster's own pod, whatever else runs on this computer. kubectl closes
+    it when the pod is replaced or does not listen yet, and then any program may take the port: so ask for it
+    before each use.
+    """
+
+    def __init__(self, kube: Kube, namespace: str, deployment: str, port: int) -> None:
+        where = ("--context", kube.context, "-n", namespace, "port-forward", "--address", "127.0.0.1")
+        self.cmd = ["kubectl", *where, f"deployment/{deployment}", f":{port}"]
+        self.process: subprocess.Popen[str] | None = None
+        self.local = 0
+
+    def __enter__(self) -> Forward:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        if self.process is not None:
+            self.process.terminate()
+            self.process.communicate()
+            self.process = None
+
+    def port(self) -> int:
+        """Open now; opened again when it was closed."""
+        if self.process is not None and self.process.poll() is None:
+            return self.local
+        self.close()
+        with tempfile.TemporaryFile("w+") as errors:
+            p = subprocess.Popen(self.cmd, stdout=subprocess.PIPE, stderr=errors, text=True)  # noqa: S603
+            self.process = p
+            line = p.stdout.readline() if p.stdout and select.select([p.stdout], [], [], 20)[0] else ""
+            match = re.match(r"Forwarding from 127\.0\.0\.1:(\d+) ->", line)
+            if not match:
+                self.close()
+                errors.seek(0)
+                raise ConnectionError(errors.read().strip() or "kubectl port-forward did not start")
+        self.local = int(match.group(1))
+        return self.local
 
 
 class Logto:
     """Logto in this cluster, by the host name the browser uses."""
 
-    def __init__(self, port: int) -> None:
-        self.port = port
+    def __init__(self, forward: Forward) -> None:
+        self.forward = forward
         self.wait = float(os.environ.get("PAVEDLINE_SIGNIN_WAIT", "90"))
         self.token = ""
 
     def _send(self, method: str, path: str, body: str | None, headers: dict[str, str]) -> tuple[int, str]:
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+        conn = http.client.HTTPConnection("127.0.0.1", self.forward.port(), timeout=20)
         try:
             conn.request(method, path, body=body, headers={"Host": LOGTO_HOST, **headers})
             res = conn.getresponse()
@@ -232,12 +253,13 @@ class Logto:
             try:
                 status, text = self._send("POST", "/oidc/token", form, headers)
             except (OSError, http.client.HTTPException) as exc:
-                status, text = 0, type(exc).__name__
+                status, text = 0, f"{type(exc).__name__}: {exc}"
+                self.forward.close()  # kubectl may still hold on to a pod that is gone
             if status == 200:
                 self.token = hide(json.loads(text)["access_token"])
                 return
             if time.monotonic() >= deadline:
-                fail(f"Logto gave no Management API token (HTTP {status or text})")
+                fail(f"Logto gave no Management API token, is it running? ({status or text})")
             time.sleep(2)
 
     def call(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
@@ -245,7 +267,7 @@ class Logto:
         try:
             status, text = self._send(method, "/api" + path, json.dumps(body) if body else None, headers)
         except (OSError, http.client.HTTPException) as exc:
-            fail(f"Logto: {method} {path}: {type(exc).__name__}")
+            fail(f"Logto: {method} {path}: {type(exc).__name__}: {exc}")
         if not 200 <= status < 300:
             fail(f"Logto: {method} {path} answered {status}: {text}")
         return json.loads(text) if text else None
@@ -310,8 +332,7 @@ def web_app(kube: Kube, logto: Logto) -> None:
         "LOGTO_APP_SECRET": key["value"],
         "LOGTO_COOKIE_SECRET": cookie,
     }
-    if kube.save_secret("web", "web-signin", values):
-        kube.restart("web", "app-web-web")
+    kube.save_secret("web", "web-signin", values, reader=READERS["web", "web-signin"])
 
 
 def test_users(kube: Kube, logto: Logto) -> None:
@@ -370,13 +391,13 @@ def sign_in_page_and_webhook(kube: Kube, logto: Logto) -> None:
         hook = logto.call(
             "POST", "/hooks", {"name": "product-api", "events": events, "config": {"url": WEBHOOK_URL}}
         )
-    if kube.save_secret("api", "api-webhook-logto", {"WEBHOOK_LOGTO_SECRET": hook["signingKey"]}):
-        kube.restart("api", "app-api-api")
+    values = {"WEBHOOK_LOGTO_SECRET": hook["signingKey"]}
+    kube.save_secret("api", "api-webhook-logto", values, reader=READERS["api", "api-webhook-logto"])
 
 
 def identity(kube: Kube) -> None:
-    with kube.forward("logto", "app-logto-logto", 3001) as port:
-        logto = Logto(port)
+    with Forward(kube, "logto", "app-logto-logto", 3001) as forward:
+        logto = Logto(forward)
         management_access(kube, logto)
         logto.ensure("/resources", "indicator", {"name": "api", "indicator": API_RESOURCE})
         if (ROOT / "apps/web").is_dir():
@@ -406,15 +427,35 @@ def tenants(kube: Kube) -> None:
     print(f"ok: {kube.context}: the test companies are in the product's database")
 
 
+def restart(kube: Kube) -> None:
+    for (namespace, secret), deployment in READERS.items():
+        r = kube.run("-n", namespace, "get", "secret", secret, "--ignore-not-found", "-o", "json")
+        if r.returncode != 0:
+            fail(f"could not read Secret {namespace}/{secret}: {r.stderr.strip()}")
+        meta: dict[str, Any] = json.loads(r.stdout)["metadata"] if r.stdout.strip() else {}
+        if RESTART not in (meta.get("annotations") or {}):
+            continue
+        name = f"deployment/{deployment}"
+        for args in (
+            ("rollout", "restart", name),
+            ("rollout", "status", "--timeout=180s", name),
+            ("annotate", "secret", secret, f"{RESTART}-"),
+        ):
+            r = kube.run("-n", namespace, *args)
+            if r.returncode != 0:
+                fail(f"could not restart {name} in {namespace}: {r.stderr.strip()}")
+        print(f"ok: {kube.context}: {name} restarted, it has the new sign-in values")
+
+
 def main() -> int:
-    commands = {"identity": identity, "tenants": tenants}
+    commands = {"identity": identity, "tenants": tenants, "restart": restart}
     args = sys.argv[1:]
     if (
         len(args) != 2
         or args[1] not in commands
         or not re.fullmatch(r"[a-z0-9]([-a-z0-9]{0,40}[a-z0-9])?", args[0])
     ):
-        print("usage: scripts/local_signin.py <project> identity|tenants", file=sys.stderr)
+        print("usage: scripts/local_signin.py <project> identity|tenants|restart", file=sys.stderr)
         return 2
     commands[args[1]](Kube(args[0]))
     return 0

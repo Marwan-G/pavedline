@@ -77,6 +77,12 @@ describe('/auth/callback', () => {
       'org-a',
     )
   })
+  it('is signed in even when the API token cannot be fetched yet', async () => {
+    sdk.getAccessToken.mockRejectedValue(new Error('down'))
+    await expect(callback(new Request(`${app}/auth/callback?code=a`))).rejects.toThrow(
+      /^redirect:\/$/,
+    )
+  })
   it('goes home with a message when the answer is not valid', async () => {
     client.handleSignInCallback.mockRejectedValue(new Error('state mismatch'))
     await expect(callback(new Request(`${app}/auth/callback?code=a`))).rejects.toThrow(
