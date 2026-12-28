@@ -63,6 +63,15 @@ class StarterScript(unittest.TestCase):
         ):
             self.assertIn(needle, t, needle)
 
+    def test_a_real_sign_in_is_proved_after_the_deploy(self):
+        t = SCRIPT.read_text()
+        body = t.split("c_signin() {")[1].split("\n}\n")[0]
+        self.assertIn("umask 077", body)
+        self.assertIn("playwright.signin.config.ts", body)
+        self.assertIn("deploy_local.sh", body)   # a second deploy keeps the users and their passwords
+        run = t.split("run_cluster() {")[1]
+        self.assertLess(run.index("step cluster-deploy"), run.index("step cluster-signin c_signin"))
+
     def test_native_builds_are_not_in_the_script(self):
         t = SCRIPT.read_text()
         self.assertNotIn("gradlew", t)

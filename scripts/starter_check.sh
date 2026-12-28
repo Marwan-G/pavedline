@@ -7,7 +7,8 @@
 #   unit      pnpm install, lint/typecheck/test, both next builds, Playwright + axe, generated-file checks,
 #             mobile lint/types/jest + expo prebuild, api uv sync, ruff, pyright, lint-imports, pytest on a
 #             throwaway Postgres, rls_check and contract_check against the migrated database
-#   cluster   kind cluster, deploy through Argo CD, curl every hostname, tear down
+#   cluster   kind cluster, deploy through Argo CD, curl every hostname, sign in with a real browser as a user of each
+#             test company, tear down
 #   full      the cluster stage with the production shape of the database: three Postgres instances, backups to the
 #             local S3 store (SeaweedFS, up.sh --full: cert-manager + the Barman Cloud plugin), a completed backup and
 #             the restore drill (scripts/restore_drill.sh: restore into db-restore, read a marker row back)
@@ -57,7 +58,8 @@ for t in python3 git; do need "$t"; done
 case "$STAGE" in
   static) for t in helm docker actionlint dot; do need "$t"; done ;;
   unit) for t in uv docker node; do need "$t"; done ;;
-  cluster|full) for t in kind kubectl helm docker curl; do need "$t"; done ;;
+  cluster) for t in kind kubectl helm docker curl node; do need "$t"; done ;;
+  full) for t in kind kubectl helm docker curl; do need "$t"; done ;;
   all) for t in uv docker node helm actionlint dot kind kubectl curl; do need "$t"; done ;;
 esac
 
@@ -418,6 +420,30 @@ sys.exit(1 if bad else 0)
 PY
 }
 
+# A real sign-in: a browser signs in as a user of each test company that scripts/local_signin.py made, on Logto's own
+# page, and sees only that company's items. Then a second deploy must keep the users and their passwords.
+c_signin() {
+  require_kind_context "$CTX"
+  umask 077
+  local users="$LOGS/test-users.json" again="$LOGS/test-users-again.json" db
+  read_users() { kc -n logto get secret test-users -o jsonpath='{.data.users\.json}' | base64 -d > "$1"; }
+  read_users "$users"
+  db="$(kc -n postgres get pods -l cnpg.io/cluster=db,cnpg.io/instanceRole=primary -o jsonpath='{.items[0].metadata.name}')"
+  kc -n postgres exec -i "$db" -c postgres -- psql -X -q -v ON_ERROR_STOP=1 -d app <<'SQL'
+insert into items (id, tenant_id, name, price_minor, currency)
+  select gen_random_uuid(), id, 'Item of ' || name, 100, 'EUR' from tenants where name like 'Test company %';
+SQL
+  local deps=""; [ "${STARTER_PLAYWRIGHT_DEPS:-0}" = 1 ] && deps="--with-deps"
+  [ -d node_modules ] || pnpm install --frozen-lockfile
+  # shellcheck disable=SC2086
+  pnpm --filter @app/web exec playwright install $deps chromium
+  E2E_BASE_URL="http://app.localtest.me:$GATEWAY_PORT" E2E_USERS_FILE="$users" \
+    pnpm --filter @app/web exec playwright test -c playwright.signin.config.ts
+  "$T/scripts/deploy_local.sh" "$PROJECT" --apps logto
+  read_users "$again"
+  cmp "$users" "$again" || { echo "a second deploy changed the test users"; exit 1; }
+}
+
 # --stage full: the database is production-shaped and its backups work.
 kc() { kubectl --context "$CTX" "$@"; }
 f_instances() {
@@ -595,6 +621,7 @@ run_cluster() {
       step cluster-deploy c_deploy
       if [ $? = 0 ]; then
         step cluster-curl c_curl
+        if [ "$STAGE" != full ]; then step cluster-signin c_signin; fi
         if [ "$STAGE" = full ]; then
           step full-instances f_instances
           if [ $? = 0 ]; then
