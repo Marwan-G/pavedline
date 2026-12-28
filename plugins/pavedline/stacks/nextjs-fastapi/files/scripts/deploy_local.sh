@@ -312,16 +312,23 @@ wait_cluster() { # <namespace>/<name>: the Cluster object may not exist for a fe
 }
 
 # Sign-in (Logto products): once Logto runs, a script creates the web app, two test companies and their users; when the
-# API has made its tables it adds the companies to the product's database. Every deploy of Logto, the API or the web app
-# runs it (about a second when nothing is missing), so a setup that an earlier deploy left unfinished is finished here.
+# API has made its tables it adds the companies to the product's database; last, it restarts an app that still runs with
+# older sign-in values. While Logto runs, every deploy of Logto, the API or the web app does this (about a second when
+# nothing is missing), so a setup that an earlier deploy left unfinished is finished here.
 SIGNIN=skip   # skip | todo | ok | failed
 if [ -f "$ROOT/scripts/local_signin.py" ] && [ -d "$ROOT/infra/k8s/apps/logto" ]; then SIGNIN=todo; fi
-signin() { # <identity|tenants>
+signin() { # <identity|tenants|restart>
   if python3 "$ROOT/scripts/local_signin.py" "$PROJECT" "$1"; then SIGNIN=ok; return 0; fi
   SIGNIN=failed
   fail "sign-in setup (scripts/local_signin.py ${PROJECT} $1) failed, see its error above"
 }
-runs() { [ -n "$(k -n "$1" get deployment "$2" --ignore-not-found -o name 2>/dev/null)" ]; }
+runs() { # <namespace> <deployment>: not knowing is a failure, never a no
+  local found
+  if ! found="$(k -n "$1" get deployment "$2" --ignore-not-found -o name)"; then
+    SIGNIN=failed; fail "sign-in setup: could not ask the cluster whether ${2} runs"; return 1
+  fi
+  [ -n "$found" ]
+}
 
 while IFS=$'\t' read -r -u 3 name _img _ctx _dockerfile wait _host _checks; do
   case "$name" in
@@ -335,6 +342,8 @@ while IFS=$'\t' read -r -u 3 name _img _ctx _dockerfile wait _host _checks; do
   fi
 done 3<<<"$plan"
 if [ "$SIGNIN" = ok ] && runs api app-api-api; then signin tenants; fi
+if [ "$SIGNIN" = ok ]; then signin restart; fi
+if [ "$SIGNIN" = todo ]; then echo "note: sign-in is not set up: Logto does not run in this cluster (deploy it: --apps logto)"; fi
 
 # 8. Verify the running state, never the Synced label.
 verify_pods() { # <name> <expected tag> -> prints one problem per line

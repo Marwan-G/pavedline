@@ -69,6 +69,7 @@ class StarterScript(unittest.TestCase):
         self.assertIn("umask 077", body)
         self.assertIn("playwright.signin.config.ts", body)
         self.assertIn("deploy_local.sh", body)   # a second deploy keeps the users and their passwords
+        self.assertIn('cmp "$users" "$again" ||', body)
         run = t.split("run_cluster() {")[1]
         self.assertLess(run.index("step cluster-deploy"), run.index("step cluster-signin c_signin"))
 

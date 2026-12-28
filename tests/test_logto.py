@@ -232,7 +232,7 @@ class SignInSecrets(unittest.TestCase):
 
     def test_the_web_namespace_exists_before_its_secret(self):
         t = (FILES / "scripts/local_secrets.sh").read_text()
-        self.assertIn("ensure_namespace web gateway-access=shared", t)
+        self.assertRegex(t, r"(?m)^[^#\n]*ensure_namespace web gateway-access=shared")
 
 
 class SignInChoice(unittest.TestCase):

@@ -270,7 +270,7 @@ class SignInSetup(DeployCase):
         self.running("app-api-api")
         self.deploy()
         self.assertEqual(self.order(), ["patch app-postgres", "patch app-logto", "signin ci identity", "patch app-api",
-                                        "patch app-web", "signin ci tenants"])
+                                        "patch app-web", "signin ci tenants", "signin ci restart"])
 
     def test_a_failed_signin_setup_is_not_verified(self):
         self.add_logto(rc=1)
@@ -282,10 +282,10 @@ class SignInSetup(DeployCase):
     def test_a_partial_deploy_finishes_an_unfinished_setup(self):
         self.add_logto()
         self.running("app-logto-logto", "app-api-api")
-        for apps, want in (("api", ["signin ci identity", "patch app-api", "signin ci tenants"]),
-                           ("api,web", ["signin ci identity", "patch app-api", "patch app-web", "signin ci tenants"]),
-                           ("web", ["signin ci identity", "patch app-web", "signin ci tenants"]),
-                           ("logto", ["patch app-logto", "signin ci identity", "signin ci tenants"])):
+        for apps, want in (("api", ["signin ci identity", "patch app-api", "signin ci tenants", "signin ci restart"]),
+                           ("api,web", ["signin ci identity", "patch app-api", "patch app-web", "signin ci tenants", "signin ci restart"]),
+                           ("web", ["signin ci identity", "patch app-web", "signin ci tenants", "signin ci restart"]),
+                           ("logto", ["patch app-logto", "signin ci identity", "signin ci tenants", "signin ci restart"])):
             self.deploy("--apps", apps)
             self.assertEqual(self.order(), want, apps)
 
@@ -297,14 +297,15 @@ class SignInSetup(DeployCase):
     def test_no_company_rows_before_the_api_ran_its_migrations(self):
         self.add_logto()
         self.deploy("--apps", "logto")
-        self.assertEqual(self.order(), ["patch app-logto", "signin ci identity"])
+        self.assertEqual(self.order(), ["patch app-logto", "signin ci identity", "signin ci restart"])
 
     def test_no_signin_without_logto(self):
         self.deploy()
         self.assertFalse([x for x in self.order() if x.startswith("signin")])
         self.add_logto()   # in the product, but not running in this cluster
-        self.deploy("--apps", "api,web")
+        r = self.deploy("--apps", "api,web")
         self.assertFalse([x for x in self.order() if x.startswith("signin")])
+        self.assertIn("sign-in is not set up: Logto does not run", r.stdout)
 
     def test_a_logto_product_from_before_the_script_still_deploys(self):
         self.add_logto()
