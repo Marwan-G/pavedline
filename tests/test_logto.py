@@ -235,6 +235,41 @@ class SignInSecrets(unittest.TestCase):
         self.assertIn("ensure_namespace web gateway-access=shared", t)
 
 
+class SignInChoice(unittest.TestCase):
+    """The web app's sign-in code comes with Logto and leaves nothing behind when another provider is chosen."""
+
+    OWN = ("lib/signin.ts", "lib/signin.test.ts", "app/session-bar.tsx", "app/auth/sign-in/route.ts",
+           "app/auth/callback/route.ts", "app/auth/sign-out/route.ts", "app/auth/failed/page.tsx", "app/auth/auth.test.ts")
+
+    def web(self, *args, surfaces="api,web"):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        d = product(tmp, *args, surfaces=surfaces)
+        return d, d / "apps/web"
+
+    def test_logto_brings_it(self):
+        d, web = self.web()
+        for f in self.OWN:
+            self.assertTrue((web / f).is_file(), f)
+        self.assertIn("<SessionBar />", (web / "app/page.tsx").read_text())
+        self.assertNotIn("pavedline-", (web / "app/page.tsx").read_text())
+        self.assertIn("@logto/next", json.loads((web / "package.json").read_text())["dependencies"])
+        self.assertIn("@logto/next@", (d / "pnpm-lock.yaml").read_text())
+
+    def test_without_logto_nothing_is_left(self):
+        for args, surfaces in ((("--auth", "other"), "api,web"), ((), "web")):
+            d, web = self.web(*args, surfaces=surfaces)
+            for f in (*self.OWN, "app/auth"):
+                self.assertFalse((web / f).exists(), f)
+            for f in ("apps/web/app/page.tsx", "apps/web/package.json", "pnpm-lock.yaml"):
+                self.assertNotRegex((d / f).read_text(), r"(?i)logto|SessionBar|pavedline-", f)
+            self.assertIn("next", json.loads((web / "package.json").read_text())["dependencies"])
+
+    def test_removed_markers_leave_no_double_blank_line(self):
+        for args in ((), ("--auth", "other")):
+            self.assertNotIn("\n\n\n", (self.web(*args)[1] / "app/page.tsx").read_text(), args)
+
+
 class LocalAddress(unittest.TestCase):
     def test_up_sh_sends_localtest_names_to_the_gateway_once(self):
         t = (LC / "up.sh").read_text()
