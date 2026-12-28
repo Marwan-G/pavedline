@@ -204,6 +204,37 @@ class LocalSecrets(unittest.TestCase):
         self.assertEqual(secret("api-webhooks"), "WEBHOOK_LOGTO_SECRET=k\n")
 
 
+class SignInSecrets(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def test_local_charts_read_the_signin_secrets(self):
+        d = product(self.tmp) / "infra/k8s/apps"
+        web, api = ((d / a / "values-local.yaml").read_text() for a in ("web", "api"))
+        self.assertRegex(web, r"envFromSecrets:\n\s+- name: web-signin\n\s+optional: true\n")
+        for line in ("LOGTO_ENDPOINT: http://auth.localtest.me:8080", "APP_BASE_URL: http://app.localtest.me:8080",
+                     "API_AUDIENCE: http://api.localtest.me:8080"):
+            self.assertIn(line, web)
+        # .env.local (api-webhooks) comes later in the list, so its value wins
+        self.assertRegex(api, r"- name: api-webhook-logto\n\s+optional: true\n(\s+#.*\n)*\s+- name: api-webhooks\n")
+        for app in ("web", "api"):
+            for f in (d / app).glob("values*.yaml"):
+                if f.name != "values-local.yaml":
+                    self.assertNotRegex(f.read_text(), "web-signin|api-webhook-logto", f)
+
+    def test_the_setup_script_comes_only_with_logto(self):
+        self.assertTrue((product(self.tmp) / "scripts/local_signin.py").is_file())
+        with tempfile.TemporaryDirectory() as t:
+            d = product(t, "--auth", "other")
+            self.assertFalse((d / "scripts/local_signin.py").exists())
+            self.assertNotIn("signin", (d / "infra/k8s/apps/web/values-local.yaml").read_text())
+
+    def test_the_web_namespace_exists_before_its_secret(self):
+        t = (FILES / "scripts/local_secrets.sh").read_text()
+        self.assertIn("ensure_namespace web gateway-access=shared", t)
+
+
 class LocalAddress(unittest.TestCase):
     def test_up_sh_sends_localtest_names_to_the_gateway_once(self):
         t = (LC / "up.sh").read_text()
