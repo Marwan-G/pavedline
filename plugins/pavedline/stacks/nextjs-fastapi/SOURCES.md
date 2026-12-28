@@ -16,6 +16,7 @@ before bumping. The Python side is in `skills/fastapi-service/references/sources
 | `@next/mdx` | `16.4.5` | 2026-11-03 | https://www.npmjs.com/package/@next/mdx/v/16.4.5 |
 | `react` | `19.3.1` | 2026-10-14 | https://www.npmjs.com/package/react/v/19.3.1 |
 | `react-dom` | `19.3.1` | 2026-10-14 | https://www.npmjs.com/package/react-dom/v/19.3.1 |
+| `@logto/next` | `5.0.3` | 2026-12-14 | https://www.npmjs.com/package/@logto/next/v/5.0.3 (MIT; only with Logto) |
 | `server-only` | `0.0.1` | 2022-09-03 | https://www.npmjs.com/package/server-only/v/0.0.1 |
 | `@mdx-js/loader` | `3.1.1` | 2025-08-29 | https://www.npmjs.com/package/@mdx-js/loader/v/3.1.1 |
 | `@mdx-js/react` | `3.1.1` | 2025-08-29 | https://www.npmjs.com/package/@mdx-js/react/v/3.1.1 |
