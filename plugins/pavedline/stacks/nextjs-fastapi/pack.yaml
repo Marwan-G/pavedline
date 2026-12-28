@@ -24,6 +24,7 @@ surfaces:
     # `pavedline-begin: logto` in other files follow the same choice.
     logto_infra:
       - infra/k8s/apps/logto
+      - scripts/local_signin.py
     ci_markers:
       - "# pavedline-surface: api"
     commands:
