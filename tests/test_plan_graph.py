@@ -61,7 +61,7 @@ def git(repo, *args):
                           cwd=repo, capture_output=True, text=True, check=True)
 
 
-class PlanGraph(unittest.TestCase):
+class PlanGraphCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.repo = pathlib.Path(self.tmp)
@@ -86,6 +86,16 @@ class PlanGraph(unittest.TestCase):
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", msg)
 
+    def commit_slice(self, sid):
+        self.write("f%s.txt" % sid, sid)
+        self.commit("Slice %s: done\n\nGates: ok" % sid)
+
+    def commit_msg(self, msg):
+        self.write("g%d.txt" % len(msg), msg)
+        self.commit(msg)
+
+
+class PlanGraph(PlanGraphCase):
     def test_clean_plan_passes(self):
         r = self.run_("check")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -183,10 +193,6 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("feature-complete", r.stdout)
 
-    def commit_slice(self, sid):
-        self.write("f%s.txt" % sid, sid)
-        self.commit("Slice %s: done\n\nGates: ok" % sid)
-
     def test_slice_id_match_is_exact(self):
         self.commit("start")
         self.commit_slice("1.10")
@@ -218,10 +224,6 @@ class PlanGraph(unittest.TestCase):
         r = subprocess.run([sys.executable, str(SCRIPT), "dot", str(self.repo / "nope.md")],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
-
-    def commit_msg(self, msg):
-        self.write("g%d.txt" % len(msg), msg)
-        self.commit(msg)
 
     def merge_all_but(self):
         self.commit("start")
@@ -297,6 +299,77 @@ class PlanGraph(unittest.TestCase):
         self.assertIn("warning: decision 0005 has no `Surfaces:` line; falling back to words", r.stdout)
 
 
+class Journeys(PlanGraphCase):
+    """`journeys`: every web acceptance test of a merged slice has a browser journey, or says in the plan why not."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("apps/web/playwright.journeys.config.ts", "")
+        self.commit("start")
+
+    def journey(self, *names):
+        for n in names:
+            self.write("apps/web/e2e/journeys/%s.spec.ts" % n, "")
+
+    def check(self, rc, *lines):
+        r = self.run_("journeys")
+        self.assertEqual((r.returncode, r.stdout.splitlines()), (rc, list(lines)), r.stderr)
+
+    def test_a_merged_web_test_needs_a_journey(self):
+        self.commit_slice("1.1")
+        self.check(1, "missing journey: AT-001 (slice 1.1)")
+        self.journey("AT-0011-other", "AT-001")   # neither is the journey of AT-001
+        self.check(1, "missing journey: AT-001 (slice 1.1)")
+        self.journey("AT-001-sign-in")
+        self.check(0, "ok: 1 journeys")
+
+    def test_an_unmerged_or_reverted_slice_needs_none(self):
+        self.check(0, "ok: 0 journeys")
+        self.commit_slice("1.1")
+        self.commit_msg('Revert "Slice 1.1: done"')
+        self.check(0, "ok: 0 journeys")
+
+    def test_a_slice_without_a_web_screen_needs_none(self):
+        self.commit_slice("1.3")
+        self.check(0, "ok: 0 journeys")
+
+    def test_a_test_proved_again_needs_one_too(self):
+        self.write("docs/plans/2026-11-20-wave-2.md", "### Slice 2.1: More\nTests: none\nRe-tests: AT-003\nSurfaces: Web app, api\nDepends on: none\n")
+        self.commit_slice("2.1")
+        self.check(1, "missing journey: AT-003 (slice 2.1)")
+
+    def plan_line(self, line):
+        self.write("docs/plans/2026-11-09-wave-1.md", PLAN_FULL.replace("Branch: slice-1-1-sign-in", "Branch: b\n" + line))
+        self.commit_slice("1.1")
+
+    def test_the_plan_may_say_why_there_is_none(self):
+        self.plan_line("No journey: AT-001 (API only)")
+        self.check(0, "ok: 0 journeys")
+
+    def test_a_reason_is_required(self):
+        for line in ("No journey: AT-001", "No journey: AT-001 ()", "No journey: AT-001 ( )"):
+            self.plan_line(line)
+            self.check(1, "No journey: AT-001 needs a reason in brackets (slice 1.1)")
+
+    def test_an_unknown_id_is_an_error(self):
+        self.plan_line("No journey: AT-001 (API only), AT-002 (typo)")
+        self.check(1, "No journey: AT-002 is not a test of this slice (slice 1.1)")
+
+    def test_a_product_with_companies_checks_that_they_stay_apart(self):
+        self.write("services/api/tests/test_tenant_leak.py", "")
+        self.check(0, "ok: 0 journeys")   # nothing to look at yet
+        self.commit_slice("1.1")
+        self.journey("AT-001-sign-in")
+        self.check(1, "missing journey: companies.spec.ts (a user of one company must not open a record of another)")
+        self.journey("companies")
+        self.check(0, "ok: 1 journeys")
+
+    def test_a_product_without_journeys_is_not_asked(self):
+        (self.repo / "apps/web/playwright.journeys.config.ts").unlink()
+        self.commit_slice("1.1")
+        self.check(0, "journeys are not set up in this product")
+
+
 class IntentAndPlanTemplates(unittest.TestCase):
     def test_intent_template(self):
         t = (TEMPLATES / "intent/0000-template.md").read_text()
@@ -314,7 +387,7 @@ class IntentAndPlanTemplates(unittest.TestCase):
 
     def test_plans_readme_has_slice_format(self):
         t = (TEMPLATES / "plans/README.md").read_text()
-        for s in ("### Slice <wave>.<n>: <title>", "Tests:", "Surfaces:", "Branch:", "Depends on:", "Deferred: AT-"):
+        for s in ("### Slice <wave>.<n>: <title>", "Tests:", "Surfaces:", "Branch:", "Depends on:", "Deferred: AT-", "No journey: AT-"):
             self.assertIn(s, t)
 
 
