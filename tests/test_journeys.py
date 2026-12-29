@@ -10,6 +10,7 @@ import pathlib
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import tempfile
 import threading
@@ -165,6 +166,38 @@ class Helper(unittest.TestCase):
                       HTTP_PROXY="http://127.0.0.1:9")
         self.assertEqual(r.returncode, 0, r.stdout)
 
+    def test_a_request_outside_the_page_stays_on_ipv4(self):
+        """page.request and request run in Node, which does not know the browser's rules: another program on [::1] must not
+        get the session."""
+        port, hits = self.server.server_address[1], []
+
+        class Other(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                hits.append(self.path)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"other")
+
+            def log_message(self, *a):
+                pass
+
+        class V6(http.server.ThreadingHTTPServer):
+            address_family = socket.AF_INET6
+
+        try:
+            other = V6(("::1", port), Other)
+        except OSError as e:
+            self.skipTest("no IPv6 here: %s" % e)
+        threading.Thread(target=other.serve_forever, daemon=True).start()
+        self.addCleanup(other.server_close)
+        self.addCleanup(other.shutdown)
+        self.add("outside", HEAD + "test('outside', async ({ page, request, look }) => {\n" + OK +
+                 "  for (const from of [page.request, request])\n"
+                 "    expect(await (await from.get('/ok')).text()).toContain('fine')\n})\n")
+        r = self.play("zz-selftest-outside", E2E_BASE_URL="http://app.localtest.me:%d" % port)
+        self.files.pop().unlink()
+        self.assertEqual((r.returncode, hits), (0, []), r.stdout)
+
     def test_it_never_runs_with_the_passwords_or_without_an_address(self):
         for env, needle in (({"E2E_USERS_FILE": "/x"}, "E2E_USERS_FILE"), ({"E2E_SESSION_DIR": None}, "E2E_SESSION_DIR"),
                             ({"E2E_BASE_URL": None}, "E2E_BASE_URL")):
@@ -190,6 +223,7 @@ env = os.environ
 sessions = env.get("E2E_SESSION_DIR")
 with open(d / "log", "a") as f:
     f.write(json.dumps({"line": line, "users": env.get("E2E_USERS_FILE"), "sessions": sessions, "debug": env.get("DEBUG"),
+                        "remote": sorted(k for k in env if k.startswith(("PW_TEST_CONNECT", "SELENIUM"))),
                         "url": env.get("E2E_BASE_URL"), "mode": oct(os.stat(sessions).st_mode & 0o777) if sessions else None,
                         "files": sorted(os.listdir(sessions)) if sessions else None}) + "\n")
 if name == "kubectl":
@@ -291,6 +325,13 @@ class Script(unittest.TestCase):
         self.run_("ci", DEBUG="pw:protocol", E2E_USERS_FILE="/elsewhere")
         self.assertIsNone(self.step("playwright.signin.config.ts")["debug"])
         self.assertIsNone(self.step("playwright.journeys.config.ts")["users"])
+
+    def test_a_remote_browser_is_never_used(self):
+        """With one of these set, Playwright would type the passwords into a browser on another computer."""
+        self.run_("ci", PW_TEST_CONNECT_WS_ENDPOINT="ws://elsewhere", PW_TEST_CONNECT_HEADERS="{}",
+                  PW_TEST_CONNECT_EXPOSE_NETWORK="*", SELENIUM_REMOTE_URL="http://elsewhere")
+        for config in ("playwright.signin.config.ts", "playwright.journeys.config.ts"):
+            self.assertEqual(self.step(config)["remote"], [], config)
 
     def test_refused_before_any_other_command(self):
         for cfg, calls in (({"context": "prod"}, 1), ({"nodes": "node/other"}, 2)):
@@ -453,6 +494,7 @@ class Files(unittest.TestCase):
             self.assertIn("--host-resolver-rules=MAP *.localtest.me 127.0.0.1", t)
             self.assertIn("'--proxy-server=direct://'", t)   # on Linux --no-proxy-server does not win over http_proxy
             self.assertIn("outputDir: '%s'" % out, t)
+            self.assertIn("\nsetDefaultResultOrder('ipv4first')\n", t)
 
     def test_the_other_browser_tests_leave_the_journeys_alone(self):
         self.assertIn("'**/journeys/**'", (WEB / "playwright.config.ts").read_text())
