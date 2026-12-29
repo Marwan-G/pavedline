@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keep a Pavedline project's records small enough to read at the start of every session.
 
-Usage: records.py check                 sizes against the limits; exit 1 when something is over
+Usage: records.py check                 sizes against the limits, and WAITING.md lines without a kind; exit 1 when there is one
        records.py index [--check]       write decisions/INDEX.md, one line per decision (--check: exit 1 when stale)
        records.py archive-state         copy STATE.md, unchanged, to docs/archive/ before shortening it
        all take --repo DIR (default: the current directory)
@@ -20,6 +20,7 @@ import _common  # noqa: E402
 CARRIED_MAX = 10
 WHOLE_FILE_MAX = 20000  # characters; a bigger record is searched, never read whole
 INDEX = "decisions/INDEX.md"
+KINDS = ("account", "money", "key", "approval", "production", "taste")  # what only a person can give (finish rules)
 SEARCHED = ("GLOSSARY.md", "SYSTEM-GUARDRAILS.md", "WAITING.md", "docs/business/VISION.md", INDEX)
 TITLE = re.compile(r"^#\s+(?:(?:ADR[- ]?)?\d{4}\s*[.:·—-]*\s*)?(.+)$", re.MULTILINE)
 STATUS = re.compile(r"^[-*\s]*Status\W*\s(.+)$", re.MULTILINE | re.IGNORECASE)
@@ -76,6 +77,21 @@ def problems(repo):
     return over, search
 
 
+def waiting_without_kind(repo):
+    """Ids of the open lines in WAITING.md (`- F7 · kind · what ...`) whose kind is missing or not one of KINDS."""
+    out = []
+    for line in text_of(repo / "WAITING.md").splitlines():
+        if line.startswith("- F"):
+            parts = [x.strip() for x in line[2:].split("·")]
+            if len(parts) < 2 or parts[1].lower() not in KINDS:
+                out.append(_common.clean(parts[0].split(" ")[0], 20))
+    return out
+
+
+def kind_line(ids):
+    return "waiting without a kind: %s (%s or %s)" % (", ".join(ids), ", ".join(KINDS[:-1]), KINDS[-1])
+
+
 def archive_state(repo):
     folder = repo / "docs/archive"
     folder.mkdir(parents=True, exist_ok=True)
@@ -122,9 +138,12 @@ def main(argv=None):
         print("over: " + line)
     for line in search:
         print("search, do not read whole: " + line)
-    if not over:
+    kindless = waiting_without_kind(repo)
+    if kindless:
+        print(kind_line(kindless))
+    if not over and not kindless:
         print("ok: the records fit")
-    return 1 if over else 0
+    return 1 if over or kindless else 0
 
 
 if __name__ == "__main__":

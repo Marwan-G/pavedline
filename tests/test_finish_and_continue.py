@@ -239,6 +239,16 @@ class RecordsTests(Project):
         self.assertEqual(r.returncode, 1)
         self.assertIn("11 carried items (limit 10)", r.stdout)
 
+    def test_a_waiting_line_needs_a_kind(self):
+        self.write("WAITING.md", "# Waiting\n\n- F1 · account · open Stripe · x · y\n- F2 · click the button · x · y\n"
+                                 "- F3 the old way\n- F4 · Taste · the colours · x · y\n    - F9 · an example · x · y\n")
+        r = self.script("records.py", "check")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("waiting without a kind: F2, F3 (account, money, key, approval, production or taste)", r.stdout)
+        self.assertNotIn("the records fit", r.stdout)
+        self.write("WAITING.md", "- F2 · approval · install kind · x · y\n")
+        self.assertEqual(self.script("records.py", "check").returncode, 0)
+
     def test_archive_keeps_every_byte_and_never_overwrites(self):
         self.write("STATE.md", STATE + "z" * 1000)
         a = self.script("records.py", "archive-state")
@@ -279,6 +289,17 @@ class UpgradeTests(Project):
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("Traceback", r.stderr)
         self.assertEqual(git(self.dir, "status", "--porcelain"), "")
+
+    def test_old_waiting_lines_are_reported_and_left_alone(self):
+        self.write("WAITING.md", "- F7 · create the administrator · x · y\n")
+        self.commit()
+        r = self.script("upgrade_project.py", "--apply")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("waiting without a kind: F7", r.stdout)
+        self.assertNotIn("to shorten", r.stdout)
+        self.assertEqual((self.dir / "WAITING.md").read_text(), "- F7 · create the administrator · x · y\n")
+        self.commit()
+        self.assertNotIn("up to date", self.script("upgrade_project.py").stdout)
 
     def test_other_template_files_are_listed_not_added(self):
         r = self.script("upgrade_project.py", "--apply")
@@ -352,6 +373,23 @@ class RuleTests(unittest.TestCase):
         for s in ("DONE", "DONE, WITH CARRIED ITEMS", "BLOCKED", "docs/CARRIED.md", "at most 6 slices", "two fix rounds",
                   "Agents:", "Next command:"):
             self.assertIn(s, t)
+
+    def test_looking_is_pavedlines_work(self):
+        t = self.read("skills/state/references/finish-rules.md")
+        for kind in ("account", "money", "key", "approval", "production", "taste"):
+            self.assertIn("`%s`" % kind, t)
+            self.assertIn("`%s`" % kind, self.read("templates/WAITING.md"))
+        self.assertIn("never goes to `WAITING.md`", t)
+        self.assertNotIn("A founder-only check", t)
+
+    def test_every_place_uses_the_same_waiting_format(self):
+        for rel in ("templates/WAITING.md", "templates/docs/production/NEEDS.md", "skills/state/SKILL.md", "skills/start/SKILL.md",
+                    "skills/doctor/SKILL.md", "skills/competitor-teardown/SKILL.md", "skills/go-to-production/SKILL.md"):
+            self.assertIn("Fn · kind · what · where/how · what it unblocks", self.read(rel), rel)
+        for p in PLUG.rglob("*.md"):
+            self.assertNotIn("Fn · what", p.read_text(), p)
+        for line in re.findall(r"- F\d+ · .*", self.read("templates/WAITING.md")):
+            self.assertRegex(line, r"^- F\d+ · (account|money|key|approval|production|taste) · ")
 
     def test_no_step_carries_on_in_the_same_window(self):
         for p in (PLUG / "skills").glob("*/SKILL.md"):

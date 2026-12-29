@@ -80,11 +80,14 @@ def main(argv=None):
         print("to shorten: " + line)
     for line in search:
         print("search, do not read whole: " + line)
+    kindless = records.waiting_without_kind(repo)
+    if kindless:
+        print(records.kind_line(kindless))
     for p in sorted(x for x in TEMPLATES.rglob("*") if x.is_file()):
         rel = p.relative_to(TEMPLATES).as_posix()
         if rel not in new and not (repo / rel).exists() and rel != _common.STAMP:
             print("optional: %s (this version's starter has it; add it only if you want it)" % rel)
-    if not new and not over:
+    if not new and not over and not kindless:
         print("up to date")
     return 0
 
