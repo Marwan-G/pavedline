@@ -451,7 +451,7 @@ class Files(unittest.TestCase):
         for name, out in (("signin", "./test-results/signin"), ("journeys", "./test-results/journeys")):
             t = (WEB / ("playwright.%s.config.ts" % name)).read_text()
             self.assertIn("--host-resolver-rules=MAP *.localtest.me 127.0.0.1", t)
-            self.assertIn("--no-proxy-server", t)
+            self.assertIn("'--proxy-server=direct://'", t)   # on Linux --no-proxy-server does not win over http_proxy
             self.assertIn("outputDir: '%s'" % out, t)
 
     def test_the_other_browser_tests_leave_the_journeys_alone(self):
