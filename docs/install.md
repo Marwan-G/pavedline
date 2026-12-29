@@ -91,6 +91,8 @@ provider and current step stay as they are. It first shows what it would do, the
 `STATE.md` that grew too long (a full copy is kept in `docs/archive/`), and asks before it changes your `CLAUDE.md`. It
 is one commit, so `git revert` undoes it. Afterwards `/pavedline:continue` goes on where you stopped.
 
+If your product has the web app, the API and Logto but no browser tests yet, it also offers to add them as one piece of work.
+
 It is for projects started with Pavedline. It does not take over an app that was built without it.
 
 ## Requirements
