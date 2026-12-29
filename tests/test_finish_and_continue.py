@@ -301,6 +301,52 @@ class UpgradeTests(Project):
         self.commit()
         self.assertNotIn("up to date", self.script("upgrade_project.py").stdout)
 
+    def test_self_testing_is_offered_only_where_it_fits(self):
+        needs = ("apps/web/package.json", "services/api/pyproject.toml", "scripts/deploy_local.sh", "infra/k8s/apps/logto/values.yaml")
+        for rel in needs:
+            self.write(rel, "x\n")
+        self.commit()
+        r = self.script("upgrade_project.py", "--apply")
+        self.assertIn("can add: self-testing", r.stdout)
+        self.assertFalse((self.dir / "scripts/journeys.sh").exists())
+        self.commit()
+        self.assertIn("up to date", self.script("upgrade_project.py").stdout)   # an offer, not a debt
+        for rel in needs:
+            (self.dir / rel).rename(self.dir / "away")
+            if rel.startswith(("services", "infra")):
+                (self.dir / rel).parent.rmdir()
+            self.assertNotIn("can add", self.script("upgrade_project.py").stdout, rel)
+            (self.dir / rel).parent.mkdir(exist_ok=True)
+            (self.dir / "away").rename(self.dir / rel)
+        self.write("scripts/journeys.sh", "x\n")
+        self.assertNotIn("can add", self.script("upgrade_project.py").stdout)
+
+    def test_the_self_testing_guide_names_every_file(self):
+        t = self.guide()
+        pack = PLUG / "stacks/nextjs-fastapi"
+        block = re.search(r"    logto_paths:\n((?:      - .*\n)+)", (pack / "pack.yaml").read_text()).group(1)
+        paths = re.findall(r"- (\S+)", block)
+        self.assertGreater(len(paths), 9)
+        for rel in paths + ["scripts/local_signin.py", *re.findall(r"^- `([^`]+)`", t.split("## 3.")[1].split("## 4.")[0], re.M)]:
+            self.assertIn("`%s`" % rel, t)
+            self.assertTrue((pack / "files" / rel).exists(), rel)
+        for rel in ("scripts/deploy_local.sh", "scripts/local_secrets.sh", "infra/k8s/apps/api/values-local.yaml",
+                    "infra/k8s/apps/web/values-local.yaml", "apps/web/package.json", "pnpm-lock.yaml"):
+            self.assertIn("- `%s`" % rel, t)
+        for needle in ("--diff-filter=A", "cp -Rp", "`RUN.md`", "`docs/architecture/STACK-SOURCES.md`",
+                       "`.github/pull_request_template.md`"):   # found by following the guide on a v0.2.2 product
+            self.assertIn(needle, t)
+
+    def test_the_upgrade_offers_it_and_changes_no_code(self):
+        t = (PLUG / "skills/upgrade/SKILL.md").read_text()
+        for needle in ("references/self-testing.md", "can add: self-testing", "docs/intent/", "Status: accepted",
+                       "waiting without a kind", "docs/CARRIED.md"):
+            self.assertIn(needle, t)
+        self.assertIn("keeps its own sign-in", self.guide())
+
+    def guide(self):
+        return (PLUG / "skills/upgrade/references/self-testing.md").read_text()
+
     def test_other_template_files_are_listed_not_added(self):
         r = self.script("upgrade_project.py", "--apply")
         self.assertIn("optional: scripts/pr_checks.py", r.stdout)
