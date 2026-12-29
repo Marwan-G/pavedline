@@ -1,3 +1,4 @@
+import { setDefaultResultOrder } from 'node:dns'
 import { defineConfig } from '@playwright/test'
 
 // The journeys: what a user does, against the LOCAL deployment, as the test users. scripts/journeys.sh runs them after
@@ -19,6 +20,9 @@ const LOCAL_ONLY = [
   '--host-resolver-rules=MAP *.localtest.me 127.0.0.1',
   '--proxy-server=direct://',
 ]
+
+// The same for requests that Playwright makes itself (page.request): they do not use the browser's rules.
+setDefaultResultOrder('ipv4first')
 
 export default defineConfig({
   testDir: './e2e/journeys',

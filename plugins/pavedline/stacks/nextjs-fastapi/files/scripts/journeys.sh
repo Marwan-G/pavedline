@@ -97,6 +97,8 @@ kubectl --context "$CTX" --request-timeout=30s -n logto get secret test-users -o
 
 # DEBUG and PWDEBUG would make Playwright print what it types.
 unset DEBUG PWDEBUG E2E_USERS_FILE
+# With these it would use a browser on another computer, and type the passwords there.
+unset PW_TEST_CONNECT_WS_ENDPOINT PW_TEST_CONNECT_HEADERS PW_TEST_CONNECT_EXPOSE_NETWORK SELENIUM_REMOTE_URL
 export E2E_BASE_URL="http://app.localtest.me:8080" E2E_SESSION_DIR="$SESSIONS"
 E2E_USERS_FILE="$USERS" pnpm --filter @app/web exec playwright test -c playwright.signin.config.ts \
   || fail "signing in as the test users (see above)"
