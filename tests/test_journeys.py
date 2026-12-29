@@ -9,9 +9,11 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
+import time
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -164,6 +166,219 @@ class Helper(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
 
 
+STUB = r"""#!/usr/bin/env python3
+import base64, json, os, pathlib, signal, sys, time
+name, args, d = pathlib.Path(sys.argv[0]).name, sys.argv[1:], pathlib.Path(sys.argv[0]).resolve().parent.parent
+cfg = json.loads((d / "cfg.json").read_text())
+line = " ".join([name] + args)
+if name == "npx" and args[:1] == ["--yes"]:
+    args = args[2:]
+env = os.environ
+sessions = env.get("E2E_SESSION_DIR")
+with open(d / "log", "a") as f:
+    f.write(json.dumps({"line": line, "users": env.get("E2E_USERS_FILE"), "sessions": sessions, "debug": env.get("DEBUG"),
+                        "url": env.get("E2E_BASE_URL"), "mode": oct(os.stat(sessions).st_mode & 0o777) if sessions else None,
+                        "files": sorted(os.listdir(sessions)) if sessions else None}) + "\n")
+if name == "kubectl":
+    if args[:2] == ["config", "current-context"]: print(cfg.get("context", "kind-pavedline-ci"))
+    elif "nodes" in args: print(cfg.get("nodes", "node/pavedline-ci-control-plane"))
+    elif "secret" in args: print(base64.b64encode(cfg.get("secret", '[{"password": "MARKER-pw"}]').encode()).decode(), end=""); sys.exit(cfg.get("secret_rc", 0))
+    sys.exit(0)
+if name == "docker":
+    print(cfg.get("port", "127.0.0.1:8080")); sys.exit(0)
+if args == ["--version"]:
+    print(cfg.get("pnpm", "11.28.8")); sys.exit(0)
+for step in ("install --frozen-lockfile", "playwright install", "playwright.signin.config.ts", "playwright.journeys.config.ts"):
+    if step in line:
+        if step == "playwright.signin.config.ts":
+            assert "MARKER-pw" in open(env["E2E_USERS_FILE"]).read()
+            open(os.path.join(sessions, "test_a_member.json"), "w").write("{}")
+            if cfg.get("hang"):
+                (d / "hanging").write_text("x"); signal.signal(signal.SIGINT, lambda *a: sys.exit(130)); time.sleep(20)
+        if step == "playwright.journeys.config.ts" and "report" in cfg:
+            open(env["E2E_REPORT"], "w").write(json.dumps(cfg["report"]))
+        sys.exit(cfg.get(step, 0))
+sys.exit(99)
+"""
+
+
+def report(**files):
+    """A Playwright JSON report: file name -> the status of its one test."""
+    return {"suites": [{"file": f + ".spec.ts", "specs": [], "suites": [{"specs": [
+        {"file": f + ".spec.ts", "ok": s in ("expected", "skipped"), "tests": [{"status": s}]}]}]} for f, s in files.items()]}
+
+
+class Script(unittest.TestCase):
+    """scripts/journeys.sh with stand-ins for kubectl, docker, node and pnpm."""
+
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.product, self.bin, self.temp = self.tmp / "product", self.tmp / "bin", self.tmp / "temp"
+        (self.product / "scripts").mkdir(parents=True)
+        (self.product / "apps/web/e2e/journeys").mkdir(parents=True)
+        (self.product / "package.json").write_text('{"packageManager": "pnpm@11.28.8+sha512.abc"}')
+        self.bin.mkdir()
+        self.temp.mkdir()
+        shutil.copy(PACK / "files/scripts/journeys.sh", self.product / "scripts/journeys.sh")
+        for n in ("kubectl", "docker", "node", "pnpm", "npx"):
+            (self.bin / n).write_text(STUB)
+            (self.bin / n).chmod(0o755)
+        for n in ("bash", "sh", "env", "python3", "dirname", "mktemp", "mkdir", "rm", "grep", "find", "sed", "head", "cat"):
+            (self.bin / n).symlink_to(shutil.which(n))   # nothing else of this computer is on PATH
+        self.cfg()
+        self.journeys("AT-001-see-items", "companies")
+
+    def journeys(self, *names):
+        for n in names:
+            (self.product / "apps/web/e2e/journeys" / (n + ".spec.ts")).write_text("")
+
+    def cfg(self, **values):
+        values.setdefault("report", report(**{"AT-001-see-items": "expected", "companies": "expected"}))
+        (self.tmp / "cfg.json").write_text(json.dumps({k: v for k, v in values.items() if v is not None}))
+
+    def start(self, *args, **env):
+        return subprocess.Popen([str(self.bin / "bash"), str(self.product / "scripts/journeys.sh"), *args], text=True,
+                                env={"PATH": str(self.bin), "TMPDIR": str(self.temp), "HOME": str(self.tmp), **env},
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+
+    def run_(self, *args, rc=0, **env):
+        (self.tmp / "log").write_text("")
+        p = self.start(*args, **env)
+        out = p.communicate(timeout=30)[0]
+        self.assertEqual(p.returncode, rc, out)
+        self.assertNotIn("MARKER-pw", out)
+        self.assertEqual(os.listdir(self.temp), [], "the private folder is left behind")
+        self.calls = [json.loads(x) for x in (self.tmp / "log").read_text().splitlines()]
+        return out.rstrip().splitlines()[-1]
+
+    def step(self, needle):
+        found = [c for c in self.calls if needle in c["line"]]
+        self.assertEqual(len(found), 1, needle)
+        return found[0]
+
+    def ran(self, needle):
+        return [c for c in self.calls if needle in c["line"]]
+
+    def test_it_signs_in_then_runs_the_journeys_without_a_password(self):
+        self.assertEqual(self.run_("ci"), "journeys passed: 2")
+        order = [c["line"] for c in self.calls if c["line"].startswith("pnpm ") and "--version" not in c["line"]]
+        self.assertEqual([next(n for n in ("--frozen-lockfile", "install chromium", "signin", "journeys") if n in x) for x in order],
+                         ["--frozen-lockfile", "install chromium", "signin", "journeys"])
+        first, second = self.step("playwright.signin.config.ts"), self.step("playwright.journeys.config.ts")
+        self.assertEqual(first["mode"], "0o700")
+        self.assertEqual(first["sessions"], second["sessions"])
+        self.assertEqual(first["url"], "http://app.localtest.me:8080")
+        self.assertTrue(first["users"])
+        self.assertIsNone(second["users"])
+        self.assertEqual(second["files"], ["test_a_member.json"])   # and no file with passwords
+        self.assertFalse([c for c in self.calls if "MARKER-pw" in c["line"]])
+
+    def test_playwright_never_logs_what_it_types(self):
+        self.run_("ci", DEBUG="pw:protocol", E2E_USERS_FILE="/elsewhere")
+        self.assertIsNone(self.step("playwright.signin.config.ts")["debug"])
+        self.assertIsNone(self.step("playwright.journeys.config.ts")["users"])
+
+    def test_refused_before_any_other_command(self):
+        for cfg, calls in (({"context": "prod"}, 1), ({"nodes": "node/other"}, 2)):
+            self.cfg(**cfg)
+            self.assertIn("refusing", self.run_("ci", rc=2))
+            self.assertEqual(len(self.calls), calls)
+
+    def test_another_product_on_the_port_is_refused(self):
+        self.cfg(port="127.0.0.1:18080")
+        self.assertIn("port 8080", self.run_("ci", rc=2))
+        self.assertFalse(self.ran("secret"))
+        self.run_("ci", PAVEDLINE_GATEWAY_PORT="18080")
+
+    def test_usage(self):
+        for args in ((), ("ci", "x"), ("Bad_Name",), ("ci", "--only"), ("ci", "--only", "AT-1"), ("ci", "--only", "../x"), ("ci", "--nope")):
+            self.run_(*args, rc=2)
+            self.assertEqual(self.calls, [])
+
+    def test_only_one_journey(self):
+        self.cfg(report=report(**{"AT-001-see-items": "expected"}))
+        self.assertEqual(self.run_("ci", "--only", "AT-001"), "journeys passed: 1")
+        self.assertIn("journeys/AT-001-", self.step("playwright.journeys.config.ts")["line"])
+        self.step("playwright.signin.config.ts")
+        self.cfg(report=report(**{"companies": "expected"}))
+        self.journeys("AT-0011-other")
+        self.run_("ci", "--only", "companies")
+        self.assertIn("journeys/companies.", self.step("playwright.journeys.config.ts")["line"])
+        self.assertIn("AT-002", self.run_("ci", "--only", "AT-002", rc=1))
+        self.assertFalse(self.ran("playwright"))
+
+    def test_a_failed_journey_is_named_with_its_folder(self):
+        self.cfg(**{"playwright.journeys.config.ts": 1, "report": report(**{"AT-001-see-items": "unexpected", "companies": "expected"})})
+        last = self.run_("ci", rc=1)
+        self.assertRegex(last, r"^journeys FAILED: AT-001-see-items\.spec\.ts ")
+        self.assertNotIn("companies", last)
+        self.assertIn("apps/web/test-results/journeys", last)
+
+    def test_a_skipped_a_missing_or_an_unreadable_result_is_a_failure(self):
+        for cfg, needle in (({"report": report(**{"AT-001-see-items": "skipped", "companies": "expected"})}, "AT-001-see-items"),
+                            ({"report": report()}, "no journey ran"),
+                            ({"report": report(**{"companies": "expected"})}, "AT-001-see-items"),
+                            ({"report": report(**{"AT-001-see-items": "expected", "companies": "expected"}),
+                              "playwright.journeys.config.ts": 1}, "journeys FAILED"),
+                            ({"report": {}}, "no journey ran")):
+            self.cfg(**cfg)
+            last = self.run_("ci", rc=1)
+            self.assertIn("journeys FAILED", last)
+            self.assertIn(needle, last)
+        (self.tmp / "cfg.json").write_text("{}")   # no report at all
+        self.assertIn("journeys FAILED", self.run_("ci", rc=1))
+
+    def test_a_failed_sign_in_stops_before_the_journeys(self):
+        self.cfg(**{"playwright.signin.config.ts": 1})
+        self.assertRegex(self.run_("ci", rc=1), "^journeys FAILED: .*sign")
+        self.assertFalse(self.ran("playwright.journeys.config.ts"))
+
+    def test_no_journeys_yet(self):
+        for f in (self.product / "apps/web/e2e/journeys").iterdir():
+            f.unlink()
+        self.assertEqual(self.run_("ci"), "journeys: sign-in only, no journeys written yet")
+        self.assertFalse(self.ran("playwright.journeys.config.ts"))
+
+    def test_what_is_missing_is_named(self):
+        self.cfg(secret_rc=1)
+        self.assertRegex(self.run_("ci", rc=1), "^journeys FAILED: .*test-users")
+        self.cfg(secret="[]")
+        self.assertRegex(self.run_("ci", rc=1), "^journeys FAILED: .*test-users")
+        for step, needle in (("install --frozen-lockfile", "packages"), ("playwright install", "Chromium")):
+            self.cfg(**{step: 1})
+            self.assertRegex(self.run_("ci", rc=1), "^journeys FAILED: .*" + needle)
+        self.cfg()
+        (self.bin / "node").unlink()
+        self.assertRegex(self.run_("ci", rc=1), r"^journeys FAILED: Node\.js")
+
+    def test_the_pinned_pnpm_is_fetched_when_another_one_is_installed(self):
+        self.cfg(pnpm="9.0.0")
+        self.run_("ci")
+        self.assertTrue(self.step("playwright.signin.config.ts")["line"].startswith("npx --yes pnpm@11.28.8 "))
+        (self.bin / "pnpm").unlink()
+        self.run_("ci")
+
+    def test_system_packages_for_the_browser_only_on_request(self):
+        self.run_("ci")
+        self.assertNotIn("--with-deps", self.step("playwright install")["line"])
+        self.run_("ci", PAVEDLINE_PLAYWRIGHT_DEPS="1")
+        self.assertIn("--with-deps", self.step("playwright install")["line"])
+
+    def test_ctrl_c_leaves_nothing_behind(self):
+        self.cfg(hang=True)
+        p = self.start("ci")
+        for _ in range(100):
+            if (self.tmp / "hanging").exists():
+                break
+            time.sleep(0.1)
+        self.assertTrue(os.listdir(self.temp))
+        os.killpg(p.pid, signal.SIGINT)
+        out = p.communicate(timeout=20)[0]
+        self.assertEqual(p.returncode, 130, out)
+        self.assertEqual(os.listdir(self.temp), [])
+
+
 class Files(unittest.TestCase):
     def test_no_retries_a_time_limit_and_no_passwords(self):
         t = (WEB / "playwright.journeys.config.ts").read_text()
@@ -173,6 +388,10 @@ class Files(unittest.TestCase):
 
     def test_the_other_browser_tests_leave_the_journeys_alone(self):
         self.assertIn("'**/journeys/**'", (WEB / "playwright.config.ts").read_text())
+
+    def test_the_script_can_run_and_signing_in_has_a_time_limit(self):
+        self.assertTrue(os.access(PACK / "files/scripts/journeys.sh", os.X_OK))
+        self.assertIn("globalTimeout: 300_000", (WEB / "playwright.signin.config.ts").read_text())
 
     def test_the_starter_check_runs_the_helper(self):
         t = (ROOT / "scripts/starter_check.sh").read_text()

@@ -49,6 +49,7 @@ surfaces:
       - packages/tokens
       - packages/glossary
       - scripts/web_boundary_check.py
+      - scripts/journeys.sh
     infra:
       - infra/k8s/apps/web
     # Sign-in with Logto: left out, with its package, when the product has no Logto.
@@ -63,6 +64,7 @@ surfaces:
       - apps/web/e2e/session.cluster.spec.ts
       - apps/web/e2e/journeys
       - apps/web/playwright.journeys.config.ts
+      - scripts/journeys.sh
     logto_dependencies:
       apps/web: ["@logto/next"]
     ci_markers:
