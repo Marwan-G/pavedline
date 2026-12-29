@@ -48,12 +48,15 @@ It refuses any context that is not `kind-pavedline-<project>`, or that does not 
 - every pod of each built app runs exactly the new tag, is Ready and has restarted 0 times (finished migration pods and terminating old pods are ignored);
 - each check path in `infra/local-deploy.json` (`/healthz`, `/readyz` for the API) answers 200 **through the Gateway** at `http://127.0.0.1:8080` with the app's host header (`api.localtest.me`, `app.localtest.me`, `www.localtest.me`);
 - every `--check` line passed (the PR's `Post-deploy check:`, shown to the human first);
+- the journeys passed: with a web app and Logto, the script ends with `scripts/journeys.sh <project>`, where a real browser signs in as the test users and runs every file of `apps/web/e2e/journeys/`;
+- `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_graph.py journeys` exits 0: no merged web test is without a journey (a missing one is a defect of its slice: write it, do not explain it away);
 - and you read the pods' logs for errors (`kubectl --context kind-pavedline-<project> -n <app> logs deploy/...`): the script cannot judge a log.
 
 Report exactly `verified (local)` with the evidence (tag, deploy commit, the lines the script printed) only when every item passed. Anything else is **NOT verified**: the script prints `NOT verified: <the failing check>` and the rollback command, and exits 1. Do not report a partial pass as success, and never write "verified (cloud)" from a local run.
 
 ## 3. On failure
 
+0. **A failed journey:** look yourself, never ask the user to click. Read the output, then the screenshots and the trace in `apps/web/test-results/journeys` (`npx playwright show-trace <trace.zip>`), then open the app in the browser. Fix the cause, never the journey to make it pass; after at most two fix rounds roll back and report. The folder stays out of git, issues and pull requests: a trace holds a test user's session.
 1. Roll back: `scripts/deploy_local.sh <project> --revision <earlier deploy commit> --no-build` (the script prints it). It pushes that commit again and verifies the earlier tag runs. A migration that already ran is not undone by a rollback: the earlier image must work on the new schema; if it cannot, the migration broke the expand/contract rule and that is a defect to fix, not to force through.
 2. Record it (spec §11.5): the failing check and its evidence in `LEFT BEHIND` of `STATE.md` and in the slice's `handoff/<branch>.md`; a new rule that would have caught it goes to step 11.
 3. Never "fix" a failed sync by `kubectl apply` or editing the cluster: fix the files, commit, deploy again.

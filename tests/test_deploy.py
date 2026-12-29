@@ -231,8 +231,7 @@ class DeployCase(unittest.TestCase):
         return self.git("rev-parse", "refs/pavedline/local-deploy/ci")
 
 
-class SignInSetup(DeployCase):
-    """With Logto in the product, the deploy prepares sign-in by itself (scripts/local_signin.py)."""
+class LogtoCase(DeployCase):
 
     def add_logto(self, rc=0):
         mini = json.loads(json.dumps(MINI))
@@ -264,6 +263,10 @@ class SignInSetup(DeployCase):
         r = self.run_deploy("ci", *args)
         self.assertEqual(r.returncode, rc, r.stdout + r.stderr)
         return r
+
+
+class SignInSetup(LogtoCase):
+    """With Logto in the product, the deploy prepares sign-in by itself (scripts/local_signin.py)."""
 
     def test_signin_runs_after_logto_and_before_the_api(self):
         self.add_logto()
@@ -322,6 +325,62 @@ class SignInSetup(DeployCase):
         sh(["git", "commit", "-q", "-m", "older"], self.repo, self.env)
         r = self.run_deploy("ci")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class Journeys(LogtoCase):
+    """The last check of a local deploy: scripts/journeys.sh signs in and walks through the product."""
+
+    def product(self, rc=0, running=("app-logto-logto", "app-web-web", "app-api-api")):
+        self.add_logto()
+        (self.repo / "scripts/journeys.sh").write_text('#!/bin/sh\necho "journeys $*" >> "$STUB_LOG"\nexit %d\n' % rc)
+        (self.repo / "scripts/journeys.sh").chmod(0o755)
+        sh(["git", "add", "-A"], self.repo, self.env)
+        sh(["git", "commit", "-q", "-m", "journeys"], self.repo, self.env)
+        self.running(*running)
+
+    def ran(self):
+        return [x for x in self.log_lines() if x.startswith("journeys ")]
+
+    def test_they_run_last_and_the_verdict_says_so(self):
+        self.product()
+        r = self.deploy("--check", "http app.localtest.me /healthz 200")
+        self.assertEqual(self.log_lines()[-1], "journeys ci")
+        self.assertEqual(self.ran(), ["journeys ci"])
+        self.assertRegex(r.stdout, r"(?m)^verified \(local\): .*, browser tests passed$")
+
+    def test_a_failed_journey_is_not_verified(self):
+        self.product(rc=1)
+        r = self.deploy(rc=1)
+        self.assertIn("NOT verified: the journeys failed (see above)", r.stdout)
+        self.assertNotIn("\nverified (local)", r.stdout)
+
+    def test_not_after_another_failure(self):
+        self.product()
+        rules = json.loads((self.stub / "rules.json").read_text())
+        (self.stub / "rules.json").write_text(json.dumps([{"tool": "curl", "match": "/healthz", "stdout": "503"}] + rules))
+        self.deploy(rc=1)
+        self.assertEqual(self.ran(), [])
+
+    def test_not_without_the_web_app_or_logto_in_the_cluster(self):
+        self.product(running=("app-logto-logto", "app-api-api"))
+        self.assertNotIn("journeys", self.deploy().stdout)
+        self.running("app-web-web", "app-api-api")
+        self.assertNotIn("journeys", self.deploy("--apps", "api").stdout)
+        self.assertEqual(self.ran(), [])
+
+    def test_not_knowing_whether_the_web_app_runs_is_not_verified(self):
+        self.product(running=("app-logto-logto", "app-api-api"))
+        rules = json.loads((self.stub / "rules.json").read_text())
+        rules.append({"tool": "kubectl", "match": "get deployment app-web-web", "stdout": "", "rc": 1})
+        (self.stub / "rules.json").write_text(json.dumps(rules))
+        self.assertIn("NOT verified: could not ask the cluster whether app-web-web runs", self.deploy(rc=1).stdout)
+
+    def test_a_rollback_says_they_did_not_run(self):
+        self.product()
+        self.deploy()
+        r = self.deploy("--revision", self.deploy_commit(), "--no-build")
+        self.assertRegex(r.stdout, r"(?m)^verified \(local\): .*, browser tests not run \(earlier commit\)$")
+        self.assertEqual(self.ran(), [])
 
 
 class Refusals(DeployCase):
@@ -1074,6 +1133,19 @@ class ReleaseCheck(unittest.TestCase):
 class DeploySkill(unittest.TestCase):
     def setUp(self):
         self.text = SKILL.read_text()
+
+    def test_the_journeys_are_part_of_verified(self):
+        t = SKILL.read_text()
+        verified = t.split("## 2. Verified (local)")[1].split("## 3.")[0]
+        self.assertIn("scripts/journeys.sh", verified)
+        self.assertIn("plan_graph.py journeys", verified)
+        failure = t.split("## 3. On failure")[1].split("## 4.")[0]
+        self.assertIn("apps/web/test-results/journeys", failure)
+        self.assertIn("two", failure)
+        builder = (PLUGIN / "agents/builder.md").read_text()
+        for needle in ("apps/web/e2e/journeys/", "scripts/journeys.sh <project> --only", "must fail", "own data"):
+            self.assertIn(needle, builder)
+        self.assertIn("journeys", (PLUGIN / "agents/deployer.md").read_text())
 
     def test_files(self):
         self.assertTrue(SKILL.is_file())

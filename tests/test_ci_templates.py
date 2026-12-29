@@ -444,6 +444,8 @@ class PerSurface(unittest.TestCase):
         for p in ("apps/**", "services/**", "infra/**"):
             self.assertIn(p, t)
         self.assertRegex(t, r"sha256sum --check --strict")
+        # the deploy ends with the journeys: their browser, with its system packages, is there before it
+        self.assertLess(t.index("install --with-deps chromium"), t.index("run: scripts/deploy_local.sh ci"))
         cfg = read(PACK / "files/apps/web/playwright.cluster.config.ts")
         self.assertIn("E2E_BASE_URL", cfg)
         self.assertNotIn("webServer", cfg)

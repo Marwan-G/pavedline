@@ -17,6 +17,7 @@
 # git commit-tree on a temporary index, so your branch, index and working tree are never touched), pushes that commit to
 # the in-cluster git server as main, creates the secrets, applies the two ApplicationSets, waits for the add-ons, syncs
 # each app with an Argo CD operation (CreateNamespace=true, revision = the deploy commit) and verifies the running state.
+# Last, when the web app and Logto run, scripts/journeys.sh signs in and walks through the product in a real browser.
 # Exit 0 only after `verified (local)`; otherwise it prints `NOT verified: ...` and the rollback command, exit 1.
 set -euo pipefail
 
@@ -325,7 +326,7 @@ signin() { # <identity|tenants|restart>
 runs() { # <namespace> <deployment>: not knowing is a failure, never a no
   local found
   if ! found="$(k -n "$1" get deployment "$2" --ignore-not-found -o name)"; then
-    SIGNIN=failed; fail "sign-in setup: could not ask the cluster whether ${2} runs"; return 1
+    SIGNIN=failed; fail "could not ask the cluster whether ${2} runs"; return 1
   fi
   [ -n "$found" ]
 }
@@ -423,9 +424,21 @@ if [ "$CHECK_GIVEN" -eq 1 ]; then
   printf '%s' "$CHECKS" | python3 "$ROOT/scripts/post_deploy_check.py" "$PROJECT" || fail "the --check lines failed (see the FAILED lines above)"
 fi
 
-# 9. The verdict.
+# 9. The journeys: a real browser signs in and does what the product promises. Last, and only on a deploy that is fine so
+# far. They belong to today's code, so an earlier commit is not judged by them.
+JOURNEYS=""
+if [ -z "$FAILS" ] && [ -f "$ROOT/scripts/journeys.sh" ]; then
+  if [ -n "$REVISION" ]; then
+    JOURNEYS=", browser tests not run (earlier commit)"
+  elif runs logto app-logto-logto && runs web app-web-web; then
+    JOURNEYS=", browser tests passed"   # which ones: the line above, from the script
+    "$ROOT/scripts/journeys.sh" "$PROJECT" || fail "the journeys failed (see above)"
+  fi
+fi
+
+# 10. The verdict.
 if [ -z "$FAILS" ]; then
-  echo "verified (local): ${NAMES} at ${TAG} ($(git rev-parse --short "$COMMIT"))"
+  echo "verified (local): ${NAMES} at ${TAG} ($(git rev-parse --short "$COMMIT"))${JOURNEYS}"
   exit 0
 fi
 first="$(printf '%s' "$FAILS" | head -n 1)"

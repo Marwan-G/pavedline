@@ -1,7 +1,8 @@
 name: e2e-local
 
 # The end-to-end job: the product's own scripts create a kind cluster (scripts/local-cluster/, copied at step 6),
-# deploy every app through Argo CD from the in-cluster git server (scripts/deploy_local.sh), then scan what is
+# deploy every app through Argo CD from the in-cluster git server (scripts/deploy_local.sh, which ends with the browser
+# journeys), then scan what is
 # actually running: OWASP ZAP baseline against every hostname an HTTPRoute exposes, axe (WCAG 2.2 AA) against the web
 # app, Lighthouse against the site. Surface-agnostic: each check runs only if its app exists. The cluster is torn
 # down in an always() step. Native arm64 runner, like the production nodes (free for public repositories; billed on
@@ -13,6 +14,7 @@ on:
       - "services/**"
       - "infra/**"
       - "scripts/deploy_local.sh"
+      - "scripts/journeys.sh"
       - "scripts/local-cluster/**"
       - ".github/workflows/e2e-local.yml"
   push:
@@ -22,6 +24,7 @@ on:
       - "services/**"
       - "infra/**"
       - "scripts/deploy_local.sh"
+      - "scripts/journeys.sh"
       - "scripts/local-cluster/**"
 
 permissions:
@@ -68,6 +71,11 @@ jobs:
         if: hashFiles('.node-version') != ''
         with:
           node-version-file: .node-version
+      # pavedline-begin: web,site
+      - name: Chromium (the Playwright build shared by the journeys, the browser checks and Lighthouse)
+        if: hashFiles('apps/*/package.json') != ''
+        run: npx --yes playwright@1.64.1 install --with-deps chromium
+      # pavedline-end
       - name: Create the cluster
         env:
           PAVEDLINE_RETRY_ATTEMPTS: "7"  # release hosts return 504 for minutes at a time
@@ -100,11 +108,6 @@ jobs:
             docker run --rm --network host --user root -v "$out:/zap/wrk:rw" "$ZAP_IMAGE" \
               zap-baseline.py -t "http://${host}:${GATEWAY_PORT}/" -r "${host}.html" -I
           done < "$RUNNER_TEMP/hosts.txt"
-      # pavedline-begin: web,site
-      - name: Chromium (the Playwright build shared by the browser checks and Lighthouse)
-        if: hashFiles('apps/*/package.json') != ''
-        run: npx --yes playwright@1.64.1 install --with-deps chromium
-      # pavedline-end
       # pavedline-begin: web
       - name: axe (WCAG 2.2 AA) against the deployed web app
         if: hashFiles('apps/web/playwright.cluster.config.ts') != ''
