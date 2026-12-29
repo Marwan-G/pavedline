@@ -54,6 +54,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.12.1"
       - name: Install kind v0.33.0 (checksum verified)
         working-directory: ${{ runner.temp }}
         run: |
@@ -71,3 +74,5 @@ jobs:
           tar -xzf helm-v4.3.1-linux-arm64.tar.gz linux-arm64/helm
           sudo install -m 0755 linux-arm64/helm /usr/local/bin/helm
       - run: scripts/starter_check.sh --stage full
+        env:
+          STARTER_PLAYWRIGHT_DEPS: "1"  # Chromium's system packages, for the journeys at the end of the deploy
