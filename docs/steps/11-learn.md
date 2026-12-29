@@ -4,7 +4,7 @@ Starts when `STATE.md` says `STEP: 11` and you type `/pavedline-next`. Skill: `l
 
 ## What it is for
 
-Turning what happened in the wave into fewer repeated mistakes. The `retro` skill from `mattpocock-skills` looks for improvements to the working environment; `lessons` writes the result to `docs/retros/<date>.md` and files each lesson in the one right place.
+Turning what happened in the wave into fewer repeated mistakes. `lessons` reviews the wave from its own records (the plan, the pull requests, failed journeys, findings, carried items), with nothing for you to type. It writes the result to `docs/retros/<date>.md` and files each lesson in the one right place.
 
 ## What you will be asked
 

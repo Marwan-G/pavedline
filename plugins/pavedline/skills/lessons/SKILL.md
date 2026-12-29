@@ -1,6 +1,6 @@
 ---
 name: lessons
-description: Step 11 of Pavedline, at the end of every wave. Runs the retro skill from mattpocock-skills over the wave, writes docs/retros/<date>.md (what shipped, what went well, what hurt, gate findings by class, lessons), files each lesson as a rule in the one home docs/rules-index.md names, as an intent in docs/intent/ with Source - retro, or drops it with a reason, checks that STATE.md and CLAUDE.md stay small, and closes with the next wave to plan or the integration wave when plan_graph.py says feature-complete. Use while STATE.md says STEP 11.
+description: Step 11 of Pavedline, at the end of every wave. Reviews the wave from its own records, writes docs/retros/<date>.md (what shipped, what went well, what hurt, gate findings by class, lessons), files each lesson as a rule in the one home docs/rules-index.md names, as an intent in docs/intent/ with Source - retro, or drops it with a reason, checks that STATE.md and CLAUDE.md stay small, and closes with the next wave to plan or the integration wave when plan_graph.py says feature-complete. Use while STATE.md says STEP 11.
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_graph.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/plan_graph.py *) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py *)
 ---
 
@@ -14,9 +14,9 @@ Follow the shared step rules in `${CLAUDE_PLUGIN_ROOT}/skills/state/references/s
 
 After the records of the shared rules: the wave's plan in `docs/plans/`, the merged slices' pull requests (the `Gates:` lines and the `accepted — <reason>` items), `docs/reviews/`, `STATE.md ▶ LEFT BEHIND`, the slices' `handoff/` files and `docs/rules-index.md`. Continue when `STATE.md` says `STEP: 11 — Learn`. If it names another step, say so and ask.
 
-## 2. Run the retro
+## 2. Review the wave
 
-The `retro` skill of the `mattpocock-skills` plugin cannot be called by Claude (it is user-invoked only). Ask the founder to run `/mattpocock-skills:retro` for the wave and to paste or point to its output. It reads the session and proposes improvements to the environment: navigation, automated checks, coding standards, steering files, tool economy, information access. If the founder declines, or the plugin is missing (run `/pavedline:doctor`), fill the retro template yourself from the records and say in the retro that the retro skill was not used.
+Do the review yourself, from the records: the wave's plan and its merged pull requests, the failed journeys and fix rounds in the hand-offs, the findings in `docs/reviews/`, and `docs/CARRIED.md`. Look for what slowed the work or let a mistake through: navigation, automated checks, coding standards, steering files, access to information. Do not ask the founder to run anything. If they already ran `/mattpocock-skills:retro` (optional, only a person can start it), use its output as one more source.
 
 ## 3. Write the retro
 
