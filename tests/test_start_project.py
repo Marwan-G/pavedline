@@ -141,7 +141,7 @@ class StartProjectTests(unittest.TestCase):
 
     def test_waiting_format_and_no_items(self):
         t = (TEMPLATES / "WAITING.md").read_text()
-        self.assertIn("Fn · what · where/how · what it unblocks", t)
+        self.assertIn("Fn · kind · what · where/how · what it unblocks", t)
         self.assertFalse([l for l in t.splitlines() if l.startswith("- F")])
 
 

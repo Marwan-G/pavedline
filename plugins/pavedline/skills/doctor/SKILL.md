@@ -23,7 +23,7 @@ Rules:
 - Use the fix printed by the checker. Do not invent commands or install anything that is not on its list.
 - Tools: run the printed command, for example `brew install kind`. For the container runtime also run `colima start --cpu 4 --memory 10` after installing it.
 - Claude Code plugins: run `claude plugin marketplace add <owner/repo>` and then `claude plugin install <name>@<marketplace>` in the shell. Then tell the user to run `/reload-plugins` (or restart Claude Code) so they load.
-- Never use `sudo`. If the user refuses a prompt or a command fails, stop and add `- Fn · what · where/how · what it unblocks` to `WAITING.md`.
+- Never use `sudo`. If the user refuses a prompt or a command fails, stop and add `- Fn · kind · what · where/how · what it unblocks` to `WAITING.md`.
 - A new paid service, account or spend is not covered by this rule; it still needs the user's go first.
 - After installing, run the checker again and report the new result.
 - Optional items that are missing do not block anything; mention them once and move on.

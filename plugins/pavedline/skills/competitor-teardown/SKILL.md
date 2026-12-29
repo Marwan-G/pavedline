@@ -64,7 +64,7 @@ LAST: <timestamp> — research done: docs/business/BRIEF.md, docs/business/SEO-S
 NEXT: waiting for the founder to approve docs/business/BRIEF.md, then step 2 (grill)
 ```
 
-Anything only the user can do (a review-site export, a login you cannot use) goes in `WAITING.md` as `- Fn · what · where/how · what it unblocks`. Commit the files. Then ask: **does the founder approve the brief?**
+Anything only the user can do (a review-site export, a login you cannot use) goes in `WAITING.md` as `- Fn · kind · what · where/how · what it unblocks`. Commit the files. Then ask: **does the founder approve the brief?**
 
 Only after an explicit go: set `STEP: 2 — Grill` (new `LAST` with a fresh `date` timestamp, `NEXT: grill the product decisions`), commit, print the closing block and **stop**. The next session (`/pavedline-next`) runs the `grilling` skill (from `mattpocock-skills`; if missing run `/pavedline:doctor`). Do not duplicate grilling here: step 1 gathers evidence and does not decide product questions.
 

@@ -102,7 +102,7 @@ Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py index` to make `decisions/
 End with a short summary:
 
 - what was created (files and the decisions, one line each);
-- anything only the user can do (for example an install the user refused): add each to `WAITING.md` as `- Fn · what · where/how · what it unblocks` and list it here;
+- anything only the user can do (for example an install the user refused): add each to `WAITING.md` as `- Fn · kind · what · where/how · what it unblocks` and list it here;
 - the next step: market and SEO research.
 
 Then print the closing block of `${CLAUDE_PLUGIN_ROOT}/skills/state/references/finish-rules.md`, with `Next command:` last, and stop. Step 1 starts in a fresh session, when the user runs that command. Do not start it on your own.

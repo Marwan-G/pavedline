@@ -26,7 +26,7 @@ Ask one area at a time, in this order, each with its options and a recommended d
 
 ## 3. "What I need from you"
 
-Write `docs/production/NEEDS.md` (from the template): accounts, logins, approvals, every `apply` and bootstrap, and secrets placed directly in the vault. **Every item is also a line in `WAITING.md`** (`- Fn · what · where/how · what it unblocks`); the two lists must match. An item leaves only when the founder says it is done.
+Write `docs/production/NEEDS.md` (from the template): accounts, logins, approvals, every `apply` and bootstrap, and secrets placed directly in the vault. **Every item is also a line in `WAITING.md`** (`- Fn · kind · what · where/how · what it unblocks`); the two lists must match. An item leaves only when the founder says it is done.
 
 ## 4. Provision
 

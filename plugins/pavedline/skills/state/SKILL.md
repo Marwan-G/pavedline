@@ -37,7 +37,7 @@ Fields: `STEP`, `WAVE`, `SLICES IN FLIGHT`, `LAST`, `NEXT`, `LEFT BEHIND`, `STAL
 
 ## WAITING.md
 
-Every step only the founder can take: logins, dashboard clicks, funds, accounts, approvals of a named service, a "go". One line each: `- Fn · what · where/how · what it unblocks`. Add an item the moment you find one. Remove an item only when the founder says it is done; if it looks done, mark it "(looks done, confirm?)" and keep it.
+Only what a person must give, one line each: `- Fn · kind · what · where/how · what it unblocks`. The six kinds are in the finish rules; `records.py check` reports a line without one. Add an item the moment you find one. Remove an item only when the founder says it is done; if it looks done, mark it "(looks done, confirm?)" and keep it.
 
 ## Decisions
 

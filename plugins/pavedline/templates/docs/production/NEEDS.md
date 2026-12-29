@@ -1,6 +1,6 @@
 # What I need from you
 
-Every item is also a line in `WAITING.md`. Format: `Fn · what · where/how · what it unblocks`.
+Every item is also a line in `WAITING.md`. Format: `Fn · kind · what · where/how · what it unblocks`.
 
 ## Accounts and logins
 
