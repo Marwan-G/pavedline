@@ -160,6 +160,20 @@ class QualityGates(unittest.TestCase):
         self.assertRegex(t.strip().splitlines()[-1], r"^Next:")
 
 
+class OwnChecks(unittest.TestCase):
+    """Read-only check lines of the user's own pull request run without a go; anyone else's wait for it."""
+
+    def test_own_checks_run_without_a_go(self):
+        for p in (SKILLS / "deploy/SKILL.md", SKILLS.parent / "agents/deployer.md"):
+            t = p.read_text()
+            for s in ("--json author,isCrossRepository", "gh api user --jq .login", "never executed", "without asking",
+                      "anyone else", "a fork", "cannot be read", "the human's go"):
+                self.assertIn(s, t, p.name)
+        self.assertIn("anyone else", read("quality-gates"))
+        for p in ("docs/steps/10-deploy.md", "plugins/pavedline/templates/.github/pull_request_template.md"):
+            self.assertIn("anyone else", (ROOT / p).read_text(), p)
+
+
 class Lessons(unittest.TestCase):
     def test_needles(self):
         t = read("lessons")
@@ -167,9 +181,15 @@ class Lessons(unittest.TestCase):
                   "feature-complete", "STEP: 8 — Plan", "docs/archive/", "STATE.md", "60 lines", "150 lines",
                   "plan_graph.py", "docs/reviews/", "dropped", "Never a second copy",
                   "Continue when `STATE.md` says `STEP: 11 — Learn`", POINTER, "/mattpocock-skills:retro",
-                  "retro skill was not used"):
+                  "docs/CARRIED.md", "failed journeys"):
             self.assertIn(s, t)
         self.assertNotIn("the Skill tool", t)
+
+    def test_no_command_for_the_founder_to_type(self):
+        t = read("lessons")
+        self.assertNotIn("Ask the founder to run", t)
+        self.assertRegex(t, r"/mattpocock-skills:retro`[^.]*optional")
+        self.assertIn("approve", t)      # the founder still decides what becomes a rule
 
     def test_close(self):
         t = (SKILLS / "lessons/SKILL.md").read_text()
