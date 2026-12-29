@@ -240,7 +240,8 @@ class SignInChoice(unittest.TestCase):
 
     OWN = ("lib/signin.ts", "lib/signin.test.ts", "app/session-bar.tsx", "app/auth/sign-in/route.ts",
            "app/auth/callback/route.ts", "app/auth/sign-out/route.ts", "app/auth/failed/page.tsx", "app/auth/auth.test.ts",
-           "playwright.signin.config.ts", "e2e/signin.ts", "e2e/signin.cluster.spec.ts")
+           "playwright.signin.config.ts", "e2e/signin.ts", "e2e/signin.cluster.spec.ts",
+           "e2e/session.cluster.spec.ts")
 
     def web(self, *args, surfaces="api,web"):
         tmp = tempfile.mkdtemp()
@@ -265,6 +266,14 @@ class SignInChoice(unittest.TestCase):
             for f in ("apps/web/app/page.tsx", "apps/web/package.json", "pnpm-lock.yaml"):
                 self.assertNotRegex((d / f).read_text(), r"(?i)logto|SessionBar|pavedline-", f)
             self.assertIn("next", json.loads((web / "package.json").read_text())["dependencies"])
+
+    def test_a_session_is_saved_for_each_user_only_on_request(self):
+        t = (FILES / "apps/web/e2e/session.cluster.spec.ts").read_text()
+        self.assertIn("for (const user of testUsers())", t)
+        self.assertLess(t.index("await signIn(page, user)"), t.index("storageState({ path"))
+        self.assertIn("test.skip(!dir", t)
+        self.assertIn("process.env.E2E_SESSION_DIR", t)
+        self.assertNotIn("Sign out", t)   # signing out would end the session that was just saved
 
     def test_run_md_explains_the_test_users_only_with_logto(self):
         self.assertIn("test_a_member", (self.web()[0] / "RUN.md").read_text())
