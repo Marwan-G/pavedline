@@ -86,6 +86,7 @@ class Helper(unittest.TestCase):
         for name, text in SPECS.items():
             cls.add(name, text)
         cls.result = cls.play("zz-selftest-", E2E_REPORT=str(cls.tmp / "report.json"))
+        cls.kept = [str(p) for p in (cls.web / "test-results/journeys").rglob("*") if "selftest" in str(p)]   # the next run empties it
         cls.tests = {}
         for suite in json.loads((cls.tmp / "report.json").read_text())["suites"]:
             for spec in suite["specs"]:
@@ -141,7 +142,7 @@ class Helper(unittest.TestCase):
         self.failed("nosession", "no session for user_z: run scripts/journeys.sh")
 
     def test_a_failed_journey_keeps_its_trace_and_every_state_its_screenshot(self):
-        kept = [str(p) for p in (self.web / "test-results/journeys").rglob("*") if "selftest" in str(p)]
+        kept = self.kept
         self.assertTrue([p for p in kept if "session-console" in p and p.endswith("trace.zip")], kept)
         self.assertTrue([p for p in kept if "session-console" in p and p.endswith("me.png")], kept)
         self.assertTrue([p for p in kept if "clean" in p and p.endswith("ok.png")], kept)
@@ -155,7 +156,7 @@ class Helper(unittest.TestCase):
         self.assertEqual(json.loads((self.tmp / "skip.json").read_text())["stats"]["skipped"], 1)
 
     def test_a_journey_that_fails_before_it_looks_keeps_a_screenshot(self):
-        self.assertTrue([p for p in (self.web / "test-results/journeys").rglob("*.png") if "session-early" in str(p)])
+        self.assertTrue([p for p in self.kept if "session-early" in p and p.endswith(".png")], self.kept)
 
     def test_the_product_is_only_looked_for_on_this_computer(self):
         """An IPv6 listener or a proxy must not get the sign-in."""
