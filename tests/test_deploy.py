@@ -285,14 +285,23 @@ class SignInSetup(DeployCase):
         for apps, want in (("api", ["signin ci identity", "patch app-api", "signin ci tenants", "signin ci restart"]),
                            ("api,web", ["signin ci identity", "patch app-api", "patch app-web", "signin ci tenants", "signin ci restart"]),
                            ("web", ["signin ci identity", "patch app-web", "signin ci tenants", "signin ci restart"]),
-                           ("logto", ["patch app-logto", "signin ci identity", "signin ci tenants", "signin ci restart"])):
-            self.deploy("--apps", apps)
+                           ("logto", ["patch app-logto", "signin ci identity", "signin ci tenants", "signin ci restart"]),
+                           ("postgres", ["patch app-postgres", "signin ci identity", "signin ci tenants", "signin ci restart"])):
+            r = self.deploy("--apps", apps)
             self.assertEqual(self.order(), want, apps)
+            self.assertNotIn("sign-in is not set up", r.stdout)
 
     def test_a_partial_deploy_is_not_verified_when_the_setup_fails(self):
         self.add_logto(rc=1)
         self.running("app-logto-logto", "app-api-api")
         self.assertIn("NOT verified: sign-in setup", self.deploy("--apps", "api,web", rc=1).stdout)
+
+    def test_not_knowing_whether_logto_runs_is_not_verified(self):
+        self.add_logto()
+        rules = json.loads((self.stub / "rules.json").read_text())
+        rules.append({"tool": "kubectl", "match": "get deployment app-logto-logto", "stdout": "", "rc": 1})
+        (self.stub / "rules.json").write_text(json.dumps(rules))
+        self.assertIn("could not ask the cluster", self.deploy("--apps", "api,web", rc=1).stdout)
 
     def test_no_company_rows_before_the_api_ran_its_migrations(self):
         self.add_logto()

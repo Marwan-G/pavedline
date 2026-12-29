@@ -313,8 +313,8 @@ wait_cluster() { # <namespace>/<name>: the Cluster object may not exist for a fe
 
 # Sign-in (Logto products): once Logto runs, a script creates the web app, two test companies and their users; when the
 # API has made its tables it adds the companies to the product's database; last, it restarts an app that still runs with
-# older sign-in values. While Logto runs, every deploy of Logto, the API or the web app does this (about a second when
-# nothing is missing), so a setup that an earlier deploy left unfinished is finished here.
+# older sign-in values. While Logto runs, every deploy does this (about a second when nothing is missing), so
+# a setup that an earlier deploy left unfinished is finished here.
 SIGNIN=skip   # skip | todo | ok | failed
 if [ -f "$ROOT/scripts/local_signin.py" ] && [ -d "$ROOT/infra/k8s/apps/logto" ]; then SIGNIN=todo; fi
 signin() { # <identity|tenants|restart>
@@ -341,6 +341,7 @@ while IFS=$'\t' read -r -u 3 name _img _ctx _dockerfile wait _host _checks; do
     if [ "$name" = logto ] && [ "$SIGNIN" = todo ]; then signin identity; fi
   fi
 done 3<<<"$plan"
+if [ "$SIGNIN" = todo ] && runs logto app-logto-logto; then signin identity; fi
 if [ "$SIGNIN" = ok ] && runs api app-api-api; then signin tenants; fi
 if [ "$SIGNIN" = ok ]; then signin restart; fi
 if [ "$SIGNIN" = todo ]; then echo "note: sign-in is not set up: Logto does not run in this cluster (deploy it: --apps logto)"; fi
