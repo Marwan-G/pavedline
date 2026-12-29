@@ -6,7 +6,7 @@ const api = Number(process.env.E2E_API_PORT ?? 4010)
 
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: '**/*.cluster.spec.ts', // these need a deployed app
+  testIgnore: ['**/*.cluster.spec.ts', '**/journeys/**'], // these need a deployed app
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? 'github' : 'list',
