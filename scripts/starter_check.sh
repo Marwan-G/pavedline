@@ -393,10 +393,13 @@ c_verify() {
   require_kind_context "$CTX"
   if [ "$STAGE" = full ]; then "$T/scripts/local-cluster/verify.sh" "$PROJECT" --full; else "$T/scripts/local-cluster/verify.sh" "$PROJECT"; fi
 }
-c_deploy() {
-  require_kind_context "$CTX"
+git_identity() { # for the deploy commit: a CI runner has no identity of its own
   export GIT_AUTHOR_NAME=starter GIT_AUTHOR_EMAIL=starter@example.invalid
   export GIT_COMMITTER_NAME=starter GIT_COMMITTER_EMAIL=starter@example.invalid
+}
+c_deploy() {
+  require_kind_context "$CTX"
+  git_identity
   "$T/scripts/deploy_local.sh" "$PROJECT" --check "http app.localtest.me /healthz 200" | tee "$LOGS/deploy.out"
   grep -q '^verified (local)' "$LOGS/deploy.out"
 }
@@ -439,6 +442,7 @@ SQL
   pnpm --filter @app/web exec playwright install $deps chromium
   E2E_BASE_URL="http://app.localtest.me:$GATEWAY_PORT" E2E_USERS_FILE="$users" \
     pnpm --filter @app/web exec playwright test -c playwright.signin.config.ts
+  git_identity
   "$T/scripts/deploy_local.sh" "$PROJECT" --apps logto
   read_users "$again"
   cmp "$users" "$again" || { echo "a second deploy changed the test users"; exit 1; }

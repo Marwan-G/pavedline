@@ -91,8 +91,10 @@ LOGTO=0
 if [ -d "$ROOT/infra/k8s/apps/logto" ]; then
   LOGTO=1
   ensure_namespace logto gateway-access=shared
+  # pavedline-begin: web
   # the web app's sign-in Secret (scripts/local_signin.py) is written before the web app's first deploy
   if [ -d "$ROOT/infra/k8s/apps/web" ]; then ensure_namespace web gateway-access=shared; fi
+  # pavedline-end
   LOGTO_PW="$(role_password postgres db-logto logto_owner)"
   printf 'DB_URL=postgresql://logto_owner:%s@%s:5432/logto?sslmode=no-verify\n' "$LOGTO_PW" "$RW_HOST" \
     | apply_secret logto logto-db Opaque
