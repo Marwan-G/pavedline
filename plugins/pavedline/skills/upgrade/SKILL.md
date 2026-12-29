@@ -42,12 +42,18 @@ Only when the report says `to shorten: STATE.md`.
 5. More than 10 carried items is expected the first time. Show them as one list and ask which to drop. Do not drop any yourself; the next wave closes the rest.
 6. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py check` says what is still over.
 
+When the report says `waiting without a kind`, show those lines of `WAITING.md`, each with the kind you propose (`account`, `money`, `key`, `approval`, `production` or `taste`), and add the kinds after one yes. A line that fits none (a sign-in, a click, a look at a local screen) is not the user's work: after the same yes it moves to `docs/CARRIED.md` with an id. Never drop one.
+
 `GLOSSARY.md`, `SYSTEM-GUARDRAILS.md` and the decisions stay as they are, whatever their size: they are searched now, not read whole.
 
 ## 5. The project's CLAUDE.md
 
 It carries the old working rules and wins over this plugin. Compare it with `${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE.md` in three sections only: **Reading order**, **Wave protocol**, **Opening and closing blocks**. Show the exact change as a diff, keep every line the user added, and edit after a yes. If they say no, note in the commit that the project keeps its own rules.
 
-## 6. Finish
+## 6. Offer self-testing
+
+Only when the report says `can add: self-testing`, and no file in `docs/intent/` asks for it already. Ask once: "Add self-testing as a next slice? After every local deploy, Pavedline then signs in and tests your product in a real browser." (yes (Recommended) / not now). On a yes, write `docs/intent/<date>-self-testing.md` from the template with `Status: accepted` and `Source: founder`; its proposed outcome names the guide, `${CLAUDE_SKILL_DIR}/references/self-testing.md` of this skill. The `spec` skill picks it up, then the next wave plans it as one slice. This upgrade changes no code.
+
+## 7. Finish
 
 Commit everything as one commit (`Upgrade to Pavedline <version>`), print the closing block, and end with `Next command:`. Do not start the next piece of work here.

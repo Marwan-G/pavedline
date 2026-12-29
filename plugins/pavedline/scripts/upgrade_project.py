@@ -34,6 +34,12 @@ def blocked(repo, rel):
     return p.is_symlink() or any((repo / a).is_symlink() for a in pathlib.Path(rel).parents)
 
 
+def can_self_test(repo):
+    """The parts that signing in and testing in a browser need are there, and the tests are not."""
+    needs = ("apps/web/package.json", "services/api", "scripts/deploy_local.sh", "infra/k8s/apps/logto")
+    return all((repo / p).exists() for p in needs) and not (repo / "scripts/journeys.sh").exists()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apply", action="store_true")
@@ -83,6 +89,8 @@ def main(argv=None):
     kindless = records.waiting_without_kind(repo)
     if kindless:
         print(records.kind_line(kindless))
+    if can_self_test(repo):
+        print("can add: self-testing, as one slice of work (sign-in and browser tests after every local deploy); nothing is added now")
     for p in sorted(x for x in TEMPLATES.rglob("*") if x.is_file()):
         rel = p.relative_to(TEMPLATES).as_posix()
         if rel not in new and not (repo / rel).exists() and rel != _common.STAMP:
