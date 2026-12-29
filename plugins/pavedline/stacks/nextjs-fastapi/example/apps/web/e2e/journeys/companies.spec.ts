@@ -16,7 +16,7 @@ for (const { name, company, other } of users) {
     await expect(mine.getByRole('heading', { name: `Item of ${company}` })).toBeVisible()
     await look(mine, 'own-item')
 
-    allowErrors(/status of 404/) // the browser reports the page that is not found
+    allowErrors(/404 .*\/items\/[0-9a-f-]+\)$/) // the browser reports this page, which is not found
     const theirs = await openAs(other)
     const answer = await theirs.goto(mine.url())
     expect(answer?.status()).toBe(404)
