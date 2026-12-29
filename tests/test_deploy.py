@@ -330,9 +330,9 @@ class SignInSetup(LogtoCase):
 class Journeys(LogtoCase):
     """The last check of a local deploy: scripts/journeys.sh signs in and walks through the product."""
 
-    def product(self, rc=0, running=("app-logto-logto", "app-web-web", "app-api-api")):
+    def product(self, rc=0, running=("app-logto-logto", "app-web-web", "app-api-api"), says="journeys passed: 1"):
         self.add_logto()
-        (self.repo / "scripts/journeys.sh").write_text('#!/bin/sh\necho "journeys $*" >> "$STUB_LOG"\nexit %d\n' % rc)
+        (self.repo / "scripts/journeys.sh").write_text('#!/bin/sh\necho "journeys $*" >> "$STUB_LOG"\necho "%s"\nexit %d\n' % (says, rc))
         (self.repo / "scripts/journeys.sh").chmod(0o755)
         sh(["git", "add", "-A"], self.repo, self.env)
         sh(["git", "commit", "-q", "-m", "journeys"], self.repo, self.env)
@@ -347,6 +347,16 @@ class Journeys(LogtoCase):
         self.assertEqual(self.log_lines()[-1], "journeys ci")
         self.assertEqual(self.ran(), ["journeys ci"])
         self.assertRegex(r.stdout, r"(?m)^verified \(local\): .*, browser tests passed$")
+
+    def test_the_verdict_never_claims_a_journey_that_did_not_run(self):
+        self.product(says="journeys: sign-in only, no journeys written yet")
+        r = self.deploy()
+        self.assertRegex(r.stdout, r"(?m)^journeys: sign-in only")
+        self.assertRegex(r.stdout, r"(?m)^verified \(local\): .*, sign-in tested, no browser tests written yet$")
+
+    def test_a_script_that_says_nothing_is_not_verified(self):
+        self.product(says="hello")
+        self.assertIn("NOT verified: the journeys failed", self.deploy(rc=1).stdout)
 
     def test_a_failed_journey_is_not_verified(self):
         self.product(rc=1)

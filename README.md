@@ -42,9 +42,9 @@ Something not working? See [install](docs/install.md).
 
 ## Coming in the next release: a product that tests itself
 
-- **Stop clicking through your own app.** After every local deploy, a real browser signs in and walks through your web
-  app. Claude writes each walk together with the feature. A broken screen, a browser error or a common accessibility
-  problem means the deploy is not verified, and a screenshot and a trace show where it failed.
+- **Stop clicking through your own app.** Claude writes a browser test together with each feature. After every
+  local deploy, a real browser signs in and runs them all. If a tested feature stops working, or its screen has a
+  browser error or a common accessibility problem, the deploy is not verified, and a screenshot shows where it failed.
 - **Sign-in that already works.** Two test companies are waiting at your first local deploy, each with its own user, so
   you can try your features as two different customers. No account to open, no keys to copy.
 

@@ -6,15 +6,25 @@ import { defineConfig } from '@playwright/test'
 const { E2E_BASE_URL: baseURL, E2E_USERS_FILE: users } = process.env
 if (!baseURL || !users) throw new Error('E2E_BASE_URL and E2E_USERS_FILE are required')
 
+// *.localtest.me is this computer. IPv4 only, where the local cluster listens, and never through a proxy.
+const LOCAL_ONLY = ['--host-resolver-rules=MAP *.localtest.me 127.0.0.1', '--no-proxy-server']
+
 export default defineConfig({
   testDir: './e2e',
   testMatch: '*.cluster.spec.ts',
+  outputDir: './test-results/signin', // emptied at every start: not the folder of the journeys
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   globalTimeout: 300_000,
   reporter: process.env.CI ? 'github' : 'list',
   // Nothing of a failed run is kept: a trace, a screenshot and even the page description hold the typed password.
   preserveOutput: 'never',
-  use: { baseURL, trace: 'off', video: 'off', screenshot: 'off' },
+  use: {
+    baseURL,
+    trace: 'off',
+    video: 'off',
+    screenshot: 'off',
+    launchOptions: { args: LOCAL_ONLY },
+  },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 })
