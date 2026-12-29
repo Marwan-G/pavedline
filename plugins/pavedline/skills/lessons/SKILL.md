@@ -40,7 +40,7 @@ Show the lessons as one table (lesson, outcome, where) and ask the founder to ap
 
 ## 5. Records bloat check
 
-- Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py check` and fix every `over:` line. `STATE.md` (at most 60 lines) keeps the present state only: closed items and old history go to `docs/archive/<date>-<topic>.md`, open detail to `docs/CARRIED.md`.
+- Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/records.py check` and fix every `over:` line and every waiting line without a kind. `STATE.md` (at most 60 lines) keeps the present state only: closed items and old history go to `docs/archive/<date>-<topic>.md`, open detail to `docs/CARRIED.md`.
 - `CLAUDE.md` at most 150 lines: move detail to its home and leave a pointer.
 - A rule that grew by amendments (a rule plus dated patches) is rewritten in its home as one current statement; the history stays in `decisions/`.
 

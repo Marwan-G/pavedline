@@ -166,8 +166,7 @@ class OwnChecks(unittest.TestCase):
     def test_own_checks_run_without_a_go(self):
         for p in (SKILLS / "deploy/SKILL.md", SKILLS.parent / "agents/deployer.md"):
             t = p.read_text()
-            for s in ("--json author,isCrossRepository", "gh api user --jq .login", "never executed", "without asking",
-                      "anyone else", "a fork", "cannot be read", "the human's go"):
+            for s in ("deploy_pr.py", "never executed", "without asking", "anyone else", "a fork", "the human's go", "--approved"):
                 self.assertIn(s, t, p.name)
         self.assertIn("anyone else", read("quality-gates"))
         for p in ("docs/steps/10-deploy.md", "plugins/pavedline/templates/.github/pull_request_template.md"):

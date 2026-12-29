@@ -14,15 +14,17 @@ if (!baseURL || !sessions)
   throw new Error('E2E_BASE_URL and E2E_SESSION_DIR are required: run scripts/journeys.sh')
 if (users) throw new Error('E2E_USERS_FILE must not be set here: the journeys keep traces')
 
-// *.localtest.me is this computer. IPv4 only, where the local cluster listens, and never through a proxy
+// *.localtest.me is this computer. IPv4, where the local cluster listens, and never through a proxy
 // (on Linux, --no-proxy-server would still follow http_proxy).
 const LOCAL_ONLY = [
   '--host-resolver-rules=MAP *.localtest.me 127.0.0.1',
   '--proxy-server=direct://',
 ]
 
-// The same for requests that Playwright makes itself (page.request): they do not use the browser's rules.
+// Requests that Playwright makes itself (page.request) do not use the browser's rules: IPv4 first for them.
 setDefaultResultOrder('ipv4first')
+// With one of these Playwright would use a browser on another computer.
+for (const name of ['PW_TEST_CONNECT_WS_ENDPOINT', 'SELENIUM_REMOTE_URL']) delete process.env[name]
 
 export default defineConfig({
   testDir: './e2e/journeys',

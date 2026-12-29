@@ -19,7 +19,7 @@ At step 0, when the blueprint page can be opened, report first and install after
 
 Rules:
 
-- Install rule (founder, 2026-11-08): you install what is missing; the user does not have to. Before each install, tell the user in one short message what it will install, why (which Pavedline step needs it) and the exact command. Then run that command. Claude Code's permission prompt is the user's approval point. Do not install silently.
+- Install rule (founder, 2026-11-08): you install what is missing; the user does not have to. Before each install, tell the user in one short message what it will install, why (which Pavedline step needs it) and the exact command. Then run that command. Claude Code's permission prompt is the user's approval point. Do not install silently. A line marked optional is only mentioned: install it when the user asks for it.
 - Use the fix printed by the checker. Do not invent commands or install anything that is not on its list.
 - Tools: run the printed command, for example `brew install kind`. For the container runtime also run `colima start --cpu 4 --memory 10` after installing it.
 - Claude Code plugins: run `claude plugin marketplace add <owner/repo>` and then `claude plugin install <name>@<marketplace>` in the shell. Then tell the user to run `/reload-plugins` (or restart Claude Code) so they load.

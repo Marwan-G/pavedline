@@ -43,6 +43,18 @@ fail() { echo "journeys FAILED: $1"; exit 1; }
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# The browser is told where *.localtest.me is, but a request outside the page asks the system: it must not lead elsewhere.
+read -r -d '' HOSTS_PY <<'PY' || true
+import ipaddress, socket, sys
+for host in ("app.localtest.me", "auth.localtest.me", "api.localtest.me"):
+    try:
+        found = {a[4][0].split("%")[0] for a in socket.getaddrinfo(host, None)}
+    except OSError:
+        continue  # offline: such a request goes nowhere
+    if not all(ipaddress.ip_address(a).is_loopback for a in found):
+        sys.exit(1)
+PY
+python3 -c "$HOSTS_PY" || fail "app, auth or api.localtest.me leads to an address that is not this computer; check your DNS"
 KEPT="apps/web/test-results/journeys"
 # A test that this script would not run, or that does not have the checks of the helper, must not look like a passed one.
 strays="$(cd apps/web/e2e/journeys 2>/dev/null && find . -type f | grep -E '\.(spec|test)\.[cm]?[jt]sx?$' | grep -Ev '^\./[^/]*\.spec\.ts$' || true)"

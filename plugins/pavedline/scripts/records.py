@@ -89,7 +89,8 @@ def waiting_without_kind(repo):
 
 
 def kind_line(ids):
-    return "waiting without a kind: %s (%s or %s)" % (", ".join(ids), ", ".join(KINDS[:-1]), KINDS[-1])
+    shown = ", ".join(ids[:20]) + (" and %d more" % (len(ids) - 20) if len(ids) > 20 else "")
+    return "waiting without a kind: %s (%s or %s)" % (shown, ", ".join(KINDS[:-1]), KINDS[-1])
 
 
 def archive_state(repo):
