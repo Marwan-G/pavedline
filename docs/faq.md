@@ -43,7 +43,7 @@ Yes. Choose *Only what matters* in the blueprint. Recommended answers then come 
 only for money, law, choices that are hard to undo and anything you marked.
 
 **Does it collect data?**
-No. Pavedline collects nothing. Every answer stays in your own repository. Pavedline sends nothing to its author or to any Pavedline service. The only network use is what you install and run yourself, for example npx fetching the Playwright MCP, or marketplace clones.
+No. Pavedline collects nothing. Every answer stays in your own repository. Pavedline sends nothing to its author or to any Pavedline service. The only network use is what you install and run yourself, for example npx fetching the Playwright MCP, or marketplace clones. Context7, an outside service for library docs, is used only if you install it: it receives a question about the library, and Pavedline tells Claude never to put your code, project names, personal data or secrets in it.
 
 **Can teams use it?**
 Yes. Step 0 asks solo or team. Team mode means parallel sessions in their own worktrees, and approvals move to pull
