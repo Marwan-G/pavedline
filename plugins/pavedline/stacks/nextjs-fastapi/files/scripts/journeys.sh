@@ -45,7 +45,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 KEPT="apps/web/test-results/journeys"
 # A test that this script would not run, or that does not have the checks of the helper, must not look like a passed one.
-strays="$(cd apps/web/e2e/journeys 2>/dev/null && find . -type f \( -name '*.spec.*' -o -name '*.test.*' \) | grep -Ev '^\./[^/]*\.spec\.ts$' || true)"
+strays="$(cd apps/web/e2e/journeys 2>/dev/null && find . -type f | grep -E '\.(spec|test)\.[cm]?[jt]sx?$' | grep -Ev '^\./[^/]*\.spec\.ts$' || true)"
 if [ -n "$strays" ]; then fail "only apps/web/e2e/journeys/<name>.spec.ts runs; rename or move: ${strays//$'\n'/, }"; fi
 FILES=""
 START="$ONLY"   # how the wanted file names start: AT-001- (never AT-0010-), companies.
@@ -53,6 +53,9 @@ case "$ONLY" in AT-*) START="${ONLY}-" ;; companies) START="companies." ;; esac
 for f in apps/web/e2e/journeys/"${START}"*spec.ts; do
   if [ ! -e "$f" ]; then continue; fi
   grep -Eq "from ['\"]\./journey['\"]" "$f" || fail "${f##*/} must import test from './journey'"
+  if grep -E "from ['\"]@playwright/test['\"]" "$f" | grep -Evq '^import type '; then
+    fail "${f##*/} must import test and expect from './journey' (types: import type { ... } from '@playwright/test')"
+  fi
   FILES="${FILES}${f##*/}"$'\n'
 done
 if [ -n "$ONLY" ] && [ -z "$FILES" ]; then fail "there is no apps/web/e2e/journeys/${START}*spec.ts"; fi

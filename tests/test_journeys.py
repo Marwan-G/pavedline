@@ -328,6 +328,19 @@ class Script(unittest.TestCase):
         self.assertRegex(self.run_("ci", rc=1), r"^journeys FAILED: .*AT-002-x\.spec\.ts.*journey")
         self.assertFalse(self.ran("secret"))
 
+    def test_a_journey_with_the_plain_playwright_test_is_refused(self):
+        f = self.product / "apps/web/e2e/journeys/companies.spec.ts"
+        f.write_text("import { test } from '@playwright/test'\nimport { expect } from './journey'\n")
+        self.assertRegex(self.run_("ci", rc=1), r"^journeys FAILED: companies\.spec\.ts.*journey")
+        self.assertFalse(self.ran("secret"))
+        f.write_text("import type { Page } from '@playwright/test'\n" + HEAD)
+        self.assertEqual(self.run_("ci"), "journeys passed: 2")
+
+    def test_the_files_of_an_editor_do_not_matter(self):
+        for name in (".AT-001-see-items.spec.ts.swp", "AT-001-see-items.spec.ts.orig", "companies.spec.ts~"):
+            (self.product / "apps/web/e2e/journeys" / name).write_text("")
+        self.assertEqual(self.run_("ci"), "journeys passed: 2")
+
     def test_a_journey_that_is_expected_to_fail_is_a_failure(self):
         r = report(**{"AT-001-see-items": "expected", "companies": "expected"})
         r["suites"][0]["suites"][0]["specs"][0]["tests"][0]["expectedStatus"] = "failed"
