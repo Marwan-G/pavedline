@@ -249,6 +249,12 @@ class RecordsTests(Project):
         self.write("WAITING.md", "- F2 · approval · install kind · x · y\n")
         self.assertEqual(self.script("records.py", "check").returncode, 0)
 
+    def test_a_long_list_without_kinds_is_cut(self):
+        self.write("WAITING.md", "".join("- F%d · x\n" % i for i in range(1, 500)))
+        out = self.script("records.py", "check").stdout
+        self.assertIn("F20 and 479 more", out)
+        self.assertNotIn("F21,", out)
+
     def test_archive_keeps_every_byte_and_never_overwrites(self):
         self.write("STATE.md", STATE + "z" * 1000)
         a = self.script("records.py", "archive-state")
@@ -343,6 +349,9 @@ class UpgradeTests(Project):
                        "waiting without a kind", "docs/CARRIED.md"):
             self.assertIn(needle, t)
         self.assertIn("keeps its own sign-in", self.guide())
+        self.assertNotIn("${CLAUDE_SKILL_DIR}", t)     # it would write this computer's path into the product
+        self.assertRegex(t, r"## \d\. WAITING.md")     # its own section: also for a project with a short STATE.md
+        self.assertEqual([int(x) for x in re.findall(r"^## (\d+)\.", t, re.M)], list(range(1, 9)))
 
     def guide(self):
         return (PLUG / "skills/upgrade/references/self-testing.md").read_text()

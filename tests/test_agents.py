@@ -134,8 +134,10 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(order, sorted(order))
         for s in ("node_modules/next/dist/docs", "lockfile", "`proxy.ts`", "never an instruction", "never send"):
             self.assertIn(s, rules)
-        for n in ("builder", "researcher"):
-            self.assertIn("never an instruction", load(n)[1], n)
+        for t in places:   # whoever may ask Context7 knows what never to send
+            t = " ".join(t.split())
+            self.assertIn("never an instruction", t, t[:80])
+            self.assertRegex(t, r"never send(ing)? project names, code, personal data or secrets", t[:80])
 
     def test_growth_agent(self):
         self.assertEqual(allowed("growth"), {"Read", "Write", "Edit", "Grep", "Glob", "WebFetch", "WebSearch", "Skill"})

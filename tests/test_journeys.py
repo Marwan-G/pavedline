@@ -169,6 +169,10 @@ class Helper(unittest.TestCase):
     def test_a_request_outside_the_page_stays_on_ipv4(self):
         """page.request and request run in Node, which does not know the browser's rules: another program on [::1] must not
         get the session."""
+        found = subprocess.run(["node", "-e", "require('dns').lookup('app.localtest.me',{all:true},(e,a)=>console.log(JSON.stringify(a||[])))"],
+                               capture_output=True, text=True).stdout
+        if '"::1"' not in found:
+            self.skipTest("app.localtest.me has no IPv6 address here (a Mac says so): nothing to prove")
         port, hits = self.server.server_address[1], []
 
         class Other(http.server.BaseHTTPRequestHandler):
@@ -333,6 +337,19 @@ class Script(unittest.TestCase):
         for config in ("playwright.signin.config.ts", "playwright.journeys.config.ts"):
             self.assertEqual(self.step(config)["remote"], [], config)
 
+    def test_a_name_that_leads_elsewhere_stops_it(self):
+        """The browser is told where *.localtest.me is; a request outside the page asks the system."""
+        fake = self.tmp / "dns"
+        fake.mkdir()
+        (fake / "sitecustomize.py").write_text(
+            "import socket\nsocket.getaddrinfo = lambda h, *a, **k: [(2, 1, 6, '', ('203.0.113.7', 0))]\n")
+        self.assertIn("not this computer", self.run_("ci", rc=1, PYTHONPATH=str(fake)))
+        self.assertFalse(self.ran("secret"))
+        self.assertFalse(self.ran("playwright.signin.config.ts"))
+        (fake / "sitecustomize.py").write_text(
+            "import socket\ndef no(*a, **k): raise socket.gaierror('offline')\nsocket.getaddrinfo = no\n")
+        self.assertEqual(self.run_("ci", PYTHONPATH=str(fake)), "journeys passed: 2")   # offline is fine
+
     def test_refused_before_any_other_command(self):
         for cfg, calls in (({"context": "prod"}, 1), ({"nodes": "node/other"}, 2)):
             self.cfg(**cfg)
@@ -495,6 +512,9 @@ class Files(unittest.TestCase):
             self.assertIn("'--proxy-server=direct://'", t)   # on Linux --no-proxy-server does not win over http_proxy
             self.assertIn("outputDir: '%s'" % out, t)
             self.assertIn("\nsetDefaultResultOrder('ipv4first')\n", t)
+            for name in ("PW_TEST_CONNECT_WS_ENDPOINT", "SELENIUM_REMOTE_URL"):   # also when someone runs the config by hand
+                self.assertIn("'%s'" % name, t)
+            self.assertIn("delete process.env[name]", t)
 
     def test_the_other_browser_tests_leave_the_journeys_alone(self):
         self.assertIn("'**/journeys/**'", (WEB / "playwright.config.ts").read_text())
