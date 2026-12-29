@@ -111,6 +111,18 @@ class StaticFiles(unittest.TestCase):
         self.assertIn("apps/*", t)
         self.assertIn("packages/*", t)
         self.assertRegex(t, r"(?m)^minimumReleaseAge: 20160\b")  # transitive packages obey the two-week rule
+        # an exception to that rule names one exact version, never a whole package
+        block = re.search(r"(?m)^minimumReleaseAgeExclude:\n((?:[ \t]+.*\n|#.*\n|\n)*)", t)
+        items = re.findall(r"(?m)^\s*- (.*)$", block.group(1)) if block else []
+        self.assertEqual(t.count("minimumReleaseAgeExclude:"), 1 if items else 0)
+        for item in items:
+            self.assertRegex(item, r'^"@?[\w./-]+@\d+\.\d+\.\d+"$')
+
+    def test_node_forge_has_its_security_fixes(self):
+        lock = (FILES / "pnpm-lock.yaml").read_text()
+        found = {tuple(map(int, v.split("."))) for v in re.findall(r"(?m)^  node-forge@([\d.]+):", lock)}
+        self.assertTrue(found)
+        self.assertGreaterEqual(min(found), (1, 5, 0))
 
     def test_scripts_fan_out(self):
         scripts = package_json("package.json")["scripts"]

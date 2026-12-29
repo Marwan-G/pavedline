@@ -5,18 +5,25 @@ packages:
 # transitive packages in pnpm-lock.yaml obey the same cutoff as the exact pins in each package.json.
 minimumReleaseAge: 20160
 # pavedline-begin: mobile
+# One exception, by exact version: 1.5.0 (2026-12-27) is the oldest node-forge with no known advisory. Expo's command
+# line tool pulls it in, and the override below asks for it. Remove the exception (not
+# the override) after 2027-01-10: it is 14 days old then.
+minimumReleaseAgeExclude:
+  - "node-forge@1.5.0"
 # Install scripts do not run (supply-chain rule). Both packages below are pulled in by the mobile tooling and ship
 # prebuilt binaries as optional dependencies, so nothing is lost; add a package here only after reading its script.
 allowBuilds:
   "@parcel/watcher": false
   unrs-resolver: false
 # pavedline-end
-# Security overrides: Jest, its coverage tools and Expo's fingerprint still ask for older majors of these packages, which
-# have known denial-of-service advisories (`parse5`: jsdom asks for 7). Checked 2026-12-12 with `jest --coverage` and
-# `expo prebuild`, `parse5` on 2026-12-27 with every unit test and a jsdom parse. Remove a line
-# when `pnpm why <package>` shows the parent asks for the fixed major itself.
+# Security overrides: Jest, its coverage tools and Expo's tools still ask for older versions of these packages, which
+# have known security advisories (`parse5`: jsdom asks for 7). Checked 2026-12-12 with `jest --coverage` and
+# `expo prebuild`, `parse5` on 2026-12-27 with every unit test and a jsdom parse,
+# `node-forge` on 2026-12-29 with `expo prebuild`. Remove a line
+# when `pnpm why <package>` shows the parent asks for a fixed version itself.
 overrides:
   "glob@<14.0.6": "14.0.6"
   "minimatch@>=7 <11.0.10": "11.0.10"
+  "node-forge@<1.5.0": "1.5.0"
   "parse5@>=7 <8.1.1": "8.1.1"
   "test-exclude@<8": "8.0.0"
