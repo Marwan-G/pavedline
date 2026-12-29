@@ -66,7 +66,7 @@ PLUGINS = [
     ),
 ]
 
-# optional plugins (design critique and style reference in step 7; the Grow loop's marketing skills after launch);
+# optional plugins (design critique and style reference in step 7; the Grow loop's marketing skills after launch; library docs);
 # never fail the doctor. Optional, not dependencies: Claude Code does not load a plugin whose dependency is missing.
 OPTIONAL_PLUGINS = [
     (
@@ -83,6 +83,8 @@ OPTIONAL_PLUGINS = [
         "/plugin marketplace add anthropics/knowledge-work-plugins then "
         "/plugin install marketing@knowledge-work-plugins",
     ),
+    # current library docs (step-rules.md, "Current documentation"); an outside service, so never installed for the user
+    ("context7@claude-plugins-official", "/plugin install context7@claude-plugins-official"),
 ]
 
 

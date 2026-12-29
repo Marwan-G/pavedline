@@ -66,6 +66,10 @@ add the official marketplace, so on a machine that has never run `claude`, first
 Pavedline depends on it). For step 12 on OCI you also need OpenTofu or Terraform; the bring-your-own profile needs
 neither.
 
+**Optional, current library docs:** Claude reads the docs inside your installed packages first, then each library's own
+website. `/plugin install context7@claude-plugins-official` adds [Context7](https://context7.com), one place that covers
+many libraries. It is an outside service with its own limits: a free account has 1,000 calls a month.
+
 **If `/pavedline:start` is not found:** a missing dependency stops Pavedline from loading at all. Run
 `claude plugin list`, which shows the dependency warning, then add the missing marketplace and install again. If
 `claude-plugins-official` is the one missing, add it with `/plugin marketplace add anthropics/claude-plugins-official`. `Plugin "pavedline" not found in marketplace` means your copy of the catalogue is old: run

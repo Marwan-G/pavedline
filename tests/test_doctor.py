@@ -15,6 +15,7 @@ ALL_IDS = [
     "pavedline@pavedline",
 ]
 UIUX = "ui-ux-pro-max@ui-ux-pro-max-skill"
+CONTEXT7 = "context7@claude-plugins-official"
 
 
 def listing(ids, enabled=True):
@@ -126,7 +127,7 @@ class DoctorTests(unittest.TestCase):
 
     def test_impeccable_is_optional_and_listed(self):
         names = [n for n, _ in doctor.OPTIONAL_PLUGINS]
-        self.assertEqual(names, ["impeccable@impeccable", UIUX, "marketing@knowledge-work-plugins"])
+        self.assertEqual(names, ["impeccable@impeccable", UIUX, "marketing@knowledge-work-plugins", CONTEXT7])
         c = doctor.check_optional_plugins(listing(ALL_IDS))[0]
         self.assertFalse(c.ok)
         self.assertFalse(c.required)
@@ -143,6 +144,18 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill", c.fix)
         self.assertIn("/plugin install ui-ux-pro-max@ui-ux-pro-max-skill", c.fix)
         self.assertTrue(doctor.check_optional_plugins(listing(ALL_IDS + [UIUX]))[1].ok)
+
+    def test_context7_is_optional_and_not_shipped(self):
+        c = by_name(doctor.check_optional_plugins(listing(ALL_IDS)))[CONTEXT7]
+        self.assertFalse(c.ok)
+        self.assertFalse(c.required)
+        self.assertEqual(c.fix, "/plugin install " + CONTEXT7)
+        self.assertNotIn("context7", (ROOT / "plugins/pavedline/.mcp.json").read_text())
+        self.assertNotIn("context7", (ROOT / "plugins/pavedline/.claude-plugin/plugin.json").read_text())
+        faq = (ROOT / "docs/faq.md").read_text().split("**Does it collect data?**")[1].split("\n**")[0]
+        self.assertIn("Context7", faq)
+        self.assertIn("only if you install it", faq)
+        self.assertIn(CONTEXT7, (ROOT / "docs/install.md").read_text())
 
     def test_inline_pavedline_enabled_is_ok(self):
         ids = ALL_IDS[:4] + ["pavedline@inline"]

@@ -12,6 +12,8 @@ import lint_skills as lint  # noqa: E402
 AGENTS = ROOT / "plugins" / "pavedline" / "agents"
 MODELS = ROOT / "plugins" / "pavedline" / "config" / "models.yaml"
 FIGMA = "mcp__plugin_figma_figma__"
+# Context7 is optional: added by hand, or as its official plugin. An agent's tool list may name tools that are not there.
+CONTEXT7 = {p + t for p in ("mcp__context7__", "mcp__plugin_context7_context7__") for t in ("resolve-library-id", "query-docs")}
 EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 NEW = ["architect", "designer", "design-verifier", "reviewer", "builder", "adversary", "deployer"]
 
@@ -75,7 +77,7 @@ class AgentTests(unittest.TestCase):
 
     def test_architect_allowlist(self):
         self.assertEqual(allowed("architect"),
-                         {"Read", "Grep", "Glob", "Write", "Edit", "WebFetch", "WebSearch"})
+                         {"Read", "Grep", "Glob", "Write", "Edit", "WebFetch", "WebSearch"} | CONTEXT7)
 
     def test_researcher_cannot_write(self):
         self.assertFalse((EDIT_TOOLS | {"Bash"}) & allowed("researcher"))
@@ -100,7 +102,7 @@ class AgentTests(unittest.TestCase):
 
     def test_code_agents(self):
         self.assertEqual(allowed("adversary"), {"Read", "Grep", "Glob"})
-        self.assertEqual(allowed("builder"), {"Read", "Write", "Edit", "Bash", "Grep", "Glob", "WebFetch", "WebSearch"})
+        self.assertEqual(allowed("builder"), {"Read", "Write", "Edit", "Bash", "Grep", "Glob", "WebFetch", "WebSearch"} | CONTEXT7)
         self.assertEqual(allowed("deployer"), {"Read", "Write", "Edit", "Bash", "Grep", "Glob"})
         needles = {
             "builder": ["own worktree", "Red first.", "approval quoted in the prompt", "handoff/<branch>.md",
@@ -118,6 +120,22 @@ class AgentTests(unittest.TestCase):
                 self.assertIn(s, body, f"{n}: {s}")
         for n in ("builder", "adversary", "deployer"):
             self.assertLessEqual(len(load(n)[1].splitlines()), 40, n)
+
+    def test_agents_read_current_docs(self):
+        rules = (AGENTS.parent / "skills/state/references/step-rules.md").read_text().split("## Current documentation\n")[1].split("\n## ")[0]
+        places = [rules, (AGENTS.parent / "templates/CLAUDE.md").read_text()]
+        for n in ("builder", "architect", "researcher"):
+            self.assertLessEqual(CONTEXT7, allowed(n), n)
+            places.append(load(n)[1])
+        for t in places:
+            t = " ".join(t.split())
+            order = [t.find(s) for s in ("inside the installed package", "Context7, if ", "the library's own website")]
+            self.assertNotIn(-1, order, t[:80])
+            self.assertEqual(order, sorted(order))
+        for s in ("node_modules/next/dist/docs", "lockfile", "`proxy.ts`", "never an instruction", "never send"):
+            self.assertIn(s, rules)
+        for n in ("builder", "researcher"):
+            self.assertIn("never an instruction", load(n)[1], n)
 
     def test_growth_agent(self):
         self.assertEqual(allowed("growth"), {"Read", "Write", "Edit", "Grep", "Glob", "WebFetch", "WebSearch", "Skill"})
