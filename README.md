@@ -41,6 +41,12 @@ go on where you stopped.
 It is free and open source. Pavedline collects nothing. Every answer stays in your own repository.
 Something not working? See [install](docs/install.md).
 
+## Coming in the next release: sign-in that already works
+
+Real sign-in, not a placeholder. At your first local deploy (step 10), open the app on your laptop and choose "Sign in".
+Two test companies are waiting, each with its own user, so you can try your first feature as two different customers. No
+account to open, no keys to copy. It comes with new products that use the starter's API, web app and Logto, the default.
+
 ## What makes it different
 
 | | |
@@ -200,8 +206,9 @@ Other tools do that well. Windows is not supported yet.
 ## Where it stands
 
 The latest release is **v0.2.2**: every step from the first question to production. On every pull request, CI builds a
-starter product and deploys its API, web app and website to local Kubernetes. No product has gone all the way to a live cloud with it yet, and
-we say so in the [known limits](CHANGELOG.md). Be one of the first, and
+starter product and deploys its API, web app and website to local Kubernetes. For the next release, it also signs in
+there with a real browser, as a user of each test company. No product has gone all the way to a live cloud with it yet,
+and we say so in the [known limits](CHANGELOG.md). Be one of the first, and
 [tell us what breaks](https://github.com/Marwan-G/pavedline/issues/new/choose).
 
 ## Read more
