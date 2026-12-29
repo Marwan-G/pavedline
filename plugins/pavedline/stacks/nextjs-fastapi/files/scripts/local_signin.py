@@ -436,15 +436,15 @@ def restart(kube: Kube) -> None:
         if RESTART not in (meta.get("annotations") or {}):
             continue
         name = f"deployment/{deployment}"
-        for args in (
-            ("rollout", "restart", name),
-            ("rollout", "status", "--timeout=180s", name),
-            ("annotate", "secret", secret, f"{RESTART}-"),
-        ):
+        unmark = ("annotate", "secret", secret, f"{RESTART}-")
+        roll = (("rollout", "restart", name), ("rollout", "status", "--timeout=180s", name))
+        running = kube.runs(namespace, deployment)  # a removed app reads the new values when it comes back
+        for args in (*roll, unmark) if running else (unmark,):
             r = kube.run("-n", namespace, *args)
             if r.returncode != 0:
                 fail(f"could not restart {name} in {namespace}: {r.stderr.strip()}")
-        print(f"ok: {kube.context}: {name} restarted, it has the new sign-in values")
+        if running:
+            print(f"ok: {kube.context}: {name} restarted, it has the new sign-in values")
 
 
 def main() -> int:

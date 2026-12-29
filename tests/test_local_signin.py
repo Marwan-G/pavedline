@@ -369,6 +369,15 @@ class LocalSignin(unittest.TestCase):
         self.ok("restart")
         self.assertEqual(sorted(self.restarts()[before:]), self.BOTH)
 
+    def test_an_app_that_was_removed_needs_no_restart(self):
+        self.cfg(running=["app-web-web", "app-api-api"])
+        self.ok()
+        self.cfg(running=[])
+        self.ok("restart")
+        self.cfg(running=["app-web-web", "app-api-api"])  # deployed again later, with the new Secret
+        self.ok("restart")
+        self.assertEqual(self.restarts(), [])
+
     def test_an_app_that_does_not_run_yet_is_not_restarted(self):
         self.ok()
         self.cfg(running=["app-web-web", "app-api-api"])  # it started later, with the Secret
