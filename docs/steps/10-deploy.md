@@ -20,7 +20,7 @@ The running pods; a deploy commit on the local git server (your branch is never 
 
 ## Checks and gate
 
-`scripts/deploy_local.sh <project>` builds each selected app (all by default) with a unique tag, syncs the apps in order (database first; the API's migration runs first as an Argo CD PreSync job), then checks that every pod runs the new tag, is Ready and has not restarted, that `/healthz` and `/readyz` answer through the Gateway, and that the pull request's post-deploy check lines pass. Only then does the deployer report `verified (local)`. Anything else is `NOT verified`, with the rollback command (`--revision <earlier commit> --no-build`).
+`scripts/deploy_local.sh <project>` builds each selected app (all by default) with a unique tag, syncs the apps in order (database first; the API's migration runs first as an Argo CD PreSync job), then checks that every pod runs the new tag, is Ready and has not restarted, that `/healthz` and `/readyz` answer through the Gateway, and that the pull request's post-deploy check lines pass. Last, in a product with the web app and Logto, `scripts/journeys.sh` signs in with a real browser as the test users and runs every journey; a failed one leaves a screenshot and a trace in `apps/web/test-results/journeys`, and Claude looks for the cause itself. Only then does the deployer report `verified (local)`. Anything else is `NOT verified`, with the rollback command (`--revision <earlier commit> --no-build`).
 
 ## Staging and production
 

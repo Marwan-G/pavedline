@@ -46,6 +46,7 @@ Why these:
   there are no component tests, so no jsdom or Testing Library.
 - **@playwright/test 1.64.1 and @axe-core/playwright 4.14.0:** the browser test and the WCAG 2.2 AA check. The browser
   binary is not a pin of ours: `pnpm exec playwright install chromium` installs the build that matches 1.64.1.
+  `scripts/journeys.sh` does that too, at the end of each local deploy.
 - **pnpm 11.28.8** (12.16.0 is exactly 14 days old on 2026-11-09, so it is left out). Node 25 and later do not
   ship corepack, so the Dockerfiles run `npm install --global pnpm@11.28.8` and local use is
   `npx --yes pnpm@11.28.8 <command>` when pnpm is not installed.
