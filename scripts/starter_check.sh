@@ -288,6 +288,8 @@ u_e2e() {
   pnpm --filter @app/web exec playwright install $deps chromium
   pnpm --filter @app/web e2e
 }
+# The journey helper in a real browser: what must make a journey fail does make it fail.
+u_journeys_helper() { (cd "$ROOT" && JOURNEYS_WEB_APP="$T/apps/web" python3 -m unittest tests.test_journeys.Helper); }
 u_mobile_prebuild() { pnpm --filter @app/mobile exec expo prebuild --no-install --platform android; }
 
 a_sync() { (cd services/api && uv sync --frozen); }
@@ -364,7 +366,10 @@ run_unit() {
       step unit-build-web u_build_web
     fi
     if has site; then step unit-build-site u_build_site; fi
-    if has web; then step unit-playwright-axe u_e2e; fi
+    if has web; then
+      step unit-playwright-axe u_e2e
+      step unit-journeys-helper u_journeys_helper
+    fi
     if has mobile; then step unit-mobile-prebuild u_mobile_prebuild; fi
   fi
   if has api; then

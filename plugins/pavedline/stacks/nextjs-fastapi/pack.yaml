@@ -61,6 +61,8 @@ surfaces:
       - apps/web/e2e/signin.ts
       - apps/web/e2e/signin.cluster.spec.ts
       - apps/web/e2e/session.cluster.spec.ts
+      - apps/web/e2e/journeys
+      - apps/web/playwright.journeys.config.ts
     logto_dependencies:
       apps/web: ["@logto/next"]
     ci_markers:
