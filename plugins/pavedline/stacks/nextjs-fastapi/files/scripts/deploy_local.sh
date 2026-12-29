@@ -431,8 +431,14 @@ if [ -z "$FAILS" ] && [ -f "$ROOT/scripts/journeys.sh" ]; then
   if [ -n "$REVISION" ]; then
     JOURNEYS=", browser tests not run (earlier commit)"
   elif runs logto app-logto-logto && runs web app-web-web; then
-    JOURNEYS=", browser tests passed"   # which ones: the line above, from the script
-    "$ROOT/scripts/journeys.sh" "$PROJECT" || fail "the journeys failed (see above)"
+    said="$(mktemp)"
+    "$ROOT/scripts/journeys.sh" "$PROJECT" | tee "$said" || printf '\njourneys FAILED\n' >> "$said"
+    case "$(tail -n 1 "$said")" in   # its last line says what ran
+      "journeys passed: "*) JOURNEYS=", browser tests passed" ;;
+      "journeys: sign-in only"*) JOURNEYS=", sign-in tested, no browser tests written yet" ;;
+      *) fail "the journeys failed (see above)" ;;
+    esac
+    rm -f "$said"
   fi
 fi
 

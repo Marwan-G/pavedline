@@ -13,8 +13,12 @@ if (!baseURL || !sessions)
   throw new Error('E2E_BASE_URL and E2E_SESSION_DIR are required: run scripts/journeys.sh')
 if (users) throw new Error('E2E_USERS_FILE must not be set here: the journeys keep traces')
 
+// *.localtest.me is this computer. IPv4 only, where the local cluster listens, and never through a proxy.
+const LOCAL_ONLY = ['--host-resolver-rules=MAP *.localtest.me 127.0.0.1', '--no-proxy-server']
+
 export default defineConfig({
   testDir: './e2e/journeys',
+  testMatch: '*.spec.ts',
   outputDir: './test-results/journeys',
   forbidOnly: true,
   retries: 0, // a journey that passes only sometimes is a failure
@@ -24,6 +28,11 @@ export default defineConfig({
     [process.env.CI ? 'github' : 'list'],
     ...(report ? [['json', { outputFile: report }] as const] : []),
   ],
-  use: { baseURL, trace: 'retain-on-failure' },
+  use: {
+    baseURL,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    launchOptions: { args: LOCAL_ONLY },
+  },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 })

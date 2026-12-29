@@ -48,6 +48,8 @@ SPECS = {
                "  await expect(b.locator('main')).toContainText('who=user_b')\n  await look(a, 'me')\n})\n",
     "session-console": HEAD + "test('session-console', async ({ openAs, look }) => {\n  const a = await openAs('user_a')\n"
                        "  await a.goto('/console')\n  await look(a, 'me')\n})\n",
+    "session-early": HEAD + "test('session-early', async ({ openAs }) => {\n  const a = await openAs('user_a')\n  await a.goto('/ok')\n"
+                     "  await expect(a.locator('h1')).toHaveText('no', { timeout: 100 })\n})\n",
     "nosession": HEAD + "test('nosession', async ({ openAs, look }) => {\n  await look(await openAs('user_z'), 'a')\n})\n",
 }
 
@@ -152,6 +154,16 @@ class Helper(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)   # so scripts/journeys.sh has to read the report
         self.assertEqual(json.loads((self.tmp / "skip.json").read_text())["stats"]["skipped"], 1)
 
+    def test_a_journey_that_fails_before_it_looks_keeps_a_screenshot(self):
+        self.assertTrue([p for p in (self.web / "test-results/journeys").rglob("*.png") if "session-early" in str(p)])
+
+    def test_the_product_is_only_looked_for_on_this_computer(self):
+        """An IPv6 listener or a proxy must not get the sign-in."""
+        port = self.server.server_address[1]
+        r = self.play("zz-selftest-clean", E2E_BASE_URL="http://app.localtest.me:%d" % port, http_proxy="http://127.0.0.1:9",
+                      HTTP_PROXY="http://127.0.0.1:9")
+        self.assertEqual(r.returncode, 0, r.stdout)
+
     def test_it_never_runs_with_the_passwords_or_without_an_address(self):
         for env, needle in (({"E2E_USERS_FILE": "/x"}, "E2E_USERS_FILE"), ({"E2E_SESSION_DIR": None}, "E2E_SESSION_DIR"),
                             ({"E2E_BASE_URL": None}, "E2E_BASE_URL")):
@@ -231,7 +243,7 @@ class Script(unittest.TestCase):
 
     def journeys(self, *names):
         for n in names:
-            (self.product / "apps/web/e2e/journeys" / (n + ".spec.ts")).write_text("")
+            (self.product / "apps/web/e2e/journeys" / (n + ".spec.ts")).write_text(HEAD)
 
     def cfg(self, **values):
         values.setdefault("report", report(**{"AT-001-see-items": "expected", "companies": "expected"}))
@@ -289,7 +301,42 @@ class Script(unittest.TestCase):
         self.cfg(port="127.0.0.1:18080")
         self.assertIn("port 8080", self.run_("ci", rc=2))
         self.assertFalse(self.ran("secret"))
-        self.run_("ci", PAVEDLINE_GATEWAY_PORT="18080")
+        # The app and Logto answer on 8080 only: another port that is ours says nothing about who gets the passwords.
+        self.assertIn("port 8080", self.run_("ci", rc=2, PAVEDLINE_GATEWAY_PORT="18080"))
+        self.assertFalse(self.ran("secret"))
+
+    def test_the_passwords_are_read_after_the_installs(self):
+        self.run_("ci")
+        lines = [c["line"] for c in self.calls]
+        self.assertGreater(next(i for i, x in enumerate(lines) if "secret" in x),
+                           next(i for i, x in enumerate(lines) if "playwright install" in x))
+
+    def test_a_test_that_would_not_run_is_refused(self):
+        folder = self.product / "apps/web/e2e/journeys"
+        (folder / "sub").mkdir()
+        for name in ("AT-002-x.test.ts", "AT-002-x.spec.tsx", "sub/AT-002-x.spec.ts", "AT-002-x.spec.js"):
+            (folder / name).write_text(HEAD)
+            last = self.run_("ci", rc=1)
+            self.assertRegex(last, "^journeys FAILED: .*" + re.escape(name))
+            self.assertFalse(self.ran("secret"))
+            (folder / name).unlink()
+
+    def test_a_journey_without_the_helper_is_refused(self):
+        self.journeys("AT-002-x")
+        (self.product / "apps/web/e2e/journeys/AT-002-x.spec.ts").write_text("import { test } from '@playwright/test'\n")
+        self.assertRegex(self.run_("ci", rc=1), r"^journeys FAILED: .*AT-002-x\.spec\.ts.*journey")
+        self.assertFalse(self.ran("secret"))
+
+    def test_a_journey_that_is_expected_to_fail_is_a_failure(self):
+        r = report(**{"AT-001-see-items": "expected", "companies": "expected"})
+        r["suites"][0]["suites"][0]["specs"][0]["tests"][0]["expectedStatus"] = "failed"
+        self.cfg(report=r)
+        self.assertRegex(self.run_("ci", rc=1), r"^journeys FAILED: AT-001-see-items\.spec\.ts ")
+
+    def test_a_space_in_a_file_name(self):
+        self.journeys("AT-002-see all")
+        self.cfg(report=report(**{"AT-001-see-items": "expected", "companies": "expected", "AT-002-see all": "expected"}))
+        self.assertEqual(self.run_("ci"), "journeys passed: 3")
 
     def test_usage(self):
         for args in ((), ("ci", "x"), ("Bad_Name",), ("ci", "--only"), ("ci", "--only", "AT-1"), ("ci", "--only", "../x"), ("ci", "--nope")):
@@ -385,6 +432,13 @@ class Files(unittest.TestCase):
         for needle in ("retries: 0", "globalTimeout: 600_000", "workers: 2", "'retain-on-failure'", "E2E_USERS_FILE",
                        "testDir: './e2e/journeys'"):
             self.assertIn(needle, t)
+
+    def test_both_runs_go_to_this_computer_and_keep_their_files_apart(self):
+        for name, out in (("signin", "./test-results/signin"), ("journeys", "./test-results/journeys")):
+            t = (WEB / ("playwright.%s.config.ts" % name)).read_text()
+            self.assertIn("--host-resolver-rules=MAP *.localtest.me 127.0.0.1", t)
+            self.assertIn("--no-proxy-server", t)
+            self.assertIn("outputDir: '%s'" % out, t)
 
     def test_the_other_browser_tests_leave_the_journeys_alone(self):
         self.assertIn("'**/journeys/**'", (WEB / "playwright.config.ts").read_text())

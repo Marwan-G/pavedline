@@ -5,11 +5,12 @@
 #
 # scripts/deploy_local.sh runs it last. Two steps, because a trace records everything the browser sends:
 #   1. sign in (playwright.signin.config.ts): knows the passwords, keeps nothing of a failed run, saves a session per user
-#   2. the journeys (playwright.journeys.config.ts, apps/web/e2e/journeys/): only the sessions; keeps screenshots, and the
-#      trace of a failure, in apps/web/test-results/journeys (not in git; a trace can hold the session of a test user)
+#   2. the journeys (playwright.journeys.config.ts, apps/web/e2e/journeys/*.spec.ts): only the sessions; keeps screenshots,
+#      and the trace of a failure, in apps/web/test-results/journeys (not in git; a trace holds the session of a test user)
 # Passwords and sessions are in a private temporary folder that is removed at the end, also after a failure or Ctrl-C.
 # Local only: it refuses any other kubeconfig context. The last line is `journeys passed: <n>` (exit 0) or
-# `journeys FAILED: <why>` (exit 1); a wrong call or a refusal is exit 2.
+# `journeys FAILED: <why>` (exit 1); a wrong call or a refusal is exit 2. A product without journeys: `journeys: sign-in
+# only, no journeys written yet` (exit 0).
 # PAVEDLINE_PLAYWRIGHT_DEPS=1 also installs the system packages Chromium needs (a new Linux machine, CI).
 set -euo pipefail
 
@@ -29,13 +30,13 @@ current="$(kubectl config current-context 2>/dev/null || true)"
 if [ "$current" != "$CTX" ]; then
   echo "error: refusing to run: the current kubeconfig context is '${current:-none}', not ${CTX}" >&2; exit 2
 fi
-if ! kubectl --context "$CTX" get nodes -o name 2>/dev/null | grep -Eq "(^|/)${NODE}$"; then
+if ! kubectl --context "$CTX" --request-timeout=30s get nodes -o name 2>/dev/null | grep -Eq "(^|/)${NODE}$"; then
   echo "error: refusing to run: context ${CTX} does not point at the kind node ${NODE}" >&2; exit 2
 fi
-# app.localtest.me is this computer: another local product may hold the port, and would get the passwords.
-PORT="${PAVEDLINE_GATEWAY_PORT:-8080}"
-if ! docker port "$NODE" 30080/tcp 2>/dev/null | grep -Eq ":${PORT}$"; then
-  echo "error: refusing to run: port ${PORT} of this computer does not lead to ${NODE}" >&2; exit 2
+# The app and Logto answer on http://*.localtest.me:8080, which is this computer: another local product may hold the port,
+# and would get the passwords.
+if ! docker port "$NODE" 30080/tcp 2>/dev/null | grep -Eq ":8080$"; then
+  echo "error: refusing to run: port 8080 of this computer does not lead to ${NODE}" >&2; exit 2
 fi
 
 fail() { echo "journeys FAILED: $1"; exit 1; }
@@ -43,11 +44,16 @@ fail() { echo "journeys FAILED: $1"; exit 1; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 KEPT="apps/web/test-results/journeys"
+# A test that this script would not run, or that does not have the checks of the helper, must not look like a passed one.
+strays="$(cd apps/web/e2e/journeys 2>/dev/null && find . -type f \( -name '*.spec.*' -o -name '*.test.*' \) | grep -Ev '^\./[^/]*\.spec\.ts$' || true)"
+if [ -n "$strays" ]; then fail "only apps/web/e2e/journeys/<name>.spec.ts runs; rename or move: ${strays//$'\n'/, }"; fi
 FILES=""
 START="$ONLY"   # how the wanted file names start: AT-001- (never AT-0010-), companies.
 case "$ONLY" in AT-*) START="${ONLY}-" ;; companies) START="companies." ;; esac
 for f in apps/web/e2e/journeys/"${START}"*spec.ts; do
-  if [ -e "$f" ]; then FILES="${FILES}${f##*/}"$'\n'; fi
+  if [ ! -e "$f" ]; then continue; fi
+  grep -Eq "from ['\"]\./journey['\"]" "$f" || fail "${f##*/} must import test from './journey'"
+  FILES="${FILES}${f##*/}"$'\n'
 done
 if [ -n "$ONLY" ] && [ -z "$FILES" ]; then fail "there is no apps/web/e2e/journeys/${START}*spec.ts"; fi
 
@@ -56,6 +62,14 @@ PNPM="$(sed -n 's/.*"packageManager": *"pnpm@\([0-9.]*\).*/\1/p' package.json)"
 pnpm() {
   if [ "$(command pnpm --version 2>/dev/null || true)" = "$PNPM" ]; then command pnpm "$@"; else npx --yes "pnpm@${PNPM}" "$@"; fi
 }
+
+# The slow part first: the passwords are on disk only while the browser signs in.
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+pnpm install --frozen-lockfile --filter "@app/web..." </dev/null || fail "the packages of the web app could not be installed (see above)"
+deps=""
+if [ "${PAVEDLINE_PLAYWRIGHT_DEPS:-0}" = 1 ]; then deps="--with-deps"; fi
+# shellcheck disable=SC2086
+pnpm --filter @app/web exec playwright install $deps chromium </dev/null || fail "the test browser (Chromium) could not be installed (see above)"
 
 umask 077
 PRIVATE="$(mktemp -d "${TMPDIR:-/tmp}/journeys.XXXXXX")"
@@ -74,15 +88,9 @@ if not json.loads(text):
     sys.exit(1)
 sys.stdout.write(text)
 PY
-kubectl --context "$CTX" -n logto get secret test-users -o 'jsonpath={.data.users\.json}' 2>/dev/null \
+kubectl --context "$CTX" --request-timeout=30s -n logto get secret test-users -o 'jsonpath={.data.users\.json}' 2>/dev/null \
   | python3 -c "$USERS_PY" > "$USERS" 2>/dev/null \
   || fail "the test users (Secret logto/test-users) could not be read; scripts/deploy_local.sh ${PROJECT} creates them"
-
-pnpm install --frozen-lockfile --filter "@app/web..." || fail "the packages of the web app could not be installed (see above)"
-deps=""
-if [ "${PAVEDLINE_PLAYWRIGHT_DEPS:-0}" = 1 ]; then deps="--with-deps"; fi
-# shellcheck disable=SC2086
-pnpm --filter @app/web exec playwright install $deps chromium || fail "the test browser (Chromium) could not be installed (see above)"
 
 # DEBUG and PWDEBUG would make Playwright print what it types.
 unset DEBUG PWDEBUG E2E_USERS_FILE
@@ -98,10 +106,10 @@ fi
 rc=0
 E2E_REPORT="$REPORT" pnpm --filter @app/web exec playwright test -c playwright.journeys.config.ts ${START:+"journeys/${START}"} || rc=$?
 
-# Playwright calls a skipped test a success, and says nothing about a file without tests. Here every file must have passed.
+# Playwright calls a skipped test and one marked test.fail() a success, and says nothing about a file without tests. Here every file must have passed.
 read -r -d '' REPORT_PY <<'PY' || true
 import json, os, sys
-path, wanted, rc, kept = sys.argv[1], sys.argv[2].split(), int(sys.argv[3]), sys.argv[4]
+path, wanted, rc, kept = sys.argv[1], sys.argv[2].splitlines(), int(sys.argv[3]), sys.argv[4]
 try:
     data = json.load(open(path))
 except (OSError, ValueError):
@@ -113,7 +121,7 @@ def walk(suite):
     for spec in suite.get("specs", []):
         name = os.path.basename(spec["file"])
         for test in spec["tests"]:
-            if test["status"] == "expected":
+            if test["status"] == "expected" and test.get("expectedStatus", "passed") == "passed":
                 good[name] = good.get(name, 0) + 1
             else:
                 bad.add(name)
