@@ -343,7 +343,11 @@ class Journeys(LogtoCase):
 
     def test_they_run_last_and_the_verdict_says_so(self):
         self.product()
-        r = self.deploy("--check", "http app.localtest.me /healthz 200")
+        rules = json.loads((self.stub / "rules.json").read_text())
+        (self.stub / "rules.json").write_text(json.dumps([{"tool": "kubectl", "match": "deployment/web", "stdout": "1"}] + rules))
+        # A kubectl check, not an http one: http would ask whatever really holds port 8080 on this computer.
+        r = self.deploy("--check", "kubectl-get web deployment/web --jsonpath={.status.readyReplicas} --equals=1")
+        self.assertTrue(any("deployment/web" in x for x in self.log_lines()[:-1]), self.log_lines())
         self.assertEqual(self.log_lines()[-1], "journeys ci")
         self.assertEqual(self.ran(), ["journeys ci"])
         self.assertRegex(r.stdout, r"(?m)^verified \(local\): .*, browser tests passed$")
