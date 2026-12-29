@@ -35,10 +35,9 @@ Then type:
 The page above opens on your computer. Select any block to see what it is and why it is there, keep or change the
 choices, and approve. Until you do, nothing more is installed.
 
-Already started with an older version? [Upgrade your project](docs/install.md#update-pavedline-and-a-project-you-already-started).
+Already started with an older version? [Upgrade your project](docs/install.md#update-pavedline-and-a-project-you-already-started). Not working? [Install help](docs/install.md).
 
 It is free and open source. Pavedline collects nothing. Every answer stays in your own repository.
-Something not working? See [install](docs/install.md).
 
 ## Coming in the next release: a product that tests itself
 
@@ -47,9 +46,14 @@ Something not working? See [install](docs/install.md).
   browser error or a common accessibility problem, the deploy is not verified, and a screenshot shows where it failed.
 - **Sign-in that already works.** Two test companies are waiting at your first local deploy, each with its own user, so
   you can try your features as two different customers. No account to open, no keys to copy.
+- **It asks you less.** Signing in, clicking and looking at your local app is Claude's work now. Your list keeps only what
+  needs you: accounts, money, keys, approvals, going live and taste.
+- **Code from current documentation.** Claude checks the docs of the version you installed, or the library's own website,
+  before it writes code. [Context7](docs/install.md) is an optional extra.
 
-Both come with new products that use the starter's API, web app and Logto, the default. **Planned after that:** design in
-[Penpot](https://github.com/penpot/penpot), open source and on your own computer, with Figma as the paid choice.
+The first two need the starter's API, web app and Logto, the default. Already building? `/pavedline:upgrade` offers them as
+one piece of work. **Planned next:** design in [Penpot](https://github.com/penpot/penpot), open source and on your own
+computer, with Figma as the paid choice.
 
 ## What makes it different
 
@@ -80,8 +84,7 @@ each lesson into something that lasts:
 | an idea for the product or the process | a **proposal** that waits for your decision |
 | not worth keeping | dropped, with the reason written down |
 
-You approve every one. The rules are plain files in your repository, where new sessions and new teammates find them.
-[How it works](docs/steps/11-learn.md).
+You approve every one. The rules are plain files in your repository. [How it works](docs/steps/11-learn.md).
 
 ## Commands
 
@@ -136,8 +139,7 @@ customer's data? What happens when the database dies, and who finds out? That is
 > — [Hacker News, 2026](https://news.ycombinator.com/item?id=47169540)
 
 There are excellent skills and agents for Claude Code, and Pavedline builds on some of them. What was missing is the
-road between them: one path from the first idea to a product people pay for. Pavedline is that road. It comes from
-running a real production platform, and from the places where that went wrong.
+road between them, from the first idea to a product people pay for. It comes from running a real production platform.
 
 ## What we believe
 
@@ -148,8 +150,7 @@ Kubernetes, Argo CD, Helm and PostgreSQL run on your computer from the first dep
 base stack is up in about a minute. Your first cloud bill comes after the product works.
 
 **Git is the only door.**
-Once a cluster is set up, your apps reach it only through Git, on your laptop and in the cloud. Every change has an
-author, a reason and a way back.
+Once a cluster is set up, your apps reach it only through Git. Every change has an author, a reason and a way back.
 
 **Every limit is written down.**
 One guardrails file lists each security rule, limit and timeout, where it is enforced, and the test that proves it. A
@@ -163,8 +164,7 @@ really shows up. At launch you already know what to watch.
 PostgreSQL itself refuses to show one customer's rows to another, and a test tries to get in before API code can merge.
 
 **Nobody reviews their own work.**
-The agent that writes the code never approves it. A second agent sees only the code. On risky changes, a third one tries
-to break it.
+The agent that writes the code never approves it. A second agent sees only the code. On risky changes, a third attacks it.
 
 **A backup counts once it has been restored.**
 Restoring is practised before launch, and the launch checklist blocks "go live" until it has passed.
