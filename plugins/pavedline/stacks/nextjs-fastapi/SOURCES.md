@@ -2,9 +2,9 @@
 
 Checked 2026-11-09; the Next.js, Expo, React Native and ESLint rows were raised on 2026-12-12 for security fixes. Every
 pin is exact (no `^` or `~`) and was at least two weeks old on the day it was set, except where a row says otherwise.
-`cross-spawn` is 7.1.1 (2026-11-28). Overridden in `pnpm-workspace.yaml`: `glob` 14.0.6 (2026-11-12), `minimatch` 11.0.9
-(2026-11-16; known and open: one low advisory, fixed in 11.0.10 of 2026-11-30) and `test-exclude` 8.0.0 (2026-02-22). `pnpm-workspace.yaml` sets `minimumReleaseAge: 20160` (minutes), so pnpm refuses
-any transitive package younger than 14 days when it writes `pnpm-lock.yaml` (the install prints "Lockfile passes
+`cross-spawn` is 7.1.1 (2026-11-28). Overridden in `pnpm-workspace.yaml`: `glob` 14.0.6 (2026-11-12), `minimatch` 11.0.10
+(2026-11-30), `test-exclude` 8.0.0 (2026-02-22) and `node-forge` 1.5.0 (2026-12-27; younger than 14 days when set on 2026-12-29, a named exception, because every older version has a known advisory). `pnpm-workspace.yaml` sets `minimumReleaseAge: 20160` (minutes), so pnpm refuses
+any transitive package younger than 14 days (except the named `node-forge` 1.5.0) when it writes `pnpm-lock.yaml` (the install prints "Lockfile passes
 supply-chain policies"; vite 8.3.5, pulled in by vitest, was checked by hand). These are facts at a date: re-check
 before bumping. The Python side is in `skills/fastapi-service/references/sources.md`.
 

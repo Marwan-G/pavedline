@@ -1,6 +1,6 @@
 # Sources and pins for mobile-build
 
-Checked 2026-11-09; the Expo, React Native, Jest preset and ESLint rows were raised on 2026-12-12. Every pin is exact (no `^` or `~`) and was at least two weeks old on the day it was set; `pnpm-workspace.yaml` `minimumReleaseAge: 20160` makes pnpm refuse a younger transitive package. Facts at a date: re-check before bumping. The whole stack's pin table is `stacks/nextjs-fastapi/SOURCES.md`.
+Checked 2026-11-09; the Expo, React Native, Jest preset and ESLint rows were raised on 2026-12-12. Every pin is exact (no `^` or `~`) and was at least two weeks old on the day it was set; `pnpm-workspace.yaml` `minimumReleaseAge: 20160` makes pnpm refuse a younger transitive package (one named exception: `node-forge` 1.5.0). Facts at a date: re-check before bumping. The whole stack's pin table is `stacks/nextjs-fastapi/SOURCES.md`.
 
 ## Expo SDK and its table
 
