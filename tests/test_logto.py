@@ -241,7 +241,8 @@ class SignInChoice(unittest.TestCase):
     OWN = ("lib/signin.ts", "lib/signin.test.ts", "app/session-bar.tsx", "app/auth/sign-in/route.ts",
            "app/auth/callback/route.ts", "app/auth/sign-out/route.ts", "app/auth/failed/page.tsx", "app/auth/auth.test.ts",
            "playwright.signin.config.ts", "e2e/signin.ts", "e2e/signin.cluster.spec.ts",
-           "e2e/session.cluster.spec.ts", "e2e/journeys/journey.ts", "playwright.journeys.config.ts")
+           "e2e/session.cluster.spec.ts", "e2e/journeys/journey.ts", "playwright.journeys.config.ts",
+           "../../scripts/journeys.sh")
 
     def web(self, *args, surfaces="api,web"):
         tmp = tempfile.mkdtemp()

@@ -11,6 +11,7 @@ export default defineConfig({
   testMatch: '*.cluster.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  globalTimeout: 300_000,
   reporter: process.env.CI ? 'github' : 'list',
   // Nothing of a failed run is kept: a trace, a screenshot and even the page description hold the typed password.
   preserveOutput: 'never',
