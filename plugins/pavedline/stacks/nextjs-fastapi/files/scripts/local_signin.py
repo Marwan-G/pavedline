@@ -42,7 +42,9 @@ LOGTO_VERSION = "1.47.0"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOGTO_HOST = "auth.localtest.me:8080"
 API_RESOURCE = "http://api.localtest.me:8080"
+# pavedline-begin: web
 WEB_URL = "http://app.localtest.me:8080"
+# pavedline-end
 WEBHOOK_URL = "http://app-api-api.api.svc.cluster.local/webhooks/logto"
 MANAGEMENT_API = "https://default.logto.app/api"
 SETUP_APP_ID = "pavedlinelocalsetup"
@@ -155,12 +157,13 @@ class Kube:
         if r.returncode != 0:
             fail(f"could not write Secret {namespace}/{name}: {r.stderr.strip()}")
 
-    def sql(self, database: str, role: str, secret: str, text: str) -> subprocess.CompletedProcess[str]:
-        """Run SQL in the primary database pod as `role`, never as superuser. The password (the first line)
-        and the text travel on stdin, so no value is ever an argument."""
-        password = self.secret("postgres", secret).get("password", "")
+    def sql(self, database: str, role: str, login: str, text: str) -> subprocess.CompletedProcess[str]:
+        """Run SQL in the primary database pod as `role`, never as superuser. `login` names the Secret that
+        holds the role's password. The password (the first line) and the text travel on stdin, so no value is
+        ever an argument."""
+        password = self.secret("postgres", login).get("password", "")
         if not SAFE.fullmatch(password):
-            fail(f"Secret postgres/{secret} has no password this script can use (letters, digits, - and _)")
+            fail(f"Secret postgres/{login} has no password this script can use (letters, digits, - and _)")
         selector = "cnpg.io/cluster=db,cnpg.io/instanceRole=primary"
         path = "jsonpath={.items[0].metadata.name}"
         pod = self.run("-n", "postgres", "get", "pods", "-l", selector, "-o", path).stdout.strip()
@@ -318,6 +321,7 @@ def management_access(kube: Kube, logto: Logto) -> None:
     logto.sign_in(SETUP_APP_ID, secret)
 
 
+# pavedline-begin: web
 def web_app(kube: Kube, logto: Logto) -> None:
     metadata = {"redirectUris": [f"{WEB_URL}/auth/callback"], "postLogoutRedirectUris": [f"{WEB_URL}/"]}
     app = logto.ensure(
@@ -335,6 +339,7 @@ def web_app(kube: Kube, logto: Logto) -> None:
     kube.save_secret("web", "web-signin", values, reader=READERS["web", "web-signin"])
 
 
+# pavedline-end
 def test_users(kube: Kube, logto: Logto) -> None:
     role = logto.ensure(
         "/organization-roles",
@@ -400,8 +405,10 @@ def identity(kube: Kube) -> None:
         logto = Logto(forward)
         management_access(kube, logto)
         logto.ensure("/resources", "indicator", {"name": "api", "indicator": API_RESOURCE})
+        # pavedline-begin: web
         if (ROOT / "apps/web").is_dir():
             web_app(kube, logto)
+        # pavedline-end
         test_users(kube, logto)
         sign_in_page_and_webhook(kube, logto)
     names = ", ".join(u for u, _ in TEST_USERS)

@@ -73,6 +73,16 @@ class StarterScript(unittest.TestCase):
         run = t.split("run_cluster() {")[1]
         self.assertLess(run.index("step cluster-deploy"), run.index("step cluster-signin c_signin"))
 
+    def test_every_deploy_has_a_git_identity(self):
+        # a CI runner has none, and deploy_local.sh makes a commit
+        bodies = re.findall(r"(?ms)^(\w+)\(\) \{\n(.*?)^\}", SCRIPT.read_text())
+        deploys = {n: b for n, b in bodies if '"$T/scripts/deploy_local.sh"' in b}
+        self.assertEqual({"c_deploy", "c_signin"}, set(deploys))
+        for name, body in deploys.items():
+            with self.subTest(name):
+                self.assertLess(-1, body.find("git_identity"))
+                self.assertLess(body.index("git_identity"), body.index("deploy_local.sh"))
+
     def test_native_builds_are_not_in_the_script(self):
         t = SCRIPT.read_text()
         self.assertNotIn("gradlew", t)
