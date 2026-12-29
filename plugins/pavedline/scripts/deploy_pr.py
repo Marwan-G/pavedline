@@ -28,6 +28,7 @@ QUERY = """query($owner: String!, $name: String!, $number: Int!) {
     author { login } isCrossRepository body
     userContentEdits(first: 100) { totalCount nodes { editor { login } } } } } }"""
 FIELD = "Post-deploy check:"
+MAX_LINE = 600
 
 
 def read_pr(repo, number):
@@ -46,7 +47,9 @@ def why_ask(me, pr):
         return "written by %s" % (author or "an unknown author")
     if pr["isCrossRepository"] is not False:
         return "from a fork"
-    edits = pr["userContentEdits"] or {"totalCount": 0, "nodes": []}
+    edits = pr["userContentEdits"]
+    if not edits:
+        return "read without its edit history"
     editors = [((e or {}).get("editor") or {}).get("login") for e in edits["nodes"]]
     others = sorted({e or "an unknown account" for e in editors if e != me})
     if others:
@@ -71,6 +74,8 @@ def check_lines(body):
             break
         if line:
             out.append(line)
+    if max(map(len, out), default=0) > MAX_LINE:   # a person must see all of what runs
+        raise ValueError("a line is longer than %d characters" % MAX_LINE)
     if not out:
         raise ValueError("the `%s` field is empty" % FIELD)
     return out
@@ -97,7 +102,7 @@ def main(argv=None):
         return 1
     print("checks of pull request %s:" % args.pr)
     for line in lines:
-        print("  " + _common.clean(line, 600))
+        print("  " + _common.clean(line, MAX_LINE))
     code = hashlib.sha256("\n".join(lines).encode("utf-8", "replace")).hexdigest()[:12]
     if ask and args.approved != code:
         print("not run: the text was %s. A person reads the lines above; after their go, add: --approved %s" % (ask, code))

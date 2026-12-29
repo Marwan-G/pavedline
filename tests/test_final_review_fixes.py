@@ -267,23 +267,25 @@ class Guard(unittest.TestCase):
     def test_deploy_local_is_blocked_outside_a_kind_pavedline_context(self):
         for cmd in ("scripts/deploy_local.sh demo", "./scripts/deploy_local.sh demo --apps api",
                     "bash scripts/deploy_local.sh demo", "cd x && sh ./scripts/deploy_local.sh demo",
-                    "/abs/path/scripts/deploy_local.sh demo"):
+                    "/abs/path/scripts/deploy_local.sh demo", "python3 /p/scripts/deploy_pr.py 12 demo",
+                    "python3.14 -I '/p/scripts/deploy_pr.py' 12 demo", "/p/scripts/deploy_pr.py 12 demo"):
             r = self.run_guard(cmd, "prod-cluster")
             self.assertEqual(r.returncode, 2, (cmd, r.stderr))
             self.assertIn("Blocked", r.stderr)
             self.assertEqual(self.run_guard(cmd, "").returncode, 2, cmd)
 
     def test_deploy_local_is_allowed_on_the_kind_context(self):
-        for cmd in ("scripts/deploy_local.sh demo", "bash scripts/deploy_local.sh demo --check 'http a.localtest.me / 200'"):
+        for cmd in ("scripts/deploy_local.sh demo", "python3 /p/scripts/deploy_pr.py 12 demo", "bash scripts/deploy_local.sh demo --check 'http a.localtest.me / 200'"):
             r = self.run_guard(cmd, "kind-pavedline-demo")
             self.assertEqual(r.returncode, 0, (cmd, r.stderr))
 
     def test_deploy_local_with_a_custom_kubeconfig_is_blocked(self):
+        self.assertEqual(self.run_guard("KUBECONFIG=/x/y python3 /p/scripts/deploy_pr.py 12 demo", "kind-pavedline-demo").returncode, 2)
         r = self.run_guard("KUBECONFIG=/x/y scripts/deploy_local.sh demo", "kind-pavedline-demo")
         self.assertEqual(r.returncode, 2, r.stderr)
 
     def test_other_script_names_are_untouched(self):
-        for cmd in ("scripts/deploy_local.shx demo", "cat scripts/deploy_local.sh", "ls scripts"):
+        for cmd in ("scripts/deploy_local.shx demo", "cat scripts/deploy_local.sh", "cat scripts/deploy_pr.py", "python3 -m unittest tests.test_deploy_pr", "ls scripts"):
             self.assertEqual(self.run_guard(cmd, "prod-cluster").returncode, 0, cmd)
 
 

@@ -90,6 +90,21 @@ class DeployPr(unittest.TestCase):
         for pr in ("0", "-1", "12;id", "x"):
             self.assertEqual(self.go(pr=pr)[0].returncode, 2, pr)
 
+    def test_a_person_sees_the_whole_line_or_none(self):
+        self.answer("Post-deploy check: http app.localtest.me " + "'" * 606 + "/hidden 200", author="someone")
+        r, argv = self.go()
+        self.assertEqual((r.returncode, argv), (1, None))
+        self.assertNotIn("--approved", r.stdout)
+
+    def test_no_edit_history_asks(self):
+        self.answer("Post-deploy check: http app.localtest.me /healthz 200")
+        f = self.tmp / "answer"
+        data = json.loads(f.read_text())
+        data["data"]["repository"]["pullRequest"]["userContentEdits"] = None
+        f.write_text(json.dumps(data))
+        r, argv = self.go()
+        self.assertEqual((r.returncode, argv), (3, None))
+
     def test_nothing_to_deploy(self):
         self.answer("Post-deploy check: none: no image, no sync")
         r, argv = self.go()

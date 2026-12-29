@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse guard: only the disposable local kind-pavedline-* cluster may be changed."""
 import os
+import re
 import subprocess
 import sys
 
@@ -96,17 +97,18 @@ def mutating(tool, pos):
 
 
 SHELLS = {"bash", "sh", "zsh", "dash"}
+DEPLOYS = {"deploy_local.sh", "deploy_pr.py"}
 
 
 def runs_deploy_local(verb, args):
-    """Is this `deploy_local.sh` itself or a shell given it as the script?"""
-    if verb == "deploy_local.sh":
+    """Is this `deploy_local.sh`, or `deploy_pr.py` which starts it: itself, or a shell or Python given it as the script?"""
+    if verb in DEPLOYS:
         return True
-    if verb in SHELLS:
+    if verb in SHELLS or re.fullmatch(r"python[0-9.]*", verb):
         for a in args:
             if a.startswith("-"):
                 continue
-            return os.path.basename(a).lower() == "deploy_local.sh"
+            return os.path.basename(a).lower() in DEPLOYS
     return False
 
 
