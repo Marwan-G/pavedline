@@ -4,7 +4,7 @@ Starts when `STATE.md` says `STEP: 9` and you type `/pavedline-next`. Skill: `qu
 
 ## What it is for
 
-Building one approved slice of the wave through five gates, in order: TDD, code review, security review (plus an adversarial review when the slice touches risky ground), verification, merge. The builder works alone in its own git worktree; reviewers read the diff and the scanner output, never the builder's summary.
+Building one approved slice of the wave through five gates, in order: TDD, code review, security review (plus an adversarial review when the slice touches risky ground), verification, merge. The builder works alone in its own git worktree; reviewers read the diff and the scanner output, never the builder's summary. An acceptance test on a web screen also becomes a journey: a browser test, written before the screen, that signs in and does what the test says (products with the web app and Logto).
 
 ## What you will be asked
 

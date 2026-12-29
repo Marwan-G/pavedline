@@ -35,17 +35,21 @@ Then type:
 The page above opens on your computer. Select any block to see what it is and why it is there, keep or change the
 choices, and approve. Until you do, nothing more is installed.
 
-Already started with an older version? [Upgrade your project](docs/install.md#update-pavedline-and-a-project-you-already-started) and
-go on where you stopped.
+Already started with an older version? [Upgrade your project](docs/install.md#update-pavedline-and-a-project-you-already-started).
 
 It is free and open source. Pavedline collects nothing. Every answer stays in your own repository.
 Something not working? See [install](docs/install.md).
 
-## Coming in the next release: sign-in that already works
+## Coming in the next release: a product that tests itself
 
-Real sign-in, not a placeholder. At your first local deploy (step 10), open the app on your laptop and choose "Sign in".
-Two test companies are waiting, each with its own user, so you can try your first feature as two different customers. No
-account to open, no keys to copy. It comes with new products that use the starter's API, web app and Logto, the default.
+- **Stop clicking through your own app.** After every local deploy, a real browser signs in and walks through your web
+  app. Claude writes each walk together with the feature. A broken screen, a browser error or a common accessibility
+  problem means the deploy is not verified, and a screenshot and a trace show where it failed.
+- **Sign-in that already works.** Two test companies are waiting at your first local deploy, each with its own user, so
+  you can try your features as two different customers. No account to open, no keys to copy.
+
+Both come with new products that use the starter's API, web app and Logto, the default. **Planned after that:** design in
+[Penpot](https://github.com/penpot/penpot), open source and on your own computer, with Figma as the paid choice.
 
 ## What makes it different
 
@@ -206,10 +210,9 @@ Other tools do that well. Windows is not supported yet.
 ## Where it stands
 
 The latest release is **v0.2.2**: every step from the first question to production. On every pull request, CI builds a
-starter product and deploys its API, web app and website to local Kubernetes. For the next release, it also signs in
-there with a real browser, as a user of each test company. No product has gone all the way to a live cloud with it yet,
-and we say so in the [known limits](CHANGELOG.md). Be one of the first, and
-[tell us what breaks](https://github.com/Marwan-G/pavedline/issues/new/choose).
+starter product and deploys its API, web app and website to local Kubernetes. For the next release, a real browser also
+signs in there and tests an example feature. No product has gone all the way to a live cloud with it yet, and we say so
+in the [known limits](CHANGELOG.md). Be one of the first, and [tell us what breaks](https://github.com/Marwan-G/pavedline/issues/new/choose).
 
 ## Read more
 

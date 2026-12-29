@@ -6,7 +6,9 @@
 | **v0.2** | steps 4–12: design, build with five gates, the starter product, deploy to local, production, then the Grow loop · the blueprint page · guardrails · the optional cockpit pane | released |
 | **v0.2.1** | work that ends: one piece per session, `/pavedline-next`, limits on waves and fixes · agent names · upgrade of a started project · Logto as the default sign-in | released |
 | **v0.2.2** | security updates in the starter product · a README that lists the commands and shows how to continue and save tokens | released |
-| **v1.0** | a real product built with Pavedline has completed every step and runs in a live cloud | next |
+| **next release** | sign-in that works after the first local deploy · browser tests of your features after every local deploy | being built |
+| **after it** | design in Penpot, open source, on your own computer; Figma for those who have a paid account | planned |
+| **v1.0** | a real product built with Pavedline has completed every step and runs in a live cloud | the goal |
 
 ## The flow
 

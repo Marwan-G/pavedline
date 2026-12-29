@@ -66,6 +66,11 @@ After the contract changes (step 5, or a slice that changes the API): `pnpm --fi
 **Sign-in on your machine.** `scripts/deploy_local.sh` creates two test companies with one user each
 (`test_a_member`, `test_b_member`) in the local Logto. With a web app, open http://app.localtest.me:8080 and choose "Sign in". The passwords:
 `kubectl --context kind-pavedline-<project> -n logto get secret test-users -o jsonpath='{.data.users\.json}' | base64 -d`.
+
+**The journeys.** With a web app, every local deploy ends with browser tests: they sign in as the test users and do what the
+product promises. Run them again with `scripts/journeys.sh <project>`, or one with `--only AT-001`. Screenshots, and a trace
+of each failure, are in the web app's `test-results/journeys`: git ignores it, and a trace holds the session of a test
+user, so do not share it. The first run downloads Chromium; on a new Linux machine set `PAVEDLINE_PLAYWRIGHT_DEPS=1` once.
 <!-- pavedline-end -->
 
 <!-- pavedline-begin: web,site -->
