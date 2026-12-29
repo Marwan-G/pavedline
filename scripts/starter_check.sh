@@ -7,9 +7,9 @@
 #   unit      pnpm install, lint/typecheck/test, both next builds, Playwright + axe, generated-file checks,
 #             mobile lint/types/jest + expo prebuild, api uv sync, ruff, pyright, lint-imports, pytest on a
 #             throwaway Postgres, rls_check and contract_check against the migrated database
-#   cluster   kind cluster, deploy through Argo CD, curl every hostname, sign in with a real browser as a user of each
-#             test company, tear down
-#   full      the cluster stage, without the sign-in, with the production shape of the database: three Postgres instances, backups to the
+#   cluster   kind cluster, deploy through Argo CD, which ends with the journeys (a real browser signs in as a user of
+#             each test company), curl every hostname, tear down
+#   full      the cluster stage with the production shape of the database: three Postgres instances, backups to the
 #             local S3 store (SeaweedFS, up.sh --full: cert-manager + the Barman Cloud plugin), a completed backup and
 #             the restore drill (scripts/restore_drill.sh: restore into db-restore, read a marker row back)
 #             then the three alerts (full-alerts): the checker chart is deployed against a local sink and each alert is
@@ -59,7 +59,7 @@ case "$STAGE" in
   static) for t in helm docker actionlint dot; do need "$t"; done ;;
   unit) for t in uv docker node; do need "$t"; done ;;
   cluster) for t in kind kubectl helm docker curl node; do need "$t"; done ;;
-  full) for t in kind kubectl helm docker curl; do need "$t"; done ;;
+  full) for t in kind kubectl helm docker curl node; do need "$t"; done ;;
   all) for t in uv docker node helm actionlint dot kind kubectl curl; do need "$t"; done ;;
 esac
 
@@ -274,6 +274,7 @@ run_static() {
 # ---------- 3. unit ----------
 # Outside the tree: deploy_local.sh refuses a dirty working tree.
 export PLAYWRIGHT_BROWSERS_PATH="$WORK/playwright-browsers"
+export PAVEDLINE_PLAYWRIGHT_DEPS="${STARTER_PLAYWRIGHT_DEPS:-0}"   # scripts/journeys.sh installs Chromium too
 
 u_install() { pnpm install --frozen-lockfile; }
 u_lint() { pnpm -r lint; }
@@ -402,11 +403,35 @@ git_identity() { # for the deploy commit: a CI runner has no identity of its own
   export GIT_AUTHOR_NAME=starter GIT_AUTHOR_EMAIL=starter@example.invalid
   export GIT_COMMITTER_NAME=starter GIT_COMMITTER_EMAIL=starter@example.invalid
 }
+# Two deploys. The first has no web app; then each test company gets an item. The second deploys everything and ends with
+# the product's own journeys (scripts/journeys.sh): a real browser signs in as a user of each company and looks at the
+# items. It also has to keep the users of the first one, and their passwords.
+c_deploy_api() {
+  require_kind_context "$CTX"
+  git_identity
+  "$T/scripts/deploy_local.sh" "$PROJECT" --apps postgres,logto,api | tee "$LOGS/deploy-api.out"
+  grep -q '^verified (local)' "$LOGS/deploy-api.out"
+}
+kc() { kubectl --context "$CTX" "$@"; }
+read_users() { kc -n logto get secret test-users -o jsonpath='{.data.users\.json}' | base64 -d > "$1"; }
+c_items() {
+  require_kind_context "$CTX"
+  umask 077
+  read_users "$LOGS/test-users.json"
+  local db
+  db="$(kc -n postgres get pods -l cnpg.io/cluster=db,cnpg.io/instanceRole=primary -o jsonpath='{.items[0].metadata.name}')"
+  kc -n postgres exec -i "$db" -c postgres -- psql -X -q -v ON_ERROR_STOP=1 -d app <<'SQL'
+insert into items (id, tenant_id, name, price_minor, currency)
+  select gen_random_uuid(), id, 'Item of ' || name, 100, 'EUR' from tenants where name like 'Test company %';
+SQL
+}
 c_deploy() {
   require_kind_context "$CTX"
   git_identity
   "$T/scripts/deploy_local.sh" "$PROJECT" --check "http app.localtest.me /healthz 200" | tee "$LOGS/deploy.out"
-  grep -q '^verified (local)' "$LOGS/deploy.out"
+  grep -q '^verified (local).*, browser tests passed$' "$LOGS/deploy.out"
+  read_users "$LOGS/test-users-again.json"
+  cmp "$LOGS/test-users.json" "$LOGS/test-users-again.json" || { echo "a second deploy changed the test users"; exit 1; }
 }
 c_curl() {
   python3 - "$GATEWAY_PORT" <<'PY'
@@ -428,33 +453,7 @@ sys.exit(1 if bad else 0)
 PY
 }
 
-# A real sign-in: a browser signs in as a user of each test company that scripts/local_signin.py made, on Logto's own
-# page, and sees only that company's items. Then a second deploy must keep the users and their passwords.
-c_signin() {
-  require_kind_context "$CTX"
-  umask 077
-  local users="$LOGS/test-users.json" again="$LOGS/test-users-again.json" db
-  read_users() { kc -n logto get secret test-users -o jsonpath='{.data.users\.json}' | base64 -d > "$1"; }
-  read_users "$users"
-  db="$(kc -n postgres get pods -l cnpg.io/cluster=db,cnpg.io/instanceRole=primary -o jsonpath='{.items[0].metadata.name}')"
-  kc -n postgres exec -i "$db" -c postgres -- psql -X -q -v ON_ERROR_STOP=1 -d app <<'SQL'
-insert into items (id, tenant_id, name, price_minor, currency)
-  select gen_random_uuid(), id, 'Item of ' || name, 100, 'EUR' from tenants where name like 'Test company %';
-SQL
-  local deps=""; [ "${STARTER_PLAYWRIGHT_DEPS:-0}" = 1 ] && deps="--with-deps"
-  [ -d node_modules ] || pnpm install --frozen-lockfile
-  # shellcheck disable=SC2086
-  pnpm --filter @app/web exec playwright install $deps chromium
-  E2E_BASE_URL="http://app.localtest.me:$GATEWAY_PORT" E2E_USERS_FILE="$users" \
-    pnpm --filter @app/web exec playwright test -c playwright.signin.config.ts
-  git_identity
-  "$T/scripts/deploy_local.sh" "$PROJECT" --apps logto
-  read_users "$again"
-  cmp "$users" "$again" || { echo "a second deploy changed the test users"; exit 1; }
-}
-
 # --stage full: the database is production-shaped and its backups work.
-kc() { kubectl --context "$CTX" "$@"; }
 f_instances() {
   require_kind_context "$CTX"
   kc -n postgres wait --for=condition=Ready cluster/db --timeout=600s
@@ -615,6 +614,13 @@ YAML
   echo "alerts: green, endpoint, backup and job all behaved"
 }
 
+deploy_steps() { # stops at the first failed step
+  step cluster-deploy-api c_deploy_api
+  [ $? = 0 ] || return 1
+  step cluster-items c_items
+  [ $? = 0 ] || return 1
+  step cluster-deploy c_deploy
+}
 run_cluster() {
   if kind get clusters 2>/dev/null | grep -qx "pavedline-$PROJECT"; then
     step cluster-up c_up   # fails with the explanation; nothing of ours to tear down
@@ -627,10 +633,9 @@ run_cluster() {
   if [ $? = 0 ]; then
     step cluster-verify c_verify
     if [ $? = 0 ]; then
-      step cluster-deploy c_deploy
+      deploy_steps
       if [ $? = 0 ]; then
         step cluster-curl c_curl
-        if [ "$STAGE" != full ]; then step cluster-signin c_signin; fi
         if [ "$STAGE" = full ]; then
           step full-instances f_instances
           if [ $? = 0 ]; then

@@ -1,5 +1,6 @@
 import { createApiClient } from '@app/api-client'
 import { term } from '@app/glossary'
+import Link from 'next/link'
 import { SessionBar } from '@/app/session-bar'
 import { apiInternalUrl } from '@/lib/api'
 import { getSession } from '@/lib/signin'
@@ -21,7 +22,7 @@ async function ItemList() {
     <ul>
       {data.data.map((item) => (
         <li key={item.id}>
-          {item.name}: {item.price_minor} {item.currency}
+          <Link href={`/items/${item.id}`}>{item.name}</Link>: {item.price_minor} {item.currency}
         </li>
       ))}
     </ul>

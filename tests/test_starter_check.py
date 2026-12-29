@@ -63,21 +63,38 @@ class StarterScript(unittest.TestCase):
         ):
             self.assertIn(needle, t, needle)
 
-    def test_a_real_sign_in_is_proved_after_the_deploy(self):
-        t = SCRIPT.read_text()
-        body = t.split("c_signin() {")[1].split("\n}\n")[0]
-        self.assertIn("umask 077", body)
-        self.assertIn("playwright.signin.config.ts", body)
-        self.assertIn("deploy_local.sh", body)   # a second deploy keeps the users and their passwords
-        self.assertIn('cmp "$users" "$again" ||', body)
-        run = t.split("run_cluster() {")[1]
-        self.assertLess(run.index("step cluster-deploy"), run.index("step cluster-signin c_signin"))
+    def body(self, name):
+        return SCRIPT.read_text().split(name + "() {")[1].split("\n}\n")[0]
+
+    def test_the_deploy_itself_signs_in_and_runs_the_journeys(self):
+        base, items, deploy = self.body("c_deploy_api"), self.body("c_items"), self.body("c_deploy")
+        self.assertIn("--apps postgres,logto,api", base)
+        self.assertIn("umask 077", items)
+        self.assertIn("insert into items", items)   # the journeys need an item of each company
+        self.assertIn("browser tests passed", deploy)
+        self.assertIn('cmp "$LOGS/test-users.json" "$LOGS/test-users-again.json" ||', deploy)   # the second deploy keeps the users
+
+    def test_a_failed_deploy_step_stops_the_ones_after_it(self):
+        text = SCRIPT.read_text()
+        steps = "deploy_steps() {" + self.body("\ndeploy_steps") + "\n}\n"
+        for bad, want in (("", "api items deploy ok"), ("api", "api"), ("items", "api items"), ("deploy", "api items deploy")):
+            code = 'step() { printf "%%s " "$2"; [ "$2" != "c_%s" ]; }\n%s\ndeploy_steps\nif [ $? = 0 ]; then echo ok; fi' % (bad.replace("api", "deploy_api"), steps)
+            out = subprocess.run(["bash", "-c", code], capture_output=True, text=True).stdout
+            self.assertEqual(out.replace("c_deploy_api", "api").replace("c_", "").strip(), want, bad)
+        self.assertIn("      deploy_steps\n      if [ $? = 0 ]; then", text.split("run_cluster() {")[1])
+
+    def test_the_journeys_browser_and_its_system_packages(self):
+        self.assertIn('export PAVEDLINE_PLAYWRIGHT_DEPS="${STARTER_PLAYWRIGHT_DEPS:-0}"', SCRIPT.read_text())
+        for path in (CI, FULL):
+            self.assertIn('STARTER_PLAYWRIGHT_DEPS: "1"', path.read_text(), path.name)
+            self.assertIn("actions/setup-node@", path.read_text(), path.name)
+        self.assertRegex(SCRIPT.read_text(), r"full\) for t in [^;]*\bnode\b")
 
     def test_every_deploy_has_a_git_identity(self):
         # a CI runner has none, and deploy_local.sh makes a commit
         bodies = re.findall(r"(?ms)^(\w+)\(\) \{\n(.*?)^\}", SCRIPT.read_text())
         deploys = {n: b for n, b in bodies if '"$T/scripts/deploy_local.sh"' in b}
-        self.assertEqual({"c_deploy", "c_signin"}, set(deploys))
+        self.assertEqual({"c_deploy_api", "c_deploy"}, set(deploys))
         for name, body in deploys.items():
             with self.subTest(name):
                 self.assertLess(-1, body.find("git_identity"))
