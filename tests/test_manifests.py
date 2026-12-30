@@ -31,7 +31,6 @@ class ManifestTests(unittest.TestCase):
                 "superpowers@claude-plugins-official",
                 "mattpocock-skills@claude-plugins-official",
                 "product-management@knowledge-work-plugins",
-                "figma@claude-plugins-official",
             ],
         )
 
