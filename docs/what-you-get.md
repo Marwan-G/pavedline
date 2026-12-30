@@ -119,7 +119,7 @@ One line from the API template (wrapped here; on stdout it is a single line):
 - **Steps 0–3, discover:** [start](steps/00-start.md) · [market and SEO research](steps/01-market.md) ·
   [grill](steps/02-grill.md) · [spec](steps/03-spec.md).
 - **Steps 4–7, design:** [system design](steps/04-system-design.md) · [data and API](steps/05-data-and-api.md) ·
-  [architecture](steps/06-architecture.md) · [Figma](steps/07-figma.md).
+  [architecture](steps/06-architecture.md) · [design](steps/07-design.md).
 - **Steps 8–11, deliver on local Kubernetes:** [plan](steps/08-plan.md) · [build with five gates](steps/09-build.md) ·
   [deploy to local](steps/10-deploy.md) · [learn](steps/11-learn.md), with the `nextjs-fastapi` stack pack.
 - **Build-time events:** structured JSON logs with secrets scrubbed, a register CI keeps true, and a post-deploy

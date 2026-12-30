@@ -377,7 +377,7 @@ class FinalReviewFixes(unittest.TestCase):
         for page, f in (("04-system-design.md", "04-system-design-review.md"),
                         ("05-data-and-api.md", "05-data-and-api-review.md"),
                         ("06-architecture.md", "06-architecture-review.md"),
-                        ("07-figma.md", "07-figma-review.md")):
+                        ("07-design.md", "07-design-review.md")):
             self.assertIn("docs/reviews/" + f, (ROOT / "docs/steps" / page).read_text(), page)
         self.assertIn("BACKEND-EVALUATION.md", (ROOT / "docs/steps/04-system-design.md").read_text())
         self.assertIn("`reviewer`", (ROOT / "docs/steps/04-system-design.md").read_text())
@@ -434,7 +434,7 @@ class FinalReviewFixes(unittest.TestCase):
 STEP_PAGES = {
     "04-system-design.md": "05-data-and-api.md",
     "05-data-and-api.md": "06-architecture.md",
-    "06-architecture.md": "07-figma.md",
+    "06-architecture.md": "07-design.md",
 }
 
 
@@ -443,7 +443,7 @@ class StepPagesEnd(unittest.TestCase):
         for page, nxt in STEP_PAGES.items():
             last = (ROOT / "docs/steps" / page).read_text().rstrip().splitlines()[-1]
             self.assertRegex(last, r"^Next: \[step \d+: [^\]]+\]\(%s\)\.$" % re.escape(nxt), page)
-        last = (ROOT / "docs/steps/07-figma.md").read_text().rstrip().splitlines()[-1]
+        last = (ROOT / "docs/steps/07-design.md").read_text().rstrip().splitlines()[-1]
         self.assertRegex(last, r"^Next: step 8 plans the first wave")
 
 
@@ -606,7 +606,7 @@ class Step7Figma(unittest.TestCase):
         self.assertNotRegex(t, r"figma\.com/(design|board|file)/")
 
     def test_page_credits_readme(self):
-        self.assertIn("docs/reviews/07-figma-review.md", (ROOT / "docs/steps/07-figma.md").read_text())
+        self.assertIn("docs/reviews/07-design-review.md", (ROOT / "docs/steps/07-design.md").read_text())
         c = (ROOT / "CREDITS.md").read_text()
         for row in (r for r in c.splitlines() if "ui-ux-pro-max" in r or "Figma plugin" in r):
             self.assertNotIn("not used in v0.1", row)

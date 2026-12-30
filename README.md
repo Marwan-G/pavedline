@@ -48,12 +48,12 @@ It is free and open source. Pavedline collects nothing. Every answer stays in yo
   you can try your features as two different customers. No account to open, no keys to copy.
 - **It asks you less.** Signing in, clicking and looking at your local app is Claude's work now. Your list keeps only what
   needs you: accounts, money, keys, approvals, going live and taste.
-- **Code from current documentation.** Claude checks the docs of the version you installed, or the library's own website,
-  before it writes code. [Context7](docs/install.md) is an optional extra.
+- **No design tool to buy.** Every screen is described before it is built, and you judge the look on the running app. Do
+  you already pay for Figma? Then see every screen drawn first.
+- **Code from current documentation:** the docs of your installed version first. [Context7](docs/install.md) is optional.
 
 The first two need the starter's API, web app and Logto, the default. Already building? `/pavedline:upgrade` offers them as
-one piece of work. **Planned next:** design in [Penpot](https://github.com/penpot/penpot), open source and on your own
-computer, with Figma as the paid choice.
+one piece of work. **Planned next:** draw your screens for free in [Penpot](https://github.com/penpot/penpot), on your computer.
 
 ## What makes it different
 
@@ -66,7 +66,7 @@ computer, with Figma as the paid choice.
 | **Five gates on every slice** | tests first, blind code review, security review, verification, merge; risky code also gets an attacker |
 | **Research before code** | competitors, pricing, market size and search keywords, with sources, before the first line is written |
 | **Attacks are planned for** | a list of threats and how to stop each one, reviewed before building starts |
-| **Every screen designed first** | in Figma (needs a paid Full seat), in light and dark, with its empty, loading and error states |
+| **Every screen planned first** | with its empty, loading and error states and colours for light and dark; drawn in Figma if you want that |
 | **Guards on Claude itself** | hooks block common commands that open `.env` files, force-push to `main`, or change a cluster that is not local; a safety net, not a sandbox |
 | **Nine specialist agents** | architect, builder, reviewer, adversary and more; you see each name as it starts |
 | **It continues after launch** | a content calendar, blog drafts you approve, and a monthly search review |

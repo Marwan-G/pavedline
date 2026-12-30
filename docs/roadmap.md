@@ -15,7 +15,7 @@
 | | Steps | You get |
 |---|---|---|
 | **Discover** | 0 Start · 1 Market + SEO · 2 Grill · 3 Spec | your product statement and first decisions, a competitor and pricing brief, an SEO strategy, a glossary, a spec with acceptance tests |
-| **Design** | 4 System design · 5 Data + API · 6 Architecture · 7 Figma | answers to every must-ask question (backend, auth, security, jobs, notifications, payments, regions), schema and ERD, OpenAPI, diagrams, every screen in every state |
+| **Design** | 4 System design · 5 Data + API · 6 Architecture · 7 Design (in Figma, or skipped) | answers to every must-ask question (backend, auth, security, jobs, notifications, payments, regions), schema and ERD, OpenAPI, diagrams, every screen in every state |
 | **Deliver** | 8 Plan · 9 Build · 10 Deploy to local · 11 Learn | waves of tested, reviewed slices running on a real cluster on your machine |
 | **Production** | 12 Go to production | cloud staging, then production, verified, behind a launch checklist. Asked once, when everything works |
 

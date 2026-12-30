@@ -32,6 +32,6 @@ A changed answer is a new decision that supersedes the old one and lists the out
 
 ## Hand-off
 
-`STATE.md` is set to `STEP: 7 — Figma`.
+`STATE.md` is set to `STEP: 7 — Design`.
 
-Next: [step 7: Figma](07-figma.md).
+Next: [step 7: Design](07-design.md).
