@@ -59,6 +59,18 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(figma <= reads)
         self.assertEqual(allowed("reviewer"), {"Read", "Grep", "Glob"})
 
+    def test_design_agents_work_without_a_design_tool(self):
+        for n in ("designer", "design-verifier"):
+            body = load(n)[1]
+            self.assertIn("`Design tool: skipped`", body, n)
+        self.assertIn("a skipped design has no picture to read, and that is not a check that did not run", load("design-verifier")[1])
+        self.assertIn("call no design tool", load("designer")[1])
+
+    def test_builder_builds_from_the_design_record(self):
+        body = load("builder")[1]
+        for s in ("`docs/design/DESIGN.md`", "`docs/design/tokens.json`", "every state", "Design tool: skipped"):
+            self.assertIn(s, body, s)
+
     def test_every_agent_has_an_allowlist(self):
         for f in sorted(AGENTS.glob("*.md")):
             front = load(f.stem)[0]
