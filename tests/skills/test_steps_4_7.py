@@ -502,7 +502,7 @@ class Step7Choice(unittest.TestCase):
         """Tried 2026-12-30: "skip" was followed by eight more questions."""
         t = self.ref("skip.md")
         self.assertIn("ONE numbered list", t)
-        self.assertIn("one decision for the whole list", t)
+        self.assertIn("one decision for the whole list, beside the one for the design tool", t)
         self.assertIn("flows", t)
         self.assertIn("One list after a skipped design", self.skill())
 
