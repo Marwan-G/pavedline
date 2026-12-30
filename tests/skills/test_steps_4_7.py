@@ -494,7 +494,7 @@ class Step7Choice(unittest.TestCase):
         t = self.ref("skip.md")
         for s in ("Design: skipped", "docs/design/DESIGN.md", "docs/design/tokens.json", "status table", "components",
                   "every state", "accessibility targets", "NEEDS BUILD PLUMBING", "pavedline:design-verifier",
-                  "`taste`", "no node links"):
+                  "no node links", "mobile and desktop", "contrast pairs", "touch targets"):
             self.assertIn(s, t, s)
         self.assertIn("supersedes", t)              # a design can still be made later
 
@@ -505,6 +505,34 @@ class Step7Choice(unittest.TestCase):
         self.assertIn("one decision for the whole list", t)
         self.assertIn("flows", t)
         self.assertIn("One list after a skipped design", self.skill())
+
+    def test_the_first_look_has_one_home(self):
+        """A look to check that something works is Claude's; whether the user likes it is `taste` (review, 2026-12-30)."""
+        rules = (SKILLS / "state/references/finish-rules.md").read_text()
+        waiting = (SKILLS.parent / "templates/WAITING.md").read_text()
+        for t in (rules, waiting):
+            self.assertIn("to check that it works", t)
+        deploy = (SKILLS / "deploy/SKILL.md").read_text().split("## 7. Close step 10")[1]
+        self.assertIn("`Design tool: skipped`", deploy)
+        self.assertIn("`taste`", deploy)
+        self.assertIn("step 10", self.ref("skip.md"))
+
+    def test_one_record_replaces_the_shared_rule(self):
+        t = self.ref("skip.md")
+        self.assertIn("This replaces the shared rules' one record per area", t)
+        self.assertIn("names all eight areas", t)
+
+    def test_a_later_design_does_not_move_the_project_back(self):
+        close = self.skill().split("## 6. Close step 7")[1]
+        self.assertIn("already past step 7", close)
+        self.assertIn("keep `STEP` and `NEXT`", close)
+        self.assertIn("run step 7 again", self.ref("skip.md"))
+        self.assertIn("run step 7 again", (ROOT / "docs/steps/07-design.md").read_text())
+
+    def test_a_project_already_in_figma(self):
+        t = self.skill()
+        self.assertIn("keep writing there", t)
+        self.assertIn("no file yet", t)
 
     def test_the_same_states_everywhere(self):
         agents = SKILLS.parent / "agents"

@@ -15,13 +15,13 @@ You need no account and no design tool. The first question is how you want to de
 | **Skip the design** (default) | colours, type and components, and every screen described in words. You judge the look on the running app. Free |
 | **Figma** | every screen drawn before it is built. Needs a paid account with a Full seat, and Figma's plugin: `/plugin install figma@claude-plugins-official` |
 
-You can change the answer later: the step runs again and lists what it makes out of date. If you choose Figma and the login is missing, the step stops and adds it to `WAITING.md`; without a Full seat it offers to skip instead. Code Connect mapping may need an Organization or Enterprise plan; if Figma refuses it, the step writes a name table and says so.
+You can change the answer later: tell Claude "run step 7 again, with a design" between two pieces of work. It lists what the new design makes out of date, and your project stays at the step it had reached. If you choose Figma and the login is missing, the step stops and adds it to `WAITING.md`; without a Full seat it offers to skip instead. Code Connect mapping may need an Organization or Enterprise plan; if Figma refuses it, the step writes a name table and says so.
 
 Screenshots you put in `docs/business/references/` are used as references, never copied.
 
 ## What you will be asked
 
-Only what is undecided, one area at a time with options and a recommended default: the design tool, style direction, tokens and themes, type and spacing, components, surfaces and navigation, flows, accessibility targets and the naming rule. "Default" is a valid answer. When you skip the design, all of these come as one list with one approval. A new Figma file is private and is asked before it is created.
+Only what is undecided, one area at a time with options and a recommended default: the design tool, style direction, tokens and themes, type and spacing, components, surfaces and navigation, flows, accessibility targets and the naming rule. "Default" is a valid answer. When you skip the design, the other questions come as one list with one approval. A new Figma file is private and is asked before it is created.
 
 ## Output files
 
@@ -33,7 +33,7 @@ Every screen of every surface in every state, the tenant-lifecycle and "please u
 
 ## Who approves
 
-The design-verifier first. When screens were drawn, then you approve the visual: the verifier never does. When the design was skipped, one line in `WAITING.md` asks you to look at the first running screens.
+The design-verifier first. When screens were drawn, then you approve the visual: the verifier never does. When the design was skipped, one line in `WAITING.md` asks how the first screens look to you, after the first deploy that has any.
 
 ## Re-entry
 

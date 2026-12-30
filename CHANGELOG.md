@@ -17,9 +17,9 @@ All notable changes to Pavedline are recorded here. The format follows
 - Each line in `WAITING.md` says what kind of help it needs: `account`, `money`, `key`, `approval`, `production` or `taste`. `records.py check` reports a line without one.
 
 ### Changed
-- **You are asked less.** A sign-in, a click or a look at a screen of the local product no longer goes on your waiting list: Claude does it.
+- **You are asked less.** A sign-in, a click or a look to check that the local product works no longer goes on your waiting list: Claude does it.
 - The read-only post-deploy checks of your own pull request run without asking. A script reads them from GitHub and passes them on without a shell. When anyone else wrote or edited the text, or it comes from a fork, it still waits for your go.
-- **Figma is no longer needed to install Pavedline.** Its plugin is optional now. If you design in Figma and the plugin is missing after the update, run `/plugin install figma@claude-plugins-official`.
+- **Figma is no longer needed to install Pavedline.** Its plugin is optional now. An update keeps the plugin you have; `claude plugin prune` would remove it. To add it, run `/plugin install figma@claude-plugins-official`.
 - Step 11 (Learn) reviews the wave from its own records. You no longer type a command for it; you still approve each lesson.
 - The browser tests ignore a remote browser set in the environment, do not start when `localtest.me` leads to another computer, and prefer the cluster's address when another program listens on IPv6.
 

@@ -10,7 +10,7 @@ says it is done. The kind is one of six:
 - `production`: an apply, a sync or a check on the live system
 - `taste`: does it look and read the way the founder wants
 
-A sign-in, a click or a look at a screen of the local product is not here: Pavedline does it.
+A sign-in, a click or a look at a screen of the local product to check that it works is not here: Pavedline does it.
 
 Format, one line per item:
 

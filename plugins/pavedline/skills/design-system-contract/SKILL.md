@@ -5,24 +5,24 @@ description: Step 7 of Pavedline. Asks which design tool to use (or to skip the 
 
 # design-system-contract
 
-Step 7: the contract between the design and the code. Outputs: `docs/design/DESIGN.md`, `docs/design/tokens.json`, the design file (private) if a tool is used, the gate verdict in `docs/reviews/07-design-review.md`, and one decision per answered question. Create `docs/design/` and `docs/reviews/` when missing. All design work goes to the plugin's `designer` agent (subagent type `pavedline:designer`, never a general-purpose agent) with a self-contained prompt (files to read, the design tool and its reference file, what to build, report format); the `designer` is the only agent that writes to a design tool. In this step the `designer` does what the shared rules give to the `architect`. Run it in the foreground and never schedule a wake-up or wait on a background timer: a non-interactive session ends or stalls while it waits. Vendor and version facts go to the `researcher` agent (subagent type `pavedline:researcher`).
+Step 7: the contract between the design and the code. Outputs: `docs/design/DESIGN.md`, `docs/design/tokens.json`, the design file (private) if a tool is used, the gate verdict in `docs/reviews/07-design-review.md`, and one decision per answered question (one for all after a skipped design). Create `docs/design/` and `docs/reviews/` when missing. All design work goes to the plugin's `designer` agent (subagent type `pavedline:designer`, never a general-purpose agent) with a self-contained prompt (files to read, the design tool and its reference file, what to build, report format); the `designer` is the only agent that writes to a design tool. In this step the `designer` does what the shared rules give to the `architect`. Run it in the foreground and never schedule a wake-up or wait on a background timer: a non-interactive session ends or stalls while it waits. Vendor and version facts go to the `researcher` agent (subagent type `pavedline:researcher`).
 
 Follow the shared step rules in `${CLAUDE_PLUGIN_ROOT}/skills/state/references/step-rules.md`.
 
 ## 0. The design tool, first
 
-Area 1, before any other question. The decision holds exactly one line of these, and later steps read it:
+Area 1: read the records of section 1, then ask this before any other question. The decision holds exactly one line of these, and later steps read it:
 
 | Line | Then read, and follow over this file where they differ |
 |---|---|
 | `Design tool: figma` | `${CLAUDE_SKILL_DIR}/references/figma.md` |
 | `Design tool: skipped` | `${CLAUDE_SKILL_DIR}/references/skip.md`; no tool is opened and no screen is drawn |
 
-A project already at step 7 with a Figma file goes on in Figma: record that line, do not ask.
+**A project started earlier,** with `STEP: 7 — Figma` or a decision on "Figma account and file": with a Figma file, record `Design tool: figma` and go on, do not ask; with no file yet, ask area 1. If `docs/reviews/07-figma-review.md` exists, resume from its findings and keep writing there.
 
 ## 1. Read first, in order
 
-After the records of the shared rules: `docs/spec/SPEC.md`, `docs/architecture/SYSTEM-DESIGN.md`, `TENANCY-LIFECYCLE.md`, `DEPLOYMENT.md`, `docs/data/DOMAIN.md` and `SCHEMA.md`, `docs/api/openapi.yaml`, any existing `docs/design/`, and the screenshots in `docs/business/references/` if present (optional; a missing folder is not an error): style and layout references for the `designer`, never copied. Surfaces come from decision 0005 (a dropped surface gets no frames). Continue when `STATE.md` says `STEP: 7 — Design`, or `STEP: 7 — Figma` in a project started earlier (its review file `docs/reviews/07-figma-review.md` stays valid).
+After the records of the shared rules: `docs/spec/SPEC.md`, `docs/architecture/SYSTEM-DESIGN.md`, `TENANCY-LIFECYCLE.md`, `DEPLOYMENT.md`, `docs/data/DOMAIN.md` and `SCHEMA.md`, `docs/api/openapi.yaml`, any existing `docs/design/`, and the screenshots in `docs/business/references/` if present (optional; a missing folder is not an error): style and layout references for the `designer`, never copied. Surfaces come from decision 0005 (a dropped surface gets no frames). Continue when `STATE.md` says `STEP: 7 — Design`, or `STEP: 7 — Figma` in a project started earlier.
 
 ## 2. Questions (one area at a time, in the question dialog of the shared rules: `Area n/9`, the recommended default first)
 
@@ -62,5 +62,7 @@ STEP: 8 — Plan
 LAST: <timestamp> — step 7 done: DESIGN.md, tokens.json, design tool <figma or skipped>; design-verifier APPROVE, see docs/reviews/07-design-review.md
 NEXT: step 8 — plan the first wave (plan-graph)
 ```
+
+When the project was already past step 7 (a design made or changed later), keep `STEP` and `NEXT` as they are: write only `LAST`, and list what the new design makes stale.
 
 Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops. Step 8 plans the first wave from these records.

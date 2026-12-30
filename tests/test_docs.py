@@ -119,7 +119,7 @@ class Docs(unittest.TestCase):
     def test_no_design_tool_is_needed(self):
         t = " ".join((ROOT / "README.md").read_text().split())
         self.assertIn("No design tool to buy", t)
-        self.assertNotIn("needs a paid Full seat", t)
+        self.assertIn("a paid Figma account with a Full seat", t)     # other paid seats cannot draw
         page = (ROOT / "docs/steps/07-design.md").read_text()
         self.assertIn("You need no account and no design tool", page)
         self.assertIn("`docs/reviews/07-figma-review.md`", page)     # projects started earlier

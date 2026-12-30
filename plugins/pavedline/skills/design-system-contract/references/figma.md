@@ -4,7 +4,7 @@ Read this only when the decision says `Design tool: figma`.
 
 ## Before anything else
 
-- The Figma plugin is optional in Pavedline. If its tools are missing: `/plugin install figma@claude-plugins-official`, then restart Claude Code. Add it to `WAITING.md` (kind `account`; unblocks: step 7), and stop.
+- The Figma plugin is optional in Pavedline. If its tools are missing: `/plugin install figma@claude-plugins-official`, then restart Claude Code. Add it to `WAITING.md` (kind `approval`; unblocks: step 7), and stop.
 - **No Full seat after all** (a free plan, or a View or Collab seat; `whoami` shows it): say so and offer to skip the design instead, or to wait until the seat is there. Record the answer. Never stop without this choice.
 - If the Figma login is missing, stop and add it to `WAITING.md` (what: connect the Figma plugin and log in; where: `/mcp`, then the Figma sign-in; unblocks: step 7). Do not design offline.
 - Check the plan and seat with the Figma `whoami` tool. Code Connect is documented for a Full or Dev seat on a Professional or higher plan, but the MCP mapping tool refused a Professional plan in a real run (it said mappings need an Organization or Enterprise plan; `sources.md`). So: try the mapping once; if it is refused, use the name table and say why. Do not promise Code Connect to the founder in advance.
