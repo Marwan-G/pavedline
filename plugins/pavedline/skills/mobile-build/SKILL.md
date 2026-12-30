@@ -79,7 +79,7 @@ The integration wave proves **simulator and emulator builds only** (build design
 
 ## Steps
 
-1. Read `docs/spec/SPEC.md` (mobile features), the contract, `DESIGN.md` (screens, "please update" screen) and decision 0005. If mobile is not a surface, stop: nothing here applies.
+1. Read `docs/spec/SPEC.md` (mobile features), the contract, `docs/design/DESIGN.md` (screens, "please update" screen; in words when the design was skipped) and decision 0005. If mobile is not a surface, stop: nothing here applies.
 2. Slice work: red test first (jest), then code; run the first five checks; the PR line names which native builds ran.
 3. Changing the app identity or adding a native module: `expo prebuild --clean` locally, then the Android build in CI; record the new bundle id in `SERVICES.md` and `WAITING.md` (store accounts are founder steps).
 4. Releases: tag, release job (signing above), artifact, then the founder submits.
