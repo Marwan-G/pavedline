@@ -14,8 +14,8 @@ Thanks for your interest. Pavedline is a Claude Code plugin marketplace; contrib
 
 ## Trying a change locally
 
-- Install the dependency plugins first (`superpowers`, `mattpocock-skills`, `product-management`, `figma`;
-  `/pavedline:doctor` lists them, with `ui-ux-pro-max` and `impeccable` as optional). With a dependency missing, `claude --plugin-dir plugins/pavedline`
+- Install the dependency plugins first (`superpowers`, `mattpocock-skills`, `product-management`;
+  `/pavedline:doctor` lists them, with `figma`, `ui-ux-pro-max` and `impeccable` as optional). With a dependency missing, `claude --plugin-dir plugins/pavedline`
   silently loads nothing.
 - Headless runs (`claude -p`): add `--add-dir <plugin dir>` so skills can read their own `references/` files
   ([permissions](https://code.claude.com/docs/en/permissions.md), checked 2026-11-08), and use

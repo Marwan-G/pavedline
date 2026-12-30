@@ -11,7 +11,7 @@ puts in a project, and the gate every change to Pavedline passes.
 which lists two plugins: `pavedline` and the optional `pavedline-cockpit` (a status pane for Claude Code 2.1.287 or newer; nothing in
 `pavedline` depends on it). `/plugin install pavedline@pavedline` reads its
 [`plugin.json`](../plugins/pavedline/.claude-plugin/plugin.json) and installs its dependencies from their own
-marketplaces: `superpowers`, `mattpocock-skills`, `product-management` and `figma`; `ui-ux-pro-max` (optional) is a step-7 style reference you may add, and `marketing` (optional) serves the Grow loop after launch. If a dependency is missing, Claude Code does
+marketplaces: `superpowers`, `mattpocock-skills` and `product-management`; `figma` (optional) is only for those who choose Figma at step 7, `ui-ux-pro-max` (optional) is a step-7 style reference you may add, and `marketing` (optional) serves the Grow loop after launch. If a dependency is missing, Claude Code does
 not load Pavedline at all.
 
 ## 2. Inside the plugin

@@ -59,14 +59,13 @@ PLUGINS = [
         "/plugin marketplace add anthropics/knowledge-work-plugins then "
         "/plugin install product-management@knowledge-work-plugins",
     ),
-    ("figma@claude-plugins-official", "/plugin install figma@claude-plugins-official"),
     (
         PAVEDLINE_ID,
         "/plugin marketplace add Marwan-G/pavedline then /plugin install pavedline@pavedline",
     ),
 ]
 
-# optional plugins (design critique and style reference in step 7; the Grow loop's marketing skills after launch; library docs);
+# optional plugins (design critique, style reference and Figma in step 7; the Grow loop's marketing skills after launch; library docs);
 # never fail the doctor. Optional, not dependencies: Claude Code does not load a plugin whose dependency is missing.
 OPTIONAL_PLUGINS = [
     (
@@ -78,6 +77,8 @@ OPTIONAL_PLUGINS = [
         "/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill then "
         "/plugin install ui-ux-pro-max@ui-ux-pro-max-skill",
     ),
+    # only for a user who picks Figma as the design tool at step 7 (a paid account with a Full seat)
+    ("figma@claude-plugins-official", "/plugin install figma@claude-plugins-official"),
     (
         "marketing@knowledge-work-plugins",
         "/plugin marketplace add anthropics/knowledge-work-plugins then "

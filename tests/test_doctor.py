@@ -11,10 +11,10 @@ ALL_IDS = [
     "superpowers@claude-plugins-official",
     "mattpocock-skills@claude-plugins-official",
     "product-management@knowledge-work-plugins",
-    "figma@claude-plugins-official",
     "pavedline@pavedline",
 ]
 UIUX = "ui-ux-pro-max@ui-ux-pro-max-skill"
+FIGMA = "figma@claude-plugins-official"
 CONTEXT7 = "context7@claude-plugins-official"
 
 
@@ -75,7 +75,7 @@ class DoctorTests(unittest.TestCase):
 
     def test_plugins_detected(self):
         checks = doctor.check_plugins(listing(ALL_IDS))
-        self.assertEqual(len(checks), 5)  # marketing moved to the optional list (2026-11-09)
+        self.assertEqual(sorted(c.name for c in checks), sorted(ALL_IDS))
         self.assertTrue(all(c.ok for c in checks))
 
     def test_plugin_for_another_folder_is_not_available_here(self):
@@ -117,17 +117,21 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("/plugin install product-management@knowledge-work-plugins", c.fix)
         self.assertIn("/plugin marketplace add anthropics/knowledge-work-plugins", c.fix)
 
-    def test_step_7_plugins_have_install_fixes(self):
-        checks = by_name(doctor.check_plugins(listing(ALL_IDS[:3] + ALL_IDS[4:])))
-        f = checks["figma@claude-plugins-official"]
-        self.assertFalse(f.ok)
-        self.assertTrue(f.required)
-        self.assertIn("/plugin install figma@claude-plugins-official", f.fix)
-        self.assertNotIn(UIUX, checks)
+    def test_figma_is_optional(self):
+        """Figma is a choice at step 7. A plugin whose dependency is missing does not load, so it is not one."""
+        deps = json.loads((ROOT / "plugins/pavedline/.claude-plugin/plugin.json").read_text())["dependencies"]
+        self.assertNotIn(FIGMA, deps)
+        self.assertNotIn(FIGMA, dict(doctor.PLUGINS))
+        self.assertEqual(sorted(deps), sorted(i for i in dict(doctor.PLUGINS) if i != doctor.PAVEDLINE_ID))
+        c = by_name(doctor.check_optional_plugins(listing(ALL_IDS)))[FIGMA]
+        self.assertFalse(c.ok)
+        self.assertFalse(c.required)
+        self.assertEqual(c.fix, "/plugin install " + FIGMA)
+        self.assertTrue(all(c.ok for c in doctor.check_plugins(listing(ALL_IDS))))
 
     def test_impeccable_is_optional_and_listed(self):
         names = [n for n, _ in doctor.OPTIONAL_PLUGINS]
-        self.assertEqual(names, ["impeccable@impeccable", UIUX, "marketing@knowledge-work-plugins", CONTEXT7])
+        self.assertEqual(names, ["impeccable@impeccable", UIUX, FIGMA, "marketing@knowledge-work-plugins", CONTEXT7])
         c = doctor.check_optional_plugins(listing(ALL_IDS))[0]
         self.assertFalse(c.ok)
         self.assertFalse(c.required)
@@ -158,13 +162,13 @@ class DoctorTests(unittest.TestCase):
         self.assertIn(CONTEXT7, (ROOT / "docs/install.md").read_text())
 
     def test_inline_pavedline_enabled_is_ok(self):
-        ids = ALL_IDS[:4] + ["pavedline@inline"]
+        ids = ALL_IDS[:-1] + ["pavedline@inline"]
         c = by_name(doctor.check_plugins(listing(ids)))["pavedline@pavedline"]
         self.assertTrue(c.ok)
         self.assertEqual(c.status, "ok")
 
     def test_inline_pavedline_disabled_is_not_ok(self):
-        data = json.loads(listing(ALL_IDS[:4]))
+        data = json.loads(listing(ALL_IDS[:-1]))
         data.append({"id": "pavedline@inline", "enabled": False})
         c = by_name(doctor.check_plugins(json.dumps(data)))["pavedline@pavedline"]
         self.assertFalse(c.ok)
@@ -242,10 +246,10 @@ class DoctorTests(unittest.TestCase):
         home = pathlib.Path("/home/u")
         self.assertTrue(doctor.loaded_from_plugin_dir(pathlib.Path("/work/pavedline/plugins/pavedline/scripts/doctor.py"), home))
         self.assertFalse(doctor.loaded_from_plugin_dir(home / ".claude/plugins/cache/pavedline/pavedline/0.1.0/scripts/doctor.py", home))
-        c = by_name(doctor.check_plugins(listing(ALL_IDS[:4]), plugin_dir_load=True))["pavedline@pavedline"]
+        c = by_name(doctor.check_plugins(listing(ALL_IDS[:-1]), plugin_dir_load=True))["pavedline@pavedline"]
         self.assertTrue(c.ok)
         self.assertIn("--plugin-dir", c.status)
-        c = by_name(doctor.check_plugins(listing(ALL_IDS[:4]), plugin_dir_load=False))["pavedline@pavedline"]
+        c = by_name(doctor.check_plugins(listing(ALL_IDS[:-1]), plugin_dir_load=False))["pavedline@pavedline"]
         self.assertFalse(c.ok)
         self.assertEqual(c.status, "missing")
 

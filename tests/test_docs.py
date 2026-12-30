@@ -107,7 +107,11 @@ class Docs(unittest.TestCase):
         self.assertIn("/plugin marketplace add Marwan-G/pavedline", install)
         self.assertIn("/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill", install)
         self.assertIn("marketplace line is optional", install)
-        self.assertNotIn("`figma`, `ui-ux-pro-max`", install)
+        for page in ("docs/install.md", "docs/architecture.md", "CONTRIBUTING.md"):   # Figma is a choice, not a dependency
+            text = " ".join((ROOT / page).read_text().split())
+            for listed in ("`mattpocock-skills`, `figma`", "`product-management`, `figma`", "`product-management` and `figma`"):
+                self.assertNotIn(listed, text, page)
+            self.assertRegex(text, r"[Ff]igma[^.]*optional|optional[^.]*[Ff]igma", page)
         arch = (ROOT / "docs/architecture.md").read_text()
         self.assertIn("`ui-ux-pro-max` (optional)", arch)
         self.assertNotIn("five dependencies", arch)
