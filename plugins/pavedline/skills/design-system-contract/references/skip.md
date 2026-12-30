@@ -2,7 +2,7 @@
 
 Read this only when the decision says `Design tool: skipped`. No screen is drawn. What later steps read is still written, so nothing after step 7 waits for a design, and the look is judged on the running app.
 
-**Ask once.** Show areas 2 to 9 as ONE numbered list: each with its recommended default and what it changes. Take an area already decided from its decision. Ask once: "Approve all (Recommended)" or "Change some". Write one decision for the whole list; it names all eight areas with their answers. This replaces the shared rules' one record per area and their area-by-area check. The fill-ins of the skill go into the same list, so there is one approval.
+**Ask once.** Show areas 2 to 9 as ONE numbered list: each with its recommended default and what it changes. Take an area already decided from its decision. Ask once: "Approve all (Recommended)" or "Change some". Write one decision for the whole list; it names all eight areas with their answers. This replaces the shared rules' one record per area and their area-by-area check. Compare the decisions for gaps before you show the list and put the fill-ins in it, so there is one approval; only one that changes an accepted decision is asked on its own.
 
 Send the `designer` agent (subagent type `pavedline:designer`) to write, with the full path of this folder in its prompt:
 

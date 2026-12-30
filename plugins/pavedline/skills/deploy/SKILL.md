@@ -99,6 +99,6 @@ LAST: <timestamp> — step 10 done: <apps> verified (local) at <tag> (<deploy co
 NEXT: step 11 — the wave retro (what to keep, what to change, one place per new rule)
 ```
 
-With `Design tool: skipped`, after the first deploy that has a screen, add one line to `WAITING.md`, kind `taste`: does the look please you; where: the address of the local web app; unblocks: the look of the next screens. Once per product, and nothing waits for it.
+When `docs/design/DESIGN.md` starts with `Design: skipped` (decision line `Design tool: skipped`), after the first deploy that has a screen, add one line to `WAITING.md`, kind `taste`: does the look please you; where: the address of the local web app; unblocks: the look of the next screens. Once per product, and nothing waits for it.
 
 Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops. Tear the cluster down only if the user wants it gone: `scripts/local-cluster/down.sh <project>`.

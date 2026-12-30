@@ -515,17 +515,24 @@ class Step7Choice(unittest.TestCase):
         deploy = (SKILLS / "deploy/SKILL.md").read_text().split("## 7. Close step 10")[1]
         self.assertIn("`Design tool: skipped`", deploy)
         self.assertIn("`taste`", deploy)
+        self.assertIn("`docs/design/DESIGN.md`", deploy)
         self.assertIn("step 10", self.ref("skip.md"))
 
     def test_one_record_replaces_the_shared_rule(self):
         t = self.ref("skip.md")
         self.assertIn("This replaces the shared rules' one record per area", t)
         self.assertIn("names all eight areas", t)
+        self.assertIn("changes an accepted decision is asked on its own", t)
 
     def test_a_later_design_does_not_move_the_project_back(self):
         close = self.skill().split("## 6. Close step 7")[1]
         self.assertIn("already past step 7", close)
         self.assertIn("keep `STEP` and `NEXT`", close)
+        self.assertIn("07-figma-review.md", close)       # the review file an older project keeps using
+        front, start = self.skill().split("---")[1], self.skill().split("## 1. Read first")[1].split("## 2.")[0]
+        for t in (front, start):
+            self.assertIn("run step 7 again", t)
+        self.assertIn("unless the founder asks to change the design tool", self.skill())
         self.assertIn("run step 7 again", self.ref("skip.md"))
         self.assertIn("run step 7 again", (ROOT / "docs/steps/07-design.md").read_text())
 
