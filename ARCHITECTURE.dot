@@ -9,7 +9,7 @@ digraph architecture {
   edge  [fontname="Helvetica", fontsize=10, color="#475569", arrowsize=0.7, penwidth=1.2, fontcolor="#B45309"];
 
   market [label="Marketplace\n.claude-plugin/marketplace.json", fillcolor="#FFFBEB", color="#F59E0B"];
-  deps   [label="Dependencies\nsuperpowers · mattpocock-skills\nproduct-management · figma\noptional: ui-ux-pro-max · marketing", shape=note, fillcolor="#F1F5F9", color="#64748B"];
+  deps   [label="Dependencies\nsuperpowers · mattpocock-skills\nproduct-management\noptional: figma · ui-ux-pro-max · marketing", shape=note, fillcolor="#F1F5F9", color="#64748B"];
 
   subgraph cluster_plugin {
     label="PLUGIN — plugins/pavedline"; style="rounded,filled"; fillcolor="#EFF6FF"; color="#93C5FD"; fontcolor="#1E3A8A"; fontsize=13;

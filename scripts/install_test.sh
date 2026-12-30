@@ -46,7 +46,6 @@ if found.get("pavedline@pavedline") is not True:
 print("OK: pavedline@pavedline installed and enabled")
 for dep in ("superpowers@claude-plugins-official",
             "mattpocock-skills@claude-plugins-official",
-            "product-management@knowledge-work-plugins",
-            "figma@claude-plugins-official"):
+            "product-management@knowledge-work-plugins"):
     print(("auto-installed: " if dep in found else "NOT installed:   ") + dep)
 PY

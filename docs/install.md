@@ -33,7 +33,7 @@ downloads it and reads its catalogue file, `.claude-plugin/marketplace.json`. Th
 | `anthropics/knowledge-work-plugins` | Pavedline's dependency `product-management` |
 | `Marwan-G/pavedline` | Pavedline itself |
 
-Pavedline's other dependencies (`superpowers`, `mattpocock-skills`, `figma`) come from `claude-plugins-official`,
+Pavedline's other dependencies (`superpowers`, `mattpocock-skills`) come from `claude-plugins-official`,
 which Claude Code adds the first time you start it.
 
 Optional: `/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill`. This marketplace line is optional:
@@ -46,7 +46,7 @@ Optional: `/plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill`. This m
 ```
 
 `pavedline@pavedline` means "the plugin `pavedline` from the marketplace `pavedline`". If Claude Code asks for a scope,
-choose user scope. The four dependencies install with it, because their marketplaces are already added. If the
+choose user scope. The three dependencies install with it, because their marketplaces are already added. If the
 summary says `Run /reload-plugins to apply.`, run `/reload-plugins` (or quit and run `claude` again).
 
 **4. Start:**
@@ -65,6 +65,9 @@ add the official marketplace, so on a machine that has never run `claude`, first
 `claude plugin install pavedline-cockpit@pavedline` adds a status pane (needs Claude Code 2.1.287 or newer; nothing in
 Pavedline depends on it). For step 12 on OCI you also need OpenTofu or Terraform; the bring-your-own profile needs
 neither.
+
+**Optional, Figma:** only if you choose Figma as your design tool at step 7 (a paid account with a Full seat). Then add its
+plugin with `/plugin install figma@claude-plugins-official`.
 
 **Optional, current library docs:** Claude reads the docs inside your installed packages first, then each library's own
 website. `/plugin install context7@claude-plugins-official` adds [Context7](https://context7.com), one place that covers
@@ -104,7 +107,7 @@ Asked for **just in time**, never all on day one:
 | GitHub account (+ GHCR) | step 0 | free for public repos; private-repo CI minutes are billed |
 | Claude Code | step 0 | your Claude plan or API |
 | A Mac or Linux machine, 16 GB memory (32 GB recommended), a container runtime | step 0 | — |
-| Figma, **Full seat** | step 7 | paid |
+| Figma, **Full seat** (optional: only if you choose Figma as your design tool) | step 7 | paid |
 | Sign-in: Logto by default (runs in your cluster, no account), or the provider you choose at step 4 (for example Clerk or Supabase) | first auth slice | free, or per provider pricing |
 | Apple Developer Program · Google Play Console | before the first mobile build | yearly fee · one-time fee |
 | A Kubernetes cluster (OCI profile included, or your own) · domain + Cloudflare · S3-compatible storage | step 12 | your cloud bill |
