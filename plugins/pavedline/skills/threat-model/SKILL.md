@@ -35,9 +35,9 @@ One section per area. Each threat is a table row with: id (`T-01`…), threat (w
 After `VERDICT: APPROVE` and the founder's go, edit `STATE.md` (see the `state` skill), time from `date "+%Y-%m-%d %H:%M"`:
 
 ```
-STEP: 7 — Figma
+STEP: 7 — Design
 LAST: <timestamp> — step 6 done: ARCHITECTURE.dot/.svg, DEPLOYMENT.md, THREATS.md; reviewer APPROVE, see docs/reviews/06-architecture-review.md
-NEXT: step 7 — design system and screens in Figma
+NEXT: step 7 — design system and screens
 ```
 
 Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops.

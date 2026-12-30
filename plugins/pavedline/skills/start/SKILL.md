@@ -56,7 +56,7 @@ Ask one question at a time, in this order, through the question dialog (`AskUser
 6. **Database: in Kubernetes (CNPG) or a managed service?** Follow the `architecture-intake` skill.
 7. **Local runtime.** Follow the `architecture-intake` skill.
 
-Say plainly, once, before or after the questions: the cloud provider is NOT asked now. It is chosen at step 12, when the product is ready for production. Production accounts (cloud, domain, app stores) are asked just in time, when a step needs them. Figma is asked at step 7.
+Say plainly, once, before or after the questions: the cloud provider is NOT asked now. It is chosen at step 12, when the product is ready for production. Production accounts (cloud, domain, app stores) are asked just in time, when a step needs them. The design tool is asked at step 7; Figma is a choice there, never needed.
 
 Do not ask anything else at step 0. If the user volunteers more, note it in the matching decision and move on.
 

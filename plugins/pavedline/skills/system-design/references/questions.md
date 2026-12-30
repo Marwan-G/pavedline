@@ -62,7 +62,7 @@ Any model at all? Default: none; add one only where it gives measurable value. P
 
 ## Accessibility
 
-Target **WCAG 2.2 AA** (default) for website, web app and mobile · enforced as a gate and annotated in Figma.
+Target **WCAG 2.2 AA** (default) for website, web app and mobile · enforced as a gate and annotated in the design.
 
 ## Languages and right-to-left
 

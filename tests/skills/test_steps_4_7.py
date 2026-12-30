@@ -1,6 +1,10 @@
+import json
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -443,7 +447,98 @@ class StepPagesEnd(unittest.TestCase):
         self.assertRegex(last, r"^Next: step 8 plans the first wave")
 
 
+class Step7Choice(unittest.TestCase):
+    """The design tool is the user's choice (founder, 2026-12-29): Figma only with a paid account, and it can be skipped."""
+
+    DIR = SKILLS / "design-system-contract"
+
+    def skill(self):
+        return (self.DIR / "SKILL.md").read_text()
+
+    def ref(self, name):
+        return (self.DIR / "references" / name).read_text()
+
+    def test_the_choice_is_recorded_and_can_be_skipped(self):
+        t = self.skill()
+        self.assertIn("`Design tool: figma`", t)
+        self.assertIn("`Design tool: skipped`", t)
+        self.assertRegex(self.ref("areas.md"), r"1\. \*\*Design tool\.\*\*")
+        self.assertIn("paid Figma account with a Full seat", self.ref("areas.md"))
+        for name in ("figma.md", "skip.md"):
+            self.assertIn("${CLAUDE_SKILL_DIR}/references/" + name, t)
+
+    def test_old_and_new_state_line_both_continue(self):
+        t = self.skill()
+        self.assertIn("`STEP: 7 — Design`", t)
+        self.assertIn("`STEP: 7 — Figma`", t)          # projects that were already at step 7
+        self.assertIn("docs/reviews/07-figma-review.md", t)
+        self.assertIn("STEP: 7 — Design", (SKILLS / "threat-model/SKILL.md").read_text())
+        self.assertNotIn("Figma", (SKILLS / "threat-model/SKILL.md").read_text())
+
+    def test_figma_text_is_loaded_only_for_figma(self):
+        t = self.skill()
+        for s in ("whoami", "use_figma", "figma-generate-library", "daily limit", "Organization or Enterprise"):
+            self.assertNotIn(s, t, s)
+            self.assertIn(s, self.ref("figma.md") + self.ref("sources.md"), s)
+        self.assertLess(len(t.encode()), 9500)      # it was 9,583 bytes with the Figma text inside
+
+    def test_reference_files_have_no_path_variable(self):
+        """Claude Code fills ${CLAUDE_SKILL_DIR} in SKILL.md only; an agent that opens a reference file sees it as it is."""
+        for name in ("figma.md", "skip.md", "areas.md"):
+            self.assertNotIn("${", self.ref(name), name)
+
+    def test_no_seat_is_not_a_dead_end(self):
+        self.assertIn("offer to skip the design instead", self.ref("figma.md"))
+
+    def test_skip_still_writes_what_later_steps_read(self):
+        t = self.ref("skip.md")
+        for s in ("Design: skipped", "docs/design/DESIGN.md", "docs/design/tokens.json", "status table", "components",
+                  "every state", "accessibility targets", "NEEDS BUILD PLUMBING", "pavedline:design-verifier",
+                  "`taste`", "no node links"):
+            self.assertIn(s, t, s)
+        self.assertIn("supersedes", t)              # a design can still be made later
+
+    def test_default_tokens_build_and_are_readable(self):
+        f = self.DIR / "references" / "tokens-default.json"
+        tokens = json.loads(f.read_text())
+        self.assertEqual({g: sorted(v) for g, v in tokens["light"].items()}, {g: sorted(v) for g, v in tokens["dark"].items()})
+
+        def lum(h):
+            c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+        def contrast(a, b):
+            hi, lo = sorted((lum(a), lum(b)), reverse=True)
+            return (hi + 0.05) / (lo + 0.05)
+
+        for mode in ("light", "dark"):
+            c = tokens[mode]["color"]
+            for ground in ("background", "surface"):
+                for text in ("text", "text-muted", "accent", "success", "processing", "warning", "danger", "neutral"):
+                    self.assertGreaterEqual(contrast(c[text], c[ground]), 4.5, (mode, text, ground))
+                self.assertGreaterEqual(contrast(c["border-strong"], c[ground]), 3, (mode, ground))
+            self.assertGreaterEqual(contrast(c["on-accent"], c["accent"]), 4.5, mode)
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is not installed")
+        pack = SKILLS.parent / "stacks/nextjs-fastapi"
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            shutil.copytree(pack / "files/packages/tokens", root / "packages/tokens")
+            (root / "docs/design").mkdir(parents=True)
+            shutil.copy(f, root / "docs/design/tokens.json")
+            r = subprocess.run([node, "scripts/build.mjs"], cwd=root / "packages/tokens", capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            css = (root / "packages/tokens/src/generated.ts").read_text()
+            for name in ("--color-background", "--color-text", "--color-on-accent"):   # the starter's pages use the first two
+                self.assertIn(name, css)
+
+
 class Step7Figma(unittest.TestCase):
+    def figma(self):
+        return (SKILLS / "design-system-contract/references/figma.md").read_text()
+
     def test_skill_files(self):
         s = SKILLS / "design-system-contract"
         self.assertTrue((s / "SKILL.md").exists())
@@ -491,10 +586,10 @@ class Step7Figma(unittest.TestCase):
     def test_gate_and_login(self):
         t = read("design-system-contract")
         self.assertIn("DESIGN VERDICT: APPROVE", t)
-        self.assertIn("docs/reviews/07-figma-review.md", t)
+        self.assertIn("docs/reviews/07-design-review.md", t)
         self.assertIn("then the founder approves the visual", t)
         self.assertIn("never approves a visual", t)
-        self.assertIn("If the Figma login is missing, stop and add it to `WAITING.md`", t)
+        self.assertIn("If the Figma login is missing, stop and add it to `WAITING.md`", self.figma())
         self.assertLess(t.index("DESIGN VERDICT: APPROVE"), t.index("STEP: 8"))
         self.assertNotIn("later release", t)
         self.assertIn("NEXT: step 8 — plan the first wave (plan-graph)", t)
@@ -665,11 +760,11 @@ class DesignRules(unittest.TestCase):
         self.assertIn("rate-limits-access", src)
         self.assertIn("Tools that write to Figma files are exempt", src)
         self.assertIn("w3.org/WAI/WCAG22", src)
-        for name, t in self.texts().items():
-            self.assertIn("a page per call", t, name)
-        sec0 = self.texts()["skill"].split("## 1.")[0]
-        self.assertIn("daily limit", sec0)
-        self.assertIn("wait a minute", sec0)
+        figma = (SKILLS / "design-system-contract/references/figma.md").read_text()
+        for name, text in {**self.texts(), "skill": figma}.items():
+            self.assertIn("a page per call", text, name)
+        self.assertIn("daily limit", figma)
+        self.assertIn("wait a minute", figma)
 
     def test_shared_rules_use_the_dialog(self):
         t = (SKILLS / "state/references/step-rules.md").read_text()
