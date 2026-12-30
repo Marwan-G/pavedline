@@ -43,7 +43,7 @@ proved and fixing what hurt it (§15).
 5. **GitOps is the backbone (decided).** Git is the only path to any cluster.
 6. **Built and verified on local Kubernetes; the cloud comes once, at the end (decided, §6.10).**
 7. **Multi-tenancy is the first architecture question (decided, §6.1)** and is enforced, not advised (§12.3).
-8. **Figma is required (decided, step 7):** a real design system and every screen in every state.
+8. **Figma is required (decided, step 7; replaced on 2026-12-29: the design tool is a choice and Figma an optional plugin):** a real design system and every screen in every state.
 9. **Database design is its own step (decided, step 5);** in-cluster or managed is asked at step 0 (decided).
 10. **Market research toward profitability, with free open-source tools only (decided, §6.2).**
 11. **The best possible website SEO (decided, §6.6).**

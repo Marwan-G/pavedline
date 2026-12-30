@@ -48,8 +48,8 @@ It is free and open source. Pavedline collects nothing. Every answer stays in yo
   you can try your features as two different customers. No account to open, no keys to copy.
 - **It asks you less.** Signing in, clicking and looking at your local app is Claude's work now. Your list keeps only what
   needs you: accounts, money, keys, approvals, going live and taste.
-- **No design tool to buy.** Every screen is described before it is built, and you judge the look on the running app. Do
-  you already pay for Figma? Then see every screen drawn first.
+- **No design tool to buy.** Every screen is described before it is built, and you judge the look on the running app.
+  With a paid Figma account with a Full seat, you can see every screen drawn first.
 - **Code from current documentation:** the docs of your installed version first. [Context7](docs/install.md) is optional.
 
 The first two need the starter's API, web app and Logto, the default. Already building? `/pavedline:upgrade` offers them as
