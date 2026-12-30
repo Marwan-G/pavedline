@@ -1,0 +1,46 @@
+# Step 7: Design
+
+Starts when `STATE.md` says `STEP: 7` and you type `/pavedline-next`. Skill: `design-system-contract`. Agents: `designer` (the only one that writes to a design tool) and `design-verifier` (blind gate).
+
+## What it is for
+
+Deciding every screen once, in the vocabulary of your records: the same names in design and code, every screen in every state, before any slice is built.
+
+## Before you start
+
+You need no account and no design tool. The first question is how you want to design:
+
+| Choice | You get |
+|---|---|
+| **Skip the design** (default) | colours, type and components, and every screen described in words. You judge the look on the running app. Free |
+| **Figma** | every screen drawn before it is built. Needs a paid account with a Full seat, and Figma's plugin: `/plugin install figma@claude-plugins-official` |
+
+You can change the answer later: the step runs again and lists what it makes out of date. If you choose Figma and the login is missing, the step stops and adds it to `WAITING.md`; without a Full seat it offers to skip instead. Code Connect mapping may need an Organization or Enterprise plan; if Figma refuses it, the step writes a name table and says so.
+
+Screenshots you put in `docs/business/references/` are used as references, never copied.
+
+## What you will be asked
+
+Only what is undecided, one area at a time with options and a recommended default: the design tool, style direction, tokens and themes, type and spacing, components, surfaces and navigation, flows, accessibility targets and the naming rule. "Default" is a valid answer. A new Figma file is private and is asked before it is created.
+
+## Output files
+
+`docs/design/DESIGN.md`, `docs/design/tokens.json` (light and dark), one decision per answer, and the gate's verdict in `docs/reviews/07-design-review.md` (`docs/reviews/07-figma-review.md` in a project started earlier). With Figma also the private file, with its links in `DESIGN.md`, and Code Connect mappings or the name table.
+
+## Checks and gate
+
+Every screen of every surface in every state, the tenant-lifecycle and "please update" screens, accessibility targets, and tokens with the same names in light and dark. Then a blind `design-verifier` must return `DESIGN VERDICT: APPROVE`; a `REJECT` means rework and re-check.
+
+## Who approves
+
+The design-verifier first. When screens were drawn, then you approve the visual: the verifier never does. When the design was skipped, one line in `WAITING.md` asks you to look at the first running screens.
+
+## Re-entry
+
+A changed answer is a new decision that supersedes the old one and lists the outputs it makes stale; they stay in `STATE.md ▶ STALE` until updated.
+
+## Hand-off
+
+`STATE.md` is set to `STEP: 8 — Plan`.
+
+Next: step 8 plans the first wave (`plan-graph`; see [08-plan.md](08-plan.md)).

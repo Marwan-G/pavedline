@@ -31,7 +31,7 @@ exists. Local cannot prove everything, such as real DNS and TLS; [environments](
 
 **What does it cost?**
 Pavedline is MIT-licensed and free. You pay for what you choose to use: Claude Code (your plan or API), private-repo CI
-minutes if your repository is private, and, much later, accounts such as Figma, app stores and a cloud. The
+minutes if your repository is private, and, much later, accounts such as app stores and a cloud (Figma only if you choose it). The
 [requirements](install.md#requirements) table says when each is asked for.
 
 **What will it build, exactly?**

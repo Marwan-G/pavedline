@@ -65,7 +65,7 @@ class PlanGraph(unittest.TestCase):
         self.assertIn("lessons", intro)
 
     def test_step_page(self):
-        self.assertIn("08-plan.md", (ROOT / "docs/steps/07-figma.md").read_text())
+        self.assertIn("08-plan.md", (ROOT / "docs/steps/07-design.md").read_text())
         t = (ROOT / "docs/steps/08-plan.md").read_text()
         self.assertIn("STEP: 9 — Build", t)
         self.assertRegex(t.strip().splitlines()[-1], r"^Next:")

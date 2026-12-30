@@ -116,6 +116,16 @@ class Docs(unittest.TestCase):
         self.assertIn("`ui-ux-pro-max` (optional)", arch)
         self.assertNotIn("five dependencies", arch)
 
+    def test_no_design_tool_is_needed(self):
+        t = " ".join((ROOT / "README.md").read_text().split())
+        self.assertIn("No design tool to buy", t)
+        self.assertNotIn("needs a paid Full seat", t)
+        page = (ROOT / "docs/steps/07-design.md").read_text()
+        self.assertIn("You need no account and no design tool", page)
+        self.assertIn("`docs/reviews/07-figma-review.md`", page)     # projects started earlier
+        for f in ("docs/steps/06-architecture.md", "docs/what-you-get.md", "docs/roadmap.md", "docs/flow.dot", "docs/faq.md"):
+            self.assertNotRegex((ROOT / f).read_text(), r"7 Figma|7 — Figma|step 7: Figma|<B>Figma</B>|07-figma|such as Figma", f)
+
     def test_third_party_notice(self):
         n = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
         self.assertIn("saas-multi-tenant", n)
