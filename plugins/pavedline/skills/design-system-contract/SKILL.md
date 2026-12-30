@@ -1,6 +1,6 @@
 ---
 name: design-system-contract
-description: Step 7 of Pavedline. Asks which design tool to use (or to skip the design), then records the design system and every screen in docs/design/DESIGN.md and docs/design/tokens.json - tokens in light and dark, type, spacing, components named exactly as in code, the main flows, one frame set per surface, every screen in every state, the tenant-lifecycle and release screens, accessibility annotations. Then the blind design-verifier gate and the founder's visual approval. Use while STATE.md says STEP 7.
+description: Step 7 of Pavedline. Asks which design tool to use (or to skip the design), then records the design system and every screen in docs/design/DESIGN.md and docs/design/tokens.json - tokens in light and dark, type, spacing, components named exactly as in code, the main flows, one frame set per surface, every screen in every state, the tenant-lifecycle and release screens, accessibility annotations. Then the blind design-verifier gate and the founder's visual approval. Use while STATE.md says STEP 7, or when the founder asks to run step 7 again.
 ---
 
 # design-system-contract
@@ -18,11 +18,11 @@ Area 1: read the records of section 1, then ask this before any other question. 
 | `Design tool: figma` | `${CLAUDE_SKILL_DIR}/references/figma.md` |
 | `Design tool: skipped` | `${CLAUDE_SKILL_DIR}/references/skip.md`; no tool is opened and no screen is drawn |
 
-**A project started earlier,** with `STEP: 7 — Figma` or a decision on "Figma account and file": with a Figma file, record `Design tool: figma` and go on, do not ask; with no file yet, ask area 1. If `docs/reviews/07-figma-review.md` exists, resume from its findings and keep writing there.
+**A project started earlier,** with `STEP: 7 — Figma` or a decision on "Figma account and file": with a Figma file, record `Design tool: figma` and go on, do not ask, unless the founder asks to change the design tool; with no file yet, ask area 1. If `docs/reviews/07-figma-review.md` exists, resume from its findings and keep writing there.
 
 ## 1. Read first, in order
 
-After the records of the shared rules: `docs/spec/SPEC.md`, `docs/architecture/SYSTEM-DESIGN.md`, `TENANCY-LIFECYCLE.md`, `DEPLOYMENT.md`, `docs/data/DOMAIN.md` and `SCHEMA.md`, `docs/api/openapi.yaml`, any existing `docs/design/`, and the screenshots in `docs/business/references/` if present (optional; a missing folder is not an error): style and layout references for the `designer`, never copied. Surfaces come from decision 0005 (a dropped surface gets no frames). Continue when `STATE.md` says `STEP: 7 — Design`, or `STEP: 7 — Figma` in a project started earlier.
+After the records of the shared rules: `docs/spec/SPEC.md`, `docs/architecture/SYSTEM-DESIGN.md`, `TENANCY-LIFECYCLE.md`, `DEPLOYMENT.md`, `docs/data/DOMAIN.md` and `SCHEMA.md`, `docs/api/openapi.yaml`, any existing `docs/design/`, and the screenshots in `docs/business/references/` if present (optional; a missing folder is not an error): style and layout references for the `designer`, never copied. Surfaces come from decision 0005 (a dropped surface gets no frames). Continue when `STATE.md` says `STEP: 7 — Design`, or `STEP: 7 — Figma` in a project started earlier, or when the founder asks to run step 7 again in a project that is past it.
 
 ## 2. Questions (one area at a time, in the question dialog of the shared rules: `Area n/9`, the recommended default first)
 
@@ -63,6 +63,6 @@ LAST: <timestamp> — step 7 done: DESIGN.md, tokens.json, design tool <figma or
 NEXT: step 8 — plan the first wave (plan-graph)
 ```
 
-When the project was already past step 7 (a design made or changed later), keep `STEP` and `NEXT` as they are: write only `LAST`, and list what the new design makes stale.
+When the project was already past step 7 (a design made or changed later), keep `STEP` and `NEXT` as they are: write only `LAST`, and list what the new design makes stale. A project that keeps its older `docs/reviews/07-figma-review.md` names that file in `LAST`.
 
 Commit and close as in the shared rules: the closing block ends with `Next command:`, and this session stops. Step 8 plans the first wave from these records.
