@@ -21,7 +21,7 @@ Screenshots you put in `docs/business/references/` are used as references, never
 
 ## What you will be asked
 
-Only what is undecided, one area at a time with options and a recommended default: the design tool, style direction, tokens and themes, type and spacing, components, surfaces and navigation, flows, accessibility targets and the naming rule. "Default" is a valid answer. A new Figma file is private and is asked before it is created.
+Only what is undecided, one area at a time with options and a recommended default: the design tool, style direction, tokens and themes, type and spacing, components, surfaces and navigation, flows, accessibility targets and the naming rule. "Default" is a valid answer. When you skip the design, all of these come as one list with one approval. A new Figma file is private and is asked before it is created.
 
 ## Output files
 
