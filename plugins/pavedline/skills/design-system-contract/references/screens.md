@@ -1,6 +1,6 @@
 # Screens required beyond the product's own
 
-Each is drawn in every state that applies (empty, loading, error, success, no permission, offline on mobile), mobile and desktop.
+Each is drawn in every state that applies (empty, loading, error, partial, success, no permission, offline on mobile), mobile and desktop.
 
 | Screen | Why | From |
 |---|---|---|

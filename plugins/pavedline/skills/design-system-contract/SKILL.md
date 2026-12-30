@@ -5,7 +5,7 @@ description: Step 7 of Pavedline. Asks which design tool to use (or to skip the 
 
 # design-system-contract
 
-Step 7: the contract between the design and the code. Outputs: `docs/design/DESIGN.md`, `docs/design/tokens.json`, the design file (private) if a tool is used, the gate verdict in `docs/reviews/07-design-review.md`, and one decision per answered question. Create `docs/design/` and `docs/reviews/` when missing. All design work goes to the plugin's `designer` agent (subagent type `pavedline:designer`, never a general-purpose agent) with a self-contained prompt (files to read, the design tool and its reference file, what to build, report format); the `designer` is the only agent that writes to a design tool. Run it in the foreground and never schedule a wake-up or wait on a background timer: a non-interactive session ends or stalls while it waits. Vendor and version facts go to the `researcher` agent (subagent type `pavedline:researcher`).
+Step 7: the contract between the design and the code. Outputs: `docs/design/DESIGN.md`, `docs/design/tokens.json`, the design file (private) if a tool is used, the gate verdict in `docs/reviews/07-design-review.md`, and one decision per answered question. Create `docs/design/` and `docs/reviews/` when missing. All design work goes to the plugin's `designer` agent (subagent type `pavedline:designer`, never a general-purpose agent) with a self-contained prompt (files to read, the design tool and its reference file, what to build, report format); the `designer` is the only agent that writes to a design tool. In this step the `designer` does what the shared rules give to the `architect`. Run it in the foreground and never schedule a wake-up or wait on a background timer: a non-interactive session ends or stalls while it waits. Vendor and version facts go to the `researcher` agent (subagent type `pavedline:researcher`).
 
 Follow the shared step rules in `${CLAUDE_PLUGIN_ROOT}/skills/state/references/step-rules.md`.
 
@@ -28,6 +28,8 @@ After the records of the shared rules: `docs/spec/SPEC.md`, `docs/architecture/S
 
 Areas, in order, details in `${CLAUDE_SKILL_DIR}/references/areas.md`: design tool · brand and style direction (`ui-ux-pro-max` is an optional style reference: use `ui-ux-pro-max` only if installed, never copied; `impeccable` is optional critique, use it only if installed) · tokens and themes · type and spacing · component set · surfaces and navigation · flows · accessibility targets · the code naming rule. A new service or plugin: ask-before-adding.
 
+**One list after a skipped design.** With `Design tool: skipped`, areas 2 to 9 are not asked one by one: `skip.md` shows them as one list.
+
 **One fill-in turn.** Before building, compare the decisions for gaps and contradictions; the `designer` resolves each gap with the recommended default and lists it. Show all fill-ins as ONE numbered list for one approval turn ("default" approves all); a fill-in that changes an existing decision is asked on its own.
 
 ## 3. Build, in this order
@@ -42,11 +44,11 @@ How to do each one in the chosen tool is in its reference file.
 
 ## 4. Write `DESIGN.md`
 
-`docs/design/DESIGN.md`: the design tool; a link for each component, screen and flow in the tool; the naming rule; the token files; theme and accessibility targets; the table of design names and code names; the status table; every `NEEDS BUILD PLUMBING` item; open design questions marked as questions. Check: every screen in the records is there; every component has a code name; `tokens.json` has the names of the design's tokens; every word is in `GLOSSARY.md`.
+`docs/design/DESIGN.md`: the design tool; a link for each component, screen and flow in the tool, if one is used; the naming rule; the token files; theme and accessibility targets; the table of design names and code names; the status table; every `NEEDS BUILD PLUMBING` item; open design questions marked as questions. Check: every screen in the records is there; every component has a code name; `tokens.json` has the names of the design's tokens; every word is in `GLOSSARY.md` (the `designer` reports a missing word; you add it).
 
 ## 5. The gate
 
-1. Run the checks of section 4, plus: every surface has its screens, every screen has all states, every required screen that applies exists.
+1. Run the checks of section 4, plus: every surface with a user interface has its screens, every screen has all states, every required screen that applies exists.
 2. Dispatch the `design-verifier` agent (subagent type `pavedline:design-verifier`), **blind**, once. Give it the file paths (`GLOSSARY.md`, `DOMAIN.md`, `openapi.yaml`, `decisions/`, `DESIGN.md`, `tokens.json`), the design tool, and what to read in it. Never give it your summary or the designer's.
 3. It ends `DESIGN VERDICT: APPROVE` or `DESIGN VERDICT: REJECT — <reason>`. Write the verdict and every finding to `docs/reviews/07-design-review.md`; on REJECT the file lists the findings, so a fresh session resumes from it. A `REJECT` means rework and a narrow re-check, never arguing past it. Record each finding as fixed or accepted with a reason.
 4. Only after `DESIGN VERDICT: APPROVE`, and when screens were drawn, show the founder the screens and ask for approval: then the founder approves the visual. The design-verifier never approves a visual (taste, layout and brand feel are the founder's call), and the founder's approval never replaces the verdict.

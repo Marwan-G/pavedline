@@ -498,6 +498,22 @@ class Step7Choice(unittest.TestCase):
             self.assertIn(s, t, s)
         self.assertIn("supersedes", t)              # a design can still be made later
 
+    def test_after_skip_the_user_answers_once(self):
+        """Tried 2026-12-30: "skip" was followed by eight more questions."""
+        t = self.ref("skip.md")
+        self.assertIn("ONE numbered list", t)
+        self.assertIn("one decision for the whole list", t)
+        self.assertIn("flows", t)
+        self.assertIn("One list after a skipped design", self.skill())
+
+    def test_the_same_states_everywhere(self):
+        agents = SKILLS.parent / "agents"
+        for name, text in (("skill", self.skill()), ("screens", self.ref("screens.md")),
+                           ("designer", (agents / "designer.md").read_text()),
+                           ("verifier", (agents / "design-verifier.md").read_text())):
+            for state in ("empty", "loading", "error", "partial", "success", "no permission", "offline on mobile"):
+                self.assertIn(state, text, name + ": " + state)
+
     def test_default_tokens_build_and_are_readable(self):
         f = self.DIR / "references" / "tokens-default.json"
         tokens = json.loads(f.read_text())
