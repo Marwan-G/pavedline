@@ -101,6 +101,7 @@ class PenpotTests(unittest.TestCase):
         for p in (mock.patch.dict(os.environ, {"PAVEDLINE_PENPOT_HOME": str(self.home)}),
                   mock.patch.object(penpot.subprocess, "run", run), mock.patch.object(penpot, "Api", self.api),
                   mock.patch.object(penpot, "port_is_free", lambda port: port not in self.busy),
+                  mock.patch.object(penpot, "node_version", lambda: (24, 1)),
                   mock.patch.object(penpot.time, "sleep", lambda s: None)):
             p.start()
             self.addCleanup(p.stop)
@@ -342,6 +343,13 @@ class PenpotTests(unittest.TestCase):
         self.docker.calls.clear()
         self.run_cli("up")
         self.assertFalse([c for c in self.docker.calls if c[0] in ("npm", "node")])
+
+    def test_an_old_node_is_named(self):
+        with mock.patch.object(penpot, "node_version", lambda: (20, 11)):
+            rc, out = self.run_cli("up")
+        self.assertEqual(rc, 1)
+        self.assertIn("Node.js 22.12", out)
+        self.assertFalse([c for c in self.docker.calls if "pull" in c or "run" in c])       # said before 3 GB of downloads
 
     def test_the_connector_reads_a_private_file(self):
         self.run_cli("up")

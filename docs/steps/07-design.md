@@ -8,14 +8,17 @@ Deciding every screen once, in the vocabulary of your records: the same names in
 
 ## Before you start
 
-You need no account and no design tool. The first question is how you want to design:
+You need no account. The first question is how you want to design:
 
 | Choice | You get |
 |---|---|
-| **Skip the design** (default) | colours, type and components, and every screen described in words. You judge the look on the running app. Free |
+| **Penpot on your computer** (default) | every screen drawn before it is built, in every state, in light and dark. Free and open source, no account. [What it needs](../install.md#penpot) |
 | **Figma** | every screen drawn before it is built. Needs a paid account with a Full seat, and Figma's plugin: `/plugin install figma@claude-plugins-official` |
+| **Skip the design** | colours, type and components, and every screen described in words. You judge the look on the running app |
 
 You can change the answer later: tell Claude "run step 7 again, with a design" between two pieces of work. It lists what the new design makes out of date, and your project stays at the step it had reached. If you choose Figma and the login is missing, the step stops and adds it to `WAITING.md`; without a Full seat it offers to skip instead. Code Connect mapping may need an Organization or Enterprise plan; if Figma refuses it, the step writes a name table and says so.
+
+With Penpot, Claude prints an address where you can open the design and change it by hand. A change you make while Claude works is kept: its next write to that layer is refused until it has read your change. Penpot stops after the step, and your designs stay.
 
 Screenshots you put in `docs/business/references/` are used as references, never copied.
 
@@ -25,7 +28,7 @@ Only what is undecided, one area at a time with options and a recommended defaul
 
 ## Output files
 
-`docs/design/DESIGN.md`, `docs/design/tokens.json` (light and dark), one decision per answer, and the gate's verdict in `docs/reviews/07-design-review.md` (`docs/reviews/07-figma-review.md` in a project started earlier). With Figma also the private file, with its links in `DESIGN.md`, and Code Connect mappings or the name table.
+`docs/design/DESIGN.md`, `docs/design/tokens.json` (light and dark), one decision per answer, and the gate's verdict in `docs/reviews/07-design-review.md` (`docs/reviews/07-figma-review.md` in a project started earlier). With Penpot also a picture of each screen in `docs/design/screens/` and a backup of the design, `docs/design/design.penpot`. With Figma also the private file, with its links in `DESIGN.md`, and Code Connect mappings or the name table.
 
 ## Checks and gate
 

@@ -15,6 +15,7 @@ Area 1: read the records of section 1, then ask this before any other question. 
 
 | Line | Then read, and follow over this file where they differ |
 |---|---|
+| `Design tool: penpot` | `${CLAUDE_SKILL_DIR}/references/penpot.md`; its script: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/penpot.py` |
 | `Design tool: figma` | `${CLAUDE_SKILL_DIR}/references/figma.md` |
 | `Design tool: skipped` | `${CLAUDE_SKILL_DIR}/references/skip.md`; no tool is opened and no screen is drawn |
 
@@ -59,7 +60,7 @@ After `DESIGN VERDICT: APPROVE` and the founder's approval (skipped design: the 
 
 ```
 STEP: 8 — Plan
-LAST: <timestamp> — step 7 done: DESIGN.md, tokens.json, design tool <figma or skipped>; design-verifier APPROVE, see docs/reviews/07-design-review.md
+LAST: <timestamp> — step 7 done: DESIGN.md, tokens.json, design tool <penpot, figma or skipped>; design-verifier APPROVE, see docs/reviews/07-design-review.md
 NEXT: step 8 — plan the first wave (plan-graph)
 ```
 

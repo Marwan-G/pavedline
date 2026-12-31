@@ -89,6 +89,34 @@ class Docs(unittest.TestCase):
             self.assertIn(needle, t, needle)
         self.assertNotRegex(t, r"@[A-Z_]+@", "unfilled README placeholder")
 
+    def test_penpot_is_explained_where_people_look(self):
+        readme = (ROOT / "README.md").read_text()
+        self.assertIn("**Every screen designed, for free.**", readme)
+        self.assertLess(readme.index("Every screen designed, for free"), readme.index("## What makes it different"))
+        self.assertNotIn("**Planned next:** draw your screens", readme)
+        credits = (ROOT / "CREDITS.md").read_text()
+        for project in ("https://github.com/penpot/penpot)", "https://github.com/juanfran/penpot-tools)"):
+            self.assertIn(project, credits)
+        self.assertIn("| **Penpot on your computer** (default) |", (ROOT / "docs/steps/07-design.md").read_text())
+        install = (ROOT / "docs/install.md").read_text()
+        for s in ("## Penpot", "3.4 GB", "2.5 GB", "--offline", "penpot.py versions", "newest stable", "docker volume rm pavedline-penpot-db pavedline-penpot-assets"):
+            self.assertIn(s, install)
+        self.assertNotIn("| Penpot | 2.", install)      # the command shows the versions, so the page cannot be wrong
+
+    def test_penpot_versions_are_kept_current(self):
+        renovate = json.loads((ROOT / "renovate.json").read_text())
+        manager = [m for m in renovate["customManagers"] if "penpot" in m["managerFilePatterns"][0]]
+        self.assertEqual(len(manager), 1)
+        found = re.findall(manager[0]["matchStrings"][0].replace("(?<", "(?P<"), (ROOT / "plugins/pavedline/scripts/penpot.py").read_text())
+        self.assertEqual(len(found), 4)
+        rules = [r for r in renovate["packageRules"] if "plugins/pavedline/scripts/penpot.py" in r.get("matchFileNames", [])]
+        self.assertTrue(any(r.get("automerge") is False for r in rules))
+        self.assertTrue(any(r.get("enabled") is False and "postgres" in r["matchPackageNames"] for r in rules))
+        workflow = (ROOT / ".github/workflows/penpot.yml").read_text()
+        for s in ("plugins/pavedline/scripts/penpot.py", "plugins/pavedline/scripts/penpot-connector/**", "scripts/penpot_check.py", "permissions:"):
+            self.assertIn(s, workflow)
+        self.assertNotIn("secrets.", workflow)
+
     def test_every_command_in_the_readme_exists(self):
         t = (ROOT / "README.md").read_text()
         table = t.split("## Commands")[1].split("\n## ")[0]
@@ -118,10 +146,11 @@ class Docs(unittest.TestCase):
 
     def test_no_design_tool_is_needed(self):
         t = " ".join((ROOT / "README.md").read_text().split())
-        self.assertIn("No design tool to buy", t)
-        self.assertIn("a paid Figma account with a Full seat", t)     # other paid seats cannot draw
+        self.assertIn("Prefer Figma, or no design? You choose.", t)
         page = (ROOT / "docs/steps/07-design.md").read_text()
-        self.assertIn("You need no account and no design tool", page)
+        self.assertIn("You need no account.", page)
+        self.assertIn("a paid account with a Full seat", page)       # other paid seats cannot draw
+        self.assertIn("**Skip the design**", page)
         self.assertIn("`docs/reviews/07-figma-review.md`", page)     # projects started earlier
         for f in ("docs/steps/06-architecture.md", "docs/what-you-get.md", "docs/roadmap.md", "docs/flow.dot", "docs/faq.md"):
             self.assertNotRegex((ROOT / f).read_text(), r"7 Figma|7 — Figma|step 7: Figma|<B>Figma</B>|07-figma|such as Figma", f)

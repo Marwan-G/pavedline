@@ -283,6 +283,15 @@ def versions():
             "PostgreSQL": tag["postgres"], "Valkey": tag["valkey"]}
 
 
+def node_version():
+    try:
+        out = subprocess.run(["node", "--version"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    found = re.match(r"v(\d+)\.(\d+)", out)
+    return (int(found.group(1)), int(found.group(2))) if found else None
+
+
 def ready_mark():
     v = versions()
     return "connector/ready-%s-%s" % (v["penpot-tools-mcp"], v["Playwright"])
@@ -303,7 +312,7 @@ def install_connector():
         try:
             r = subprocess.run(args, capture_output=True, text=True, env=env, cwd=where, timeout=600)
         except FileNotFoundError:
-            raise Stop("Node.js is not installed. /pavedline:doctor says how to get it.")
+            raise Stop("npm is not installed. It comes with Node.js; /pavedline:doctor says how to get it.")
         except subprocess.TimeoutExpired:
             raise Stop("The connector was not downloaded in 10 minutes. Try again.")
         if r.returncode != 0:
@@ -320,6 +329,8 @@ def up(args):
     home().mkdir(mode=0o700, parents=True, exist_ok=True)
     home().chmod(0o700)
     check_docker()
+    if (node_version() or (0, 0)) < (22, 12):
+        raise Stop("The connector needs Node.js 22.12 or newer. /pavedline:doctor says how to get it.")
     state = load()
     offline = state.get("offline", False) if args.offline is None else args.offline
     if not is_up(state) or offline != state.get("offline"):
