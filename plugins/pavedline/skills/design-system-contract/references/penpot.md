@@ -36,4 +36,4 @@ The versions (`penpot.py versions`), each board by its name instead of a link, t
 
 ## For the gate
 
-Give the `design-verifier` the `fileId` and the page names. It has reading tools only. `lint` helps it with contrast; it does not replace its own check. Then the founder looks at the pictures, or opens the address and changes what they like by hand; after such a change, run the gate's narrow re-check.
+Give the `design-verifier` the `fileId` and the page names. It has reading tools only. `lint` helps it with contrast; it does not replace its own check. Then the founder looks at the pictures, or opens the address and changes what they like by hand; after any change, save the pictures again and run the gate's narrow re-check.
