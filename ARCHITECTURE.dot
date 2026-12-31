@@ -16,9 +16,9 @@ digraph architecture {
     manifest  [label="plugin.json\nname · version · dependencies"];
     skills    [label="Skills (36)\nblueprint · continue · upgrade · steps 0–12 · integration wave · grow\ndoctor · state · guardrails\nlocal-cluster · gitops …"];
     agents    [label="Agents (9)\nresearcher · architect · reviewer · designer\ndesign-verifier · builder · adversary · deployer · growth\nmodel generated from config/models.yaml"];
-    hooks     [label="Hooks (12) + /pavedline-next\nsecrets · cluster context · git · STATE.md cap\nwarn: CLAUDE.md size · PR gates line · diagram drift\nsession start · compaction notes · records commit reminder\nbuilder report check · agent names"];
-    mcp       [label="MCP server\nPlaywright (.mcp.json)"];
-    scripts   [label="Scripts\nblueprint page · doctor · start_project\napply_stack · plan_graph · records · upgrade\nlocal cluster: up · verify · down"];
+    hooks     [label="Hooks (13) + /pavedline-next\nsecrets · cluster context · git · design files · STATE.md cap\nwarn: CLAUDE.md size · PR gates line · diagram drift\nsession start · compaction notes · records commit reminder\nbuilder report check · agent names"];
+    mcp       [label="MCP servers (.mcp.json)\nPlaywright · Penpot (no tools until step 7 sets it up)"];
+    scripts   [label="Scripts\nblueprint page · doctor · start_project\napply_stack · plan_graph · records · upgrade\nlocal cluster: up · verify · down\npenpot.py: up · backup · down"];
     templates [label="Templates\nCLAUDE.md · PRODUCT.md · STATE.md\nWAITING.md · decisions · docs\ninfra · profiles (BYO, OCI) · alerts · CI"];
     stack     [label="Stack pack · nextjs-fastapi\nfiles/ → product at step 6\nexample/ → starter check only"];
   }
@@ -38,6 +38,7 @@ digraph architecture {
   }
 
   cockpit [label="Second plugin: pavedline-cockpit\n(optional status pane)", fillcolor="#F8FAFC", color="#94A3B8", style="rounded,filled,dashed"];
+  penpot [label="Penpot on this computer (optional)\nfour containers, 127.0.0.1 only", fillcolor="#F8FAFC", color="#94A3B8", style="rounded,filled,dashed"];
   user [label="Your project\n(repository you build in)", fillcolor="#FEF2F2", color="#FCA5A5"];
 
   market -> manifest [label=" lists "];
@@ -47,6 +48,7 @@ digraph architecture {
   stack -> user [label=" step 6 copies ", color="#16A34A", fontcolor="#16A34A"];
   hooks -> user [label=" guard every tool call ", color="#B91C1C", fontcolor="#B91C1C"];
   scripts -> user [label=" local cluster ", color="#1D4ED8", fontcolor="#1D4ED8"];
+  scripts -> penpot [label=" step 7 starts ", style=dashed, color="#1D4ED8", fontcolor="#1D4ED8"];
   market -> cockpit [label=" lists ", style=dashed];
   skills -> agents [label=" dispatch ", style=dashed];
 
