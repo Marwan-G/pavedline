@@ -242,8 +242,13 @@ def start(part, *options):
            "--memory", MEMORY[part], *(("--env-file", str(settings)) if settings.exists() else ()), *options, IMAGES[part])
 
 
+def forget_connection():
+    """A connector without Penpot must not send the token to whatever listens on the port next."""
+    (home() / "connector.json").unlink(missing_ok=True)
+
+
 def remove(found):
-    (home() / "connector.json").unlink(missing_ok=True)     # a connector without Penpot must not send the token to the port
+    forget_connection()
     if found:
         docker("stop", *(PREFIX + part for part in found), check=False)      # the database closes its files
     for part in found:
@@ -272,6 +277,7 @@ def start_all(state):
         raise Stop("The designs of an earlier Penpot are here (Docker volume %sdb), but not their password (%s). Put that file "
                    "back, or, if you do not need those designs, remove the volumes %sdb and %sassets yourself."
                    % (PREFIX, home() / "state.json", PREFIX, PREFIX))
+    state["renew"] = True
     write_settings(state)
     for part, image in IMAGES.items():
         if docker("image", "inspect", image, check=False).returncode != 0:
@@ -289,7 +295,7 @@ def start_all(state):
           "penpot-exporter", "--network-alias", "penpot-admin-console")
     # No log: it would hold every address the user opens, with the ids of files.
     start("frontend", "-v", PREFIX + "assets:/opt/data/assets", "-p", "127.0.0.1:%d:8080" % state["port"], "--log-driver", "none")
-    state.update(images=IMAGES, renew=True)
+    state["images"] = IMAGES
     save(state)
 
 
@@ -310,16 +316,18 @@ def set_up_account(state):
         docker("exec", "-i", PREFIX + "backend", "python3", "manage.py", "create-profile", "-n", "Designer", "-e", EMAIL,
                input=state["password"] + "\n")      # it asks for the password, so no list of programs shows it
         api, me = signed_in(state)
-        for old in ("token", "token_id", "files"):      # a new account, so these belong to a Penpot that is gone
+        for old in ("token", "token_id", "old_tokens", "files"):      # a new account, so these belong to a Penpot that is gone
             state.pop(old, None)
+        save(state)
     write_private("login.txt", "%s\n%s\n" % (EMAIL, state["password"]))
     if state.get("renew") or not state.get("token"):    # a new one for each start: the old one may have gone to a wrong program
-        made, old = api.call("create-access-token", name="pavedline"), state.get("token_id")
-        state.update(token=made["token"], token_id=made["id"])
+        made = api.call("create-access-token", name="pavedline")
+        state["old_tokens"] = state.get("old_tokens", []) + ([state["token_id"]] if state.get("token_id") else [])
+        state.update(token=made["token"], token_id=made["id"], renew=False)
         save(state)
-        if old:
-            api.call("delete-access-token", id=old)
-        del state["renew"]
+    while state.get("old_tokens"):
+        api.call("delete-access-token", id=state["old_tokens"][0])
+        state["old_tokens"].pop(0)
         save(state)
     connection = {"token": state["token"], "baseUrl": "http://127.0.0.1:%d" % state["port"], "editing": True}
     write_private("connector.json", json.dumps(connection) + "\n")      # the connector reads it again on every call
@@ -394,6 +402,7 @@ def up(args):
 
 
 def down(args):
+    forget_connection()         # also when Docker is already stopped
     check_docker()
     found = containers()
     remove(found)
