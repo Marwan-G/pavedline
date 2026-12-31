@@ -425,6 +425,14 @@ class PenpotTests(unittest.TestCase):
             rc, out = self.run_cli("backup", "--product", str(self.product))
         self.assertIn("older design", out)
 
+    def test_no_package_with_a_known_critical_advisory(self):
+        """tinypool before 2.1.2 (GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr); the connector's formatter asks for 2.1.0."""
+        lock = json.loads((penpot.CONNECTOR / "package-lock.json").read_text())["packages"]
+        found = [v["version"] for k, v in lock.items() if k.endswith("node_modules/tinypool")]
+        self.assertTrue(found)
+        for v in found:
+            self.assertGreaterEqual([int(n) for n in v.split(".")], [2, 1, 2])
+
     def test_a_changed_lockfile_installs_again(self):
         self.run_cli("up")
         first = penpot.ready_mark()

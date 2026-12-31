@@ -7,6 +7,7 @@
     "playwright": "1.66.1"
   },
   "overrides": {
-    "playwright": "$playwright"
+    "playwright": "$playwright",
+    "tinypool": "2.2.0"
   }
 }

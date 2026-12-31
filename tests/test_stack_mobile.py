@@ -147,7 +147,8 @@ class SkillAndSources(unittest.TestCase):
         # the parents of these test tools still ask for majors with known advisories
         lock = (FILES / "pnpm-lock.yaml").read_text()
         workspace = (FILES / "pnpm-workspace.yaml").read_text()
-        for selector in ("glob@<14.0.6", "minimatch@>=7 <11.0.10", "parse5@>=7 <8.1.1", "test-exclude@<8"):
+        for selector in ("glob@<14.0.9", "minimatch@>=7 <11.0.13", "parse5@>=7 <8.1.1", "test-exclude@<8", "js-yaml@>=3 <3.15.3",
+                         "js-yaml@>=4 <4.3.3", "ws@>=7 <7.5.15", "ws@>=8 <8.23.2"):
             self.assertIn('"%s": ' % selector, workspace)
             self.assertIn(selector, lock.split("\nimporters:")[0], selector)
 
@@ -156,11 +157,14 @@ class SkillAndSources(unittest.TestCase):
             self.assertTrue(found, name + " not found in the lockfile")
             return found
 
-        self.assertGreaterEqual(min(versions("glob")), (14, 0, 6))
+        self.assertGreaterEqual(min(versions("glob")), (14, 0, 9))
         self.assertGreaterEqual(min(versions("test-exclude")), (8, 0, 0))
         self.assertGreaterEqual(min(versions("cross-spawn")), (7, 1, 1))
         for n in versions("minimatch"):
-            self.assertTrue(n[0] < 7 or n >= (11, 0, 10), n)
+            self.assertTrue(n[0] < 7 or n >= (11, 0, 13), n)
+        for name, fixed in (("js-yaml", {3: (3, 15, 3), 4: (4, 3, 3)}), ("ws", {7: (7, 5, 15), 8: (8, 23, 2)})):
+            for n in versions(name):
+                self.assertGreaterEqual(n, fixed[n[0]], name)
         self.assertGreaterEqual(min(versions("parse5")), (8, 1, 1))
         self.assertGreaterEqual(min(versions("vite")), (8, 3, 7))
         for n in versions("semver"):
