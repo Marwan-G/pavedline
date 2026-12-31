@@ -1,0 +1,12 @@
+{
+  "name": "pavedline-penpot-connector",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "penpot-tools-mcp": "0.3.14",
+    "playwright": "1.66.1"
+  },
+  "overrides": {
+    "playwright": "$playwright"
+  }
+}

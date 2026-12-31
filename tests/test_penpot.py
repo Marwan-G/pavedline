@@ -122,16 +122,16 @@ class PenpotTests(unittest.TestCase):
         return {c[c.index("--name") + 1]: c for c in self.docker.calls if c[:3] == ["docker", "run", "-d"]}
 
     def secrets(self):
-        values = {"secret-token", self.api.password}
+        values = {"secret-token", self.api.password, self.state()["keys"]["database"]}
         for f in self.home.glob("*.env"):
             values |= {v for k, v in (l.split("=", 1) for l in f.read_text().splitlines()) if "SECRET" in k or "PASSWORD" in k}
         return values
 
-    def test_up_starts_five_containers_on_this_computer_only(self):
+    def test_up_starts_four_containers_on_this_computer_only(self):
         rc, out = self.run_cli("up")
         self.assertEqual(rc, 0, out)
         runs = self.runs()
-        self.assertEqual(sorted(runs), ["pavedline-penpot-" + n for n in ("backend", "frontend", "mcp", "postgres", "valkey")])
+        self.assertEqual(sorted(runs), ["pavedline-penpot-" + n for n in ("backend", "frontend", "postgres", "valkey")])
         ports = [c[i + 1] for c in runs.values() for i, a in enumerate(c) if a in ("-p", "--publish")]
         self.assertEqual(ports, ["127.0.0.1:19001:8080"])
         for name, c in runs.items():
@@ -141,20 +141,42 @@ class PenpotTests(unittest.TestCase):
             self.assertFalse([a for a in c if a.startswith("--restart")], name)
         self.assertIn("http://localhost:19001", out)
 
+    def flags(self):
+        return re.search(r"PENPOT_FLAGS=(.*)", (self.home / "backend.env").read_text()).group(1).split()
+
     def test_the_guards_of_penpot_are_on(self):
         self.run_cli("up")
-        mcp = (self.home / "mcp.env").read_text()
-        self.assertIn("PENPOT_MCP_ALLOWED_HOSTS=localhost,127.0.0.1,penpot-mcp\n", mcp)
-        flags = re.search(r"PENPOT_FLAGS=(.*)", (self.home / "backend.env").read_text()).group(1).split()
-        for f in ("disable-telemetry", "disable-registration", "enable-air-gapped-conf", "enable-mcp"):
-            self.assertIn(f, flags)
+        for f in ("disable-telemetry", "disable-registration", "enable-access-tokens"):
+            self.assertIn(f, self.flags())
+        self.assertNotIn("enable-mcp", self.flags())            # Penpot's own connector is not used, so it is not open
         self.assertIn("PENPOT_TELEMETRY_ENABLED=false", (self.home / "backend.env").read_text())
-        front = self.runs()["pavedline-penpot-frontend"]        # its log would hold the token of the page's WebSocket
+        front = self.runs()["pavedline-penpot-frontend"]        # its log would hold addresses with file ids
         self.assertEqual(front[front.index("--log-driver") + 1], "none")
 
-    def test_web_fonts_only_when_asked(self):
+    def test_any_web_font_works_unless_the_user_wants_no_contact(self):
+        self.run_cli("up")
+        self.assertNotIn("enable-air-gapped-conf", self.flags())
+        self.docker.calls.clear()
+        self.run_cli("up", "--offline")
+        self.assertIn("enable-air-gapped-conf", self.flags())
+        self.assertEqual(len(self.runs()), 4)                   # a changed choice starts it again
+        self.docker.calls.clear()
+        self.run_cli("up")                                      # and it is remembered
+        self.assertIn("enable-air-gapped-conf", self.flags())
+        self.assertEqual(self.runs(), {})
         self.run_cli("up", "--web-fonts")
-        self.assertNotIn("air-gapped", (self.home / "backend.env").read_text())
+        self.assertNotIn("enable-air-gapped-conf", self.flags())
+
+    def test_a_newer_pavedline_brings_the_newer_penpot(self):
+        self.run_cli("up")
+        self.run_cli("file", "Acme", "--product", str(self.product))
+        files = self.state()["files"]
+        self.docker.calls.clear()
+        newer = {**penpot.IMAGES, "backend": "penpotapp/backend:9.9.9@sha256:" + "a" * 64}
+        with mock.patch.object(penpot, "IMAGES", newer):
+            self.assertEqual(self.run_cli("up")[0], 0)
+        self.assertEqual(self.runs()["pavedline-penpot-backend"][-1], newer["backend"])
+        self.assertEqual(self.state()["files"], files)
 
     def test_no_secret_is_shown_or_put_on_a_command_line(self):
         _, out = self.run_cli("up")
@@ -164,7 +186,7 @@ class PenpotTests(unittest.TestCase):
             self.assertNotIn(s, shown)
         made = [c for c in self.docker.calls if "create-profile" in c][0]
         self.assertFalse({"sh", "-p", "--password"} & set(made))     # other users of a Linux computer see arguments
-        for name in ("frontend", "mcp", "valkey"):
+        for name in ("frontend", "valkey"):
             f = self.home / (name + ".env")
             if f.exists():
                 self.assertNotRegex(f.read_text(), "SECRET|PASSWORD", name)      # only who needs it gets it
@@ -183,7 +205,7 @@ class PenpotTests(unittest.TestCase):
         before, n = {f.name: f.read_text() for f in self.home.glob("*") if f.is_file()}, len(self.runs())
         self.docker.calls.clear()
         rc, out = self.run_cli("up")
-        self.assertEqual((rc, len(self.runs()), n), (0, 0, 5), out)
+        self.assertEqual((rc, len(self.runs()), n), (0, 0, 4), out)
         self.assertEqual({f.name: f.read_text() for f in self.home.glob("*") if f.is_file()}, before)
 
     def test_after_a_restart_of_the_computer_the_file_is_still_known(self):
@@ -217,12 +239,12 @@ class PenpotTests(unittest.TestCase):
         self.assertIn("19001 to 19010", out)
 
     def test_a_container_that_is_not_ours_is_left_alone(self):
-        self.docker.boxes["pavedline-penpot-mcp"] = {"label": "", "up": False}
+        self.docker.boxes["pavedline-penpot-valkey"] = {"label": "", "up": False}
         for command in ("up", "down"):
             rc, out = self.run_cli(command)
             self.assertEqual(rc, 1, command)
-            self.assertIn("pavedline-penpot-mcp was not made by Pavedline", out)
-            self.assertIn("pavedline-penpot-mcp", self.docker.boxes)
+            self.assertIn("pavedline-penpot-valkey was not made by Pavedline", out)
+            self.assertIn("pavedline-penpot-valkey", self.docker.boxes)
         self.assertEqual(self.runs(), {})
 
     def test_down_keeps_the_designs(self):
@@ -250,6 +272,8 @@ class PenpotTests(unittest.TestCase):
             self.assertEqual(self.run_cli("file", "Acme", "--product", str(self.product))[0], 0)
         self.assertEqual(self.api.made, 1)
         self.assertEqual(self.state()["files"][str(self.product.resolve())]["file"], "file-1")
+        out = self.run_cli("file", "Acme", "--product", str(self.product))[1]
+        self.assertIn("fileId: file-1", out)                    # the agents name the file in every call
 
     def archive(self, size=10):
         b = io.BytesIO()
@@ -302,12 +326,135 @@ class PenpotTests(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertEqual(self.state()["files"][str(self.product.resolve())]["file"], "file-restored")
 
+    def test_the_connector_is_installed_exactly_as_locked(self):
+        self.run_cli("up")
+        npm = [c for c in self.docker.calls if c[0] == "npm"]
+        self.assertEqual(len(npm), 1)
+        self.assertEqual(npm[0][1], "ci")                       # the lockfile with its checksums, nothing newer
+        self.assertIn("--ignore-scripts", npm[0])
+        lock = json.loads((penpot.CONNECTOR / "package-lock.json").read_text())["packages"]
+        wanted = json.loads((penpot.CONNECTOR / "package.json").read_text())["dependencies"]
+        for name, version in wanted.items():
+            self.assertRegex(version, r"^\d+\.\d+\.\d+$")     # exact and stable: no ^, no latest, no beta
+            self.assertEqual(lock["node_modules/" + name]["version"], version)
+        self.assertEqual(len([k for k in lock if k.endswith("/playwright-core")]), 1)
+        self.assertTrue(all(v.get("integrity") for k, v in lock.items() if k))
+        self.docker.calls.clear()
+        self.run_cli("up")
+        self.assertFalse([c for c in self.docker.calls if c[0] in ("npm", "node")])
+
+    def test_the_connector_reads_a_private_file(self):
+        self.run_cli("up")
+        f = self.home / "connector.json"
+        self.assertEqual(json.loads(f.read_text()), {"token": "secret-token", "baseUrl": "http://localhost:19001", "editing": True})
+        self.assertEqual(stat.S_IMODE(f.stat().st_mode), 0o600)
+
+    def test_versions_are_plain_to_see(self):
+        rc, out = self.run_cli("versions")
+        self.assertEqual(rc, 0)
+        for s in ("Penpot", penpot.IMAGES["backend"].split(":")[1].split("@")[0], "penpot-tools-mcp", "Playwright", "PostgreSQL", "Valkey"):
+            self.assertIn(s, out)
+        self.assertEqual(len({penpot.IMAGES[p].split(":")[1].split("@")[0] for p in ("backend", "frontend")}), 1)
+
+    def test_versions_shows_what_is_newer(self):
+        with mock.patch.object(penpot, "newest", lambda name: "99.0.0"):
+            rc, out = self.run_cli("versions", "--newest")
+        self.assertEqual(rc, 1)
+        self.assertIn("newest stable: 99.0.0", out)
+        same = {k: v for k, v in penpot.versions().items()}
+        with mock.patch.object(penpot, "newest", lambda name: same[name]):
+            self.assertEqual(self.run_cli("versions", "--newest")[0], 0)
+
+    def test_newest_takes_only_stable_releases(self):
+        releases = [{"tag_name": "2.22.0-RC1", "prerelease": False, "draft": False}, {"tag_name": "2.21.0", "prerelease": True, "draft": False},
+                    {"tag_name": "2.19.7", "prerelease": False, "draft": False}, {"tag_name": "2.20.10", "prerelease": False, "draft": False},
+                    {"tag_name": "2.20.9", "prerelease": False, "draft": False}]
+        self.assertEqual(penpot.newest_stable(r["tag_name"] for r in releases if not r["prerelease"]), "2.20.10")
+
     def test_port_check_is_real(self):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             s.listen()
             mock.patch.stopall()
             self.assertFalse(penpot.port_is_free(s.getsockname()[1]))
+
+
+FAKE_SERVER = """
+import json, os, sys
+for line in sys.stdin:
+    m = json.loads(line)
+    if "id" not in m:
+        continue
+    r = {"serverInfo": {"name": "real"}, "protocolVersion": "x", "capabilities": {}} if m["method"] == "initialize" else \\
+        {"tools": [{"name": "edit"}], "env": dict(os.environ)}
+    print(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": r}), flush=True)
+"""
+
+
+class ConnectTests(unittest.TestCase):
+    """`connect` is what Claude Code starts in every session, long before anybody chooses Penpot."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = pathlib.Path(tmp.name) / "penpot"
+        bin_ = pathlib.Path(tmp.name) / "bin"
+        bin_.mkdir()
+        (bin_ / "server.py").write_text(FAKE_SERVER)
+        (bin_ / "node").write_text("#!/bin/sh\nexec '%s' '%s'\n" % (sys.executable, bin_ / "server.py"))
+        (bin_ / "node").chmod(0o755)
+        self.env = {**os.environ, "PATH": "%s:%s" % (bin_, os.environ["PATH"]), "PAVEDLINE_PENPOT_HOME": str(self.home),
+                    "PENPOT_TOKEN": "someone-elses", "PENPOT_BASE_URL": "https://example.com", "SOME_API_KEY": "private"}
+
+    def start(self):
+        p = subprocess.Popen([sys.executable, str(ROOT / "plugins/pavedline/scripts/penpot.py"), "connect"], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env)
+        self.addCleanup(lambda: (p.kill(), p.wait(), p.stdin.close(), p.stdout.close(), p.stderr.close()))
+        return p
+
+    def ask(self, p, method, n):
+        p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n, "method": method, "params": {"protocolVersion": "2025-06-18"}}) + "\n")
+        p.stdin.flush()
+        return json.loads(p.stdout.readline())
+
+    def set_up(self):
+        self.home.mkdir(parents=True, exist_ok=True)
+        (self.home / penpot.ready_mark()).parent.mkdir(exist_ok=True)
+        (self.home / penpot.ready_mark()).write_text("")
+
+    def test_no_tools_and_no_files_before_penpot_is_chosen(self):
+        p = self.start()
+        r = self.ask(p, "initialize", 1)["result"]
+        self.assertEqual(r["protocolVersion"], "2025-06-18")
+        self.assertTrue(r["capabilities"]["tools"]["listChanged"])
+        self.assertEqual(self.ask(p, "tools/list", 2)["result"], {"tools": []})
+        self.assertIn("error", self.ask(p, "tools/call", 3))
+        self.assertFalse(self.home.exists())
+        p.stdin.close()
+        self.assertEqual(p.wait(5), 0)
+        p.stdin = open(os.devnull)
+
+    def test_the_tools_come_without_a_restart(self):
+        p = self.start()
+        self.ask(p, "initialize", 1)
+        self.set_up()
+        self.assertEqual(json.loads(p.stdout.readline())["method"], "notifications/tools/list_changed")
+        self.assertEqual(self.ask(p, "tools/list", 2)["result"]["tools"], [{"name": "edit"}])
+
+    def test_the_connector_gets_only_what_it_needs(self):
+        self.set_up()
+        p = self.start()
+        self.assertEqual(self.ask(p, "initialize", 1)["result"]["serverInfo"]["name"], "real")
+        env = self.ask(p, "tools/list", 2)["result"]["env"]
+        for k in ("PENPOT_TOKEN", "PENPOT_BASE_URL", "SOME_API_KEY"):
+            self.assertNotIn(k, env)
+        for k in ("PENPOT_RANDOM_STATE_FILE", "PENPOT_CACHE_DIR", "PENPOT_JOURNAL_DIR", "PENPOT_LOCK_DIR", "PLAYWRIGHT_BROWSERS_PATH"):
+            self.assertTrue(env[k].startswith(str(self.home)), k)
+        self.assertEqual(env["PENPOT_MCP_BROWSER"], "none")
+
+    def test_the_plugin_starts_it(self):
+        cfg = json.loads((ROOT / "plugins/pavedline/.mcp.json").read_text())["mcpServers"]["penpot"]
+        self.assertEqual(cfg, {"command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/penpot.py", "connect"]})
 
 
 if __name__ == "__main__":
