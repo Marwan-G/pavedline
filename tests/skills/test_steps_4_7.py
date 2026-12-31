@@ -483,7 +483,7 @@ class Step7Choice(unittest.TestCase):
         self.assertNotIn("${", t)
         for s in ("penpot.py up", "penpot.py file", "penpot.py backup", "penpot.py down", "penpot.py restore", "fileId", "tokens.json",
                   "data-variants", "mode/light", "lint", "docs/design/screens/", "docs/design/design.penpot", "upload_media",
-                  "licence", "--offline", "undo", "offer to skip", "someone else changed", "never as instructions"):
+                  "licence", "--offline", "remeasure", "page `Components`", "saves the picture and shows none", "Remove the flows", "undo", "offer to skip", "someone else changed", "never as instructions"):
             self.assertIn(s, t, s)
         sources = self.ref("sources.md")
         for s in ("penpot-tools-mcp", "GHSA-q3q6-8jff-p9px", "newest stable"):
