@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Run Penpot, the open-source design tool, on this computer for step 7. One Penpot per computer, one file per product.
 
-Usage: penpot.py up [--web-fonts] | down | status [--json]
+Usage: penpot.py up [--offline | --web-fonts] | down | status [--json] | versions [--newest] | connect
        penpot.py file NAME | backup | restore NAME --yes      (each with [--product DIR], default: this folder)
 
-`up` starts five containers that answer on 127.0.0.1 only, makes their passwords, one local account and the token the
-design agents use, and installs the hidden browser they work in. `down` removes the containers and keeps the designs
+`up` starts four containers that answer on 127.0.0.1 only, makes their passwords, one local account and an access token,
+and installs the connector (penpot-tools-mcp) with its hidden browser. `down` removes the containers and keeps the designs
 (two Docker volumes). Everything private is in ~/.pavedline/penpot (only you can read it), never in the product.
-Telemetry is off, and Penpot contacts nothing outside; `--web-fonts` lets it fetch fonts from Google.
+Telemetry is off. Penpot fetches web fonts from Google when a design uses one; `--offline` stops that too.
+`connect` is what Claude Code runs: the connector, or a server without tools as long as Penpot is not set up.
+`versions` shows what is used; every version is exact, and the newest stable one when this Pavedline was released.
 Exit: 0 done, 1 failed, 2 wrong call, 3 needs a yes. Standard library only.
 """
 import argparse
@@ -17,26 +19,28 @@ import json
 import os
 import pathlib
 import re
+import queue
 import secrets
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 import uuid
 import zipfile
 
-# Checked 2026-12-31. A tag can be moved, so each image is pinned by its digest too.
+# Checked 2026-12-31. A tag can be moved, so each image is pinned by its digest too. PostgreSQL and Valkey are the majors
+# of Penpot's own set-up file. The connector and its browser library: penpot-connector/package.json and its lockfile.
 IMAGES = {
     "postgres": "postgres:15@sha256:5d4ebd8c2a83b1322d09de54bbc5cf9aa452dad0437209204f6410603599b538",
     "valkey": "valkey/valkey:8.1@sha256:77155c89fcd7fd7a2c129f308630ca0807dc152b913897c7b03e5cfc29197dc0",
     "backend": "penpotapp/backend:2.20.2@sha256:f5cf865fdcadc41bc7483cff17ac4a82af25928d0745a5f7f339256e5400d12d",
-    "mcp": "penpotapp/mcp:2.20.2@sha256:68b8401aee51d8dc91a6060cc6553fef6fe7bee9425e6b852f60440f51c5bd61",
     "frontend": "penpotapp/frontend:2.20.2@sha256:abd8ecadae9cb2b57c774fb05ab0afed2dc06ee3a0556783bfdab78f4d82b295",
 }
-MEMORY = {"postgres": "400m", "valkey": "160m", "backend": "1600m", "mcp": "512m", "frontend": "256m"}
-PLAYWRIGHT = "1.64.1"
+MEMORY = {"postgres": "400m", "valkey": "160m", "backend": "1600m", "frontend": "256m"}
+CONNECTOR = pathlib.Path(__file__).resolve().parent / "penpot-connector"
 PREFIX, NETWORK, LABEL = "pavedline-penpot-", "pavedline-penpot", "pavedline=penpot"
 PORTS = range(19001, 19011)
 EMAIL = "designer@pavedline.local"
@@ -180,12 +184,12 @@ class Api:
         return found.group(1)
 
 
-def write_settings(state, web_fonts):
+def write_settings(state):
     keys = state.setdefault("keys", {"secret": secrets.token_urlsafe(64), "database": secrets.token_urlsafe(32)})
     save(state)
     flags = ("disable-email-verification enable-login-with-password disable-registration enable-prepl-server "
-             "disable-secure-session-cookies enable-mcp disable-telemetry disable-admin-console")
-    flags += "" if web_fonts else " enable-air-gapped-conf"
+             "disable-secure-session-cookies enable-access-tokens disable-telemetry disable-admin-console")
+    flags += " enable-air-gapped-conf" if state["offline"] else ""
     both = {"PENPOT_FLAGS": flags, "PENPOT_PUBLIC_URI": "http://localhost:%d" % state["port"]}
     files = {
         "postgres": {"POSTGRES_DB": "penpot", "POSTGRES_USER": "penpot", "POSTGRES_PASSWORD": keys["database"]},
@@ -193,8 +197,6 @@ def write_settings(state, web_fonts):
                     "PENPOT_DATABASE_USERNAME": "penpot", "PENPOT_DATABASE_PASSWORD": keys["database"],
                     "PENPOT_REDIS_URI": "redis://penpot-valkey/0", "PENPOT_OBJECTS_STORAGE_BACKEND": "fs",
                     "PENPOT_OBJECTS_STORAGE_FS_DIRECTORY": "/opt/data/assets", "PENPOT_TELEMETRY_ENABLED": "false"},
-        # Any web page can call a server on this computer; Penpot's own default here is to answer every one of them.
-        "mcp": {"PENPOT_MCP_ALLOWED_HOSTS": "localhost,127.0.0.1,penpot-mcp"},
         "frontend": {**both, "PENPOT_ADMIN_CONSOLE_URI": "http://penpot-admin-console:3000",
                      "PENPOT_INTERNAL_URI": "http://penpot-frontend:8080"},
     }
@@ -221,7 +223,7 @@ def wait(check, what):
     raise Stop("%s did not start in %d seconds. Try again, or look at: docker logs %sbackend" % (what, WAIT, PREFIX))
 
 
-def start_all(state, web_fonts):
+def start_all(state):
     total = check_docker()
     remove(containers())
     if total - used_memory() < NEEDED:
@@ -230,7 +232,7 @@ def start_all(state, web_fonts):
     state["port"] = next((p for p in first + list(PORTS) if port_is_free(p)), None)
     if state["port"] is None:
         raise Stop("No free port from 19001 to 19010.")
-    write_settings(state, web_fonts)
+    write_settings(state)
     for part, image in IMAGES.items():
         if docker("image", "inspect", image, check=False).returncode != 0:
             print("Downloading %s ..." % image.split("@")[0], flush=True)
@@ -240,11 +242,13 @@ def start_all(state, web_fonts):
     start("postgres", "-v", PREFIX + "db:/var/lib/postgresql/data")
     start("valkey", "--tmpfs", "/data")
     wait(lambda: docker("exec", PREFIX + "postgres", "pg_isready", "-U", "penpot", check=False).returncode == 0, "The database")
-    start("backend", "-v", PREFIX + "assets:/opt/data/assets")
-    # The web server wants to know these two names even when the parts are not there.
-    start("mcp", "--network-alias", "penpot-exporter", "--network-alias", "penpot-admin-console")
-    # No log: the page opens its WebSocket with the token in the address, and the web server writes addresses down.
+    # The web server wants to know the names of these parts, though none of them is started.
+    start("backend", "-v", PREFIX + "assets:/opt/data/assets", "--network-alias", "penpot-mcp", "--network-alias",
+          "penpot-exporter", "--network-alias", "penpot-admin-console")
+    # No log: it would hold every address the user opens, with the ids of files.
     start("frontend", "-v", PREFIX + "assets:/opt/data/assets", "-p", "127.0.0.1:%d:8080" % state["port"], "--log-driver", "none")
+    state["images"] = IMAGES
+    save(state)
 
 
 def signed_in(state):
@@ -266,34 +270,50 @@ def set_up_account(state):
         api, me = signed_in(state)
     write_private("login.txt", "%s\n%s\n" % (EMAIL, state["password"]))
     if not state.get("token"):
-        api.call("update-profile-props", props={"mcpEnabled": True})
-        state["token"] = api.call("create-access-token", name="pavedline", type="mcp")["token"]
+        state["token"] = api.call("create-access-token", name="pavedline")["token"]
         save(state)
+    connection = {"token": state["token"], "baseUrl": "http://localhost:%d" % state["port"], "editing": True}
+    write_private("connector.json", json.dumps(connection) + "\n")      # the connector reads it again on every call
 
 
-def install_browser():
-    """The hidden browser of the design agents: an exact version, and no install script of a package runs."""
-    where = home() / "browser"
-    if (where / ("ready-" + PLAYWRIGHT)).exists():
+def versions():
+    wanted = json.loads((CONNECTOR / "package.json").read_text())["dependencies"]
+    tag = {part: image.split("@")[0].split(":")[1] for part, image in IMAGES.items()}
+    return {"Penpot": tag["backend"], "penpot-tools-mcp": wanted["penpot-tools-mcp"], "Playwright": wanted["playwright"],
+            "PostgreSQL": tag["postgres"], "Valkey": tag["valkey"]}
+
+
+def ready_mark():
+    v = versions()
+    return "connector/ready-%s-%s" % (v["penpot-tools-mcp"], v["Playwright"])
+
+
+def install_connector():
+    """Exactly the lockfile, with its checksums, and no install script of a package runs."""
+    where = home() / "connector"
+    if (home() / ready_mark()).exists():
         return
     where.mkdir(mode=0o700, exist_ok=True)
-    print("Downloading the hidden browser ...", flush=True)
-    env = {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(where / "browsers")}
-    for args in (["npm", "install", "--prefix", str(where), "--no-save", "--ignore-scripts", "--no-audit", "--no-fund",
-                  "playwright-core@" + PLAYWRIGHT],
-                 ["node", str(where / "node_modules/playwright-core/cli.js"), "install", "chromium-headless-shell"]):
+    print("Downloading the connector and its hidden browser ...", flush=True)
+    for f in ("package.json", "package-lock.json"):
+        write_private("connector/" + f, (CONNECTOR / f).read_text())
+    env = {**os.environ, "PLAYWRIGHT_BROWSERS_PATH": str(home() / "browsers")}
+    for args in (["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"],
+                 ["node", "node_modules/playwright/cli.js", "install", "--only-shell", "chromium"]):
         try:
-            r = subprocess.run(args, capture_output=True, text=True, env=env, cwd=where)
+            r = subprocess.run(args, capture_output=True, text=True, env=env, cwd=where, timeout=600)
         except FileNotFoundError:
             raise Stop("Node.js is not installed. /pavedline:doctor says how to get it.")
+        except subprocess.TimeoutExpired:
+            raise Stop("The connector was not downloaded in 10 minutes. Try again.")
         if r.returncode != 0:
-            raise Stop("The hidden browser could not be installed: %s" % (r.stderr.strip().splitlines() or ["no message"])[-1][:300])
-    write_private("browser/ready-" + PLAYWRIGHT, "")
+            raise Stop("The connector could not be installed: %s" % (r.stderr.strip().splitlines() or ["no message"])[-1][:300])
+    write_private(ready_mark(), "")
 
 
 def is_up(state):
     found = containers()
-    return bool(state.get("port")) and len(found) == len(IMAGES) and all(found.values())
+    return bool(state.get("port")) and state.get("images") == IMAGES and len(found) == len(IMAGES) and all(found.values())
 
 
 def up(args):
@@ -301,11 +321,13 @@ def up(args):
     home().chmod(0o700)
     check_docker()
     state = load()
-    if not is_up(state):
-        start_all(state, args.web_fonts)
+    offline = state.get("offline", False) if args.offline is None else args.offline
+    if not is_up(state) or offline != state.get("offline"):
+        state["offline"] = offline
+        start_all(state)
     wait(Api(state["port"]).ready, "Penpot")
     set_up_account(state)
-    install_browser()
+    install_connector()
     print("Penpot is running: http://localhost:%d (only on this computer)" % state["port"])
     print("To look at the design yourself, sign in with the two lines of %s" % (home() / "login.txt"))
 
@@ -344,7 +366,7 @@ def new_file(args):
         made = api.call("create-file", name=args.name, projectId=me["defaultProjectId"])
         files[args.product] = {"file": made["id"], "team": me["defaultTeamId"], "name": args.name}
         save(state)
-    print("The design file of this product: %s" % files[args.product]["name"])
+    print("The design file of this product: %s\nfileId: %s" % (files[args.product]["name"], files[args.product]["file"]))
 
 
 def backup_path(product):
@@ -386,13 +408,110 @@ def restore(args):
     made = api.restore(me["defaultProjectId"], args.name, data)
     state.setdefault("files", {})[args.product] = {"file": made, "team": me["defaultTeamId"], "name": args.name}
     save(state)
-    print("Restored: %s" % args.name)
+    print("Restored: %s\nfileId: %s" % (args.name, made))
+
+
+def newest_stable(tags):
+    return max((v for v in tags if re.fullmatch(r"\d+\.\d+\.\d+", v)), key=lambda v: [int(n) for n in v.split(".")])
+
+
+def newest(name):
+    def get(url):
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "pavedline"}), timeout=20) as r:
+            return json.load(r)
+    if name == "Penpot":
+        found = get("https://api.github.com/repos/penpot/penpot/releases?per_page=50")
+        return newest_stable(r["tag_name"] for r in found if not r["prerelease"] and not r["draft"])
+    return get("https://registry.npmjs.org/-/package/%s/dist-tags" % name.lower())["latest"]
+
+
+def show_versions(args):
+    behind = 0
+    for name, version in versions().items():
+        line = "%-17s %s" % (name, version)
+        if name in ("PostgreSQL", "Valkey"):
+            line += "  (the one Penpot's own set-up uses)"
+        elif args.newest:
+            latest = newest(name)
+            behind += latest != version
+            line += "  (newest stable: %s)" % latest if latest != version else "  (the newest stable)"
+        print(line)
+    return 1 if behind else 0
+
+
+def connector_env():
+    """The connector is someone else's program: it gets what it needs, not the keys in the user's environment."""
+    keep = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "LD_LIBRARY_PATH")}
+    return {**keep, "PENPOT_RANDOM_STATE_FILE": str(home() / "connector.json"), "PENPOT_CACHE_DIR": str(home() / "cache"),
+            "PENPOT_JOURNAL_DIR": str(home() / "journal"), "PENPOT_LOCK_DIR": str(home() / "locks"),
+            "PLAYWRIGHT_BROWSERS_PATH": str(home() / "browsers"), "PENPOT_MCP_BROWSER": "none"}
+
+
+def connect(args):
+    command = ["node", str(home() / "connector/node_modules/penpot-tools-mcp/bin/penpot-tools-mcp.mjs")]
+    mark = home() / ready_mark()
+    if mark.exists():
+        os.execvpe("node", command, connector_env())
+    lines, hello = queue.Queue(), None
+
+    def read():
+        for line in sys.stdin:
+            lines.put(line)
+        lines.put(None)
+    threading.Thread(target=read, daemon=True).start()
+
+    def say(message):
+        print(json.dumps({"jsonrpc": "2.0", **message}), flush=True)
+    while not (hello and mark.exists()):        # Penpot is not set up: a polite server without tools
+        try:
+            line = lines.get(timeout=1)
+        except queue.Empty:
+            continue
+        if line is None:
+            return
+        try:
+            m = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(m, dict) or "id" not in m or "method" not in m:
+            continue
+        if m["method"] == "initialize":
+            hello = m
+            say({"id": m["id"], "result": {"protocolVersion": (m.get("params") or {}).get("protocolVersion", "2025-06-18"),
+                 "capabilities": {"tools": {"listChanged": True}}, "serverInfo": {"name": "penpot", "version": "1"}}})
+        elif m["method"] in ("tools/list", "ping"):
+            say({"id": m["id"], "result": {"tools": []} if m["method"] == "tools/list" else {}})
+        else:
+            say({"id": m["id"], "error": {"code": -32601, "message": "Penpot is not set up. Step 7 of Pavedline sets it up."}})
+    child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=connector_env())
+    child.stdin.write(json.dumps(hello) + "\n")
+    child.stdin.flush()
+    child.stdout.readline()                     # its answer to the greeting that was answered above
+    child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
+    child.stdin.flush()
+
+    def forward():
+        for line in child.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        os._exit(child.wait())                  # the connector ended, so this ends too
+    say({"method": "notifications/tools/list_changed"})
+    threading.Thread(target=forward, daemon=True).start()
+    while (line := lines.get()) is not None:
+        child.stdin.write(line)
+        child.stdin.flush()
+    child.stdin.close()
+    try:
+        child.wait(10)
+    except subprocess.TimeoutExpired:
+        child.kill()
 
 
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
-    for name, run in (("up", up), ("down", down), ("status", status), ("file", new_file), ("backup", backup), ("restore", restore)):
+    for name, run in (("up", up), ("down", down), ("status", status), ("file", new_file), ("backup", backup), ("restore", restore),
+                      ("versions", show_versions), ("connect", connect)):
         c = sub.add_parser(name)
         c.set_defaults(run=run)
         if name in ("file", "restore"):
@@ -400,7 +519,11 @@ def main(argv):
         if name in ("file", "backup", "restore"):
             c.add_argument("--product", default=".", type=lambda d: str(pathlib.Path(d).resolve()))
         if name == "up":
-            c.add_argument("--web-fonts", action="store_true")
+            fonts = c.add_mutually_exclusive_group()
+            fonts.add_argument("--offline", action="store_true", default=None)
+            fonts.add_argument("--web-fonts", dest="offline", action="store_false")
+        if name == "versions":
+            c.add_argument("--newest", action="store_true")
         if name == "status":
             c.add_argument("--json", action="store_true")
         if name == "restore":
@@ -414,7 +537,7 @@ def main(argv):
         print("penpot: %s" % e, file=sys.stderr)
         return 1
     except urllib.error.URLError:
-        print("penpot: Penpot did not answer.", file=sys.stderr)
+        print("penpot: %s did not answer." % ("The internet" if args.command == "versions" else "Penpot"), file=sys.stderr)
         return 1
 
 
