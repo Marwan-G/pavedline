@@ -2,18 +2,24 @@
 
 ## Build your SaaS from scratch to production, inside Claude Code
 
-Bring an idea. Get a website, a blog, a web app, an API and a mobile app, with a real Kubernetes stack running **on your
-own laptop**. Then send the same setup to your cloud.
+Bring an idea. Pavedline researches the market, writes the spec, draws the screens, builds the product with tests and
+independent reviews, and runs it on a real Kubernetes stack **on your own laptop**. Then the same setup goes to your cloud.
 
 [![CI](https://github.com/Marwan-G/pavedline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Marwan-G/pavedline/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-35703A)](LICENSE)
 
 <p align="center"><img src="docs/blueprint-page.png" alt="The Pavedline blueprint page: a diagram of everything that will be built, with the user's choices beside it and one button to approve" width="100%"></p>
 
+- **The real thing from day one.** Kubernetes, Argo CD, PostgreSQL and your own sign-in run on your laptop, with no cloud bill.
+- **Screens drawn before they are built,** for free, on your own computer. *(next release)*
+- **It clicks through your app for you.** After each local deploy, a real browser signs in and tests your web features. *(next release)*
+- **Your customers' data stays apart,** enforced by the database and tested.
+- **The agent that writes the code never approves it.** The ones that review and attack it cannot change a file.
+
 ## Quick start
 
 You need [Claude Code](https://code.claude.com/docs/en/setup) and a Mac or Linux computer with 16 GB of memory. If
-other tools are missing, Pavedline offers to install them. Paste this in your terminal:
+other tools are missing, Pavedline helps you install them. Paste this in your terminal:
 
 ```bash
 mkdir my-product && cd my-product
@@ -35,42 +41,84 @@ Then type:
 The page above opens on your computer. Select any block to see what it is and why it is there, keep or change the
 choices, and approve. Until you do, nothing more is installed.
 
-Already started with an older version? [Upgrade your project](docs/install.md#update-pavedline-and-a-project-you-already-started). Not working? [Install help](docs/install.md).
-
 It is free and open source. Pavedline collects nothing. Every answer stays in your own repository.
+[Install help](docs/install.md) · [Upgrade a project you already started](docs/install.md#update-pavedline-and-a-project-you-already-started)
 
-## Coming in the next release: a product that tests itself
+## New: it designs and tests your product itself
 
-- **Stop clicking through your own app.** Claude writes a browser test together with each feature. After every
-  local deploy, a real browser signs in and runs them all. If a tested feature stops working, or its screen has a
-  browser error or a common accessibility problem, the deploy is not verified, and a screenshot shows where it failed.
-- **Sign-in that already works.** Two test companies are waiting at your first local deploy, each with its own user, so
-  you can try your features as two different customers. No account to open, no keys to copy.
-- **It asks you less.** Signing in, clicking and looking at your local app is Claude's work now. Your list keeps only what
-  needs you: accounts, money, keys, approvals, going live and taste.
-- **Every screen designed, for free.** Claude draws your screens in [Penpot](https://github.com/penpot/penpot), open source, on
-  your own computer: every state, light and dark, any font. You can change them by hand. Prefer Figma, or no design? You choose.
-- **Code from current documentation:** the docs of your installed version first. [Context7](docs/install.md) is optional.
+This part is on `main` and comes with the next release.
 
-The first two need the starter's API, web app and Logto, the default. Already building? `/pavedline:upgrade` offers them as
-one piece of work.
+<p align="center"><img src="docs/designed-screens.png" alt="Screens Claude drew in Penpot for a made-up product: a list of loans on desktop, a form with an error and the same list on a phone, and six states of one screen in dark mode" width="100%"></p>
+
+*Drawn by our design agent in a trial, for a made-up product: 3 screens in 6 states, for phone and desktop, in 16 minutes.*
+
+- **Every screen designed, for free.** Claude draws your screens in [Penpot](https://github.com/penpot/penpot), open source, on your
+  own computer: every state, light and dark, any font you may use. You can change them by hand, and what you change while Claude works is kept.
+  A second agent checks each screen against your spec. In our trial we planted two mistakes, an invented price and a missing
+  error screen. It found both. Prefer Figma, or no design? You choose.
+- **Stop clicking through your own app.** Claude writes a browser test together with each feature. After every local
+  deploy, a real browser signs in and runs them all. If a tested feature breaks, or its screen has a
+  browser error or a common accessibility problem, the deploy is not verified, and for a failed feature test a screenshot shows where.
+- **Sign-in that already works.** Two test companies are waiting at your first local deploy, each with its own user, so you
+  see your product as two different customers. No account to open, no keys to copy.
+- **It asks you less.** Your list keeps only what needs you: accounts, money, keys, approvals, going live and taste.
+- **Code from current documentation:** Claude is told to read the docs of your installed version before it writes
+  code. [Context7](docs/install.md) is optional.
+
+The browser tests and the sign-in need the starter's API, web app and Logto, the default. Already building?
+`/pavedline:upgrade` offers them as one piece of work.
 
 ## What makes it different
 
+Each kind of tool is good at something. This is where Pavedline fits:
+
+| | App builder in the browser | Method or spec kit | SaaS starter kit | **Pavedline** |
+|---|---|---|---|---|
+| **Starts from** | a prompt | your idea or spec | a codebase | an idea: market, spec, design, threats, then code |
+| **Your product runs** | mostly in their cloud; you can take the code out | wherever you set it up | wherever you deploy it | on Kubernetes on your laptop, with the same charts made for your own cloud |
+| **Best for** | something live today | a better way of working in any code | skipping the first weeks of code | a product with many customers that you will run for years |
+
+<sub>Our reading of the public pages of such tools on 2026-12-31. There are exceptions, and several do single parts of this too, such as browser tests or security checks. What we care about is the whole road in one place, open source, on your own machine.</sub>
+
+### What comes with your product
+
 | | |
 |---|---|
-| **One starter, every screen** | website with a blog, web app, API, and an iOS and Android app, in one repository |
-| **Real Kubernetes, zero cloud bill** | Argo CD, Helm and PostgreSQL on your laptop; the base stack is up in about a minute after the downloads |
-| **Many customers from day one** | PostgreSQL keeps each customer's rows apart, and a test tries to break in |
-| **Sign-in you own** | [Logto](https://github.com/logto-io/logto), open source, runs inside your own cluster |
-| **Five gates on every slice** | tests first, blind code review, security review, verification, merge; risky code also gets an attacker |
-| **Research before code** | competitors, pricing, market size and search keywords, with sources, before the first line is written |
-| **Attacks are planned for** | a list of threats and how to stop each one, reviewed before building starts |
-| **Every screen designed first** | with its empty, loading and error states, in light and dark; in Penpot on your computer, or in Figma |
-| **Guards on Claude itself** | hooks block common commands that open `.env` files, force-push to `main`, or change a cluster that is not local; a safety net, not a sandbox |
-| **Nine specialist agents** | architect, builder, reviewer, adversary and more; you see each name as it starts |
+| **One repository, every surface** | website with a blog, web app, API, and an iOS and Android app to build on |
+| **Customers kept apart** | PostgreSQL row-level security. One check reads the migrated database for holes. Another fails when an API route has no test that tries to read another customer's data, and no written reason to skip it |
+| **Sign-in you own** | [Logto](https://github.com/logto-io/logto), open source, inside your own cluster, with no fee per user |
+| **Hardened apps** | no root, read-only files, and network traffic closed unless allowed, from the first deploy |
+| **Security scanners in CI** | your code, packages, images and charts are scanned, leaked secrets are searched for, and the running app is probed |
+| **Safer packages** | a package version younger than 14 days is not installed, apart from named security fixes |
+| **The hard plumbing** | signed webhooks with replay protection, safe retries, one error format, and a typed client made from your API contract |
+| **Backups you can trust** | a practice run writes a marker, backs up, restores into a new database and looks for the marker |
+| **Found by search engines** | CI fails when the website's SEO or accessibility score falls below 90; test sites stay out of search |
 | **It continues after launch** | a content calendar, blog drafts you approve, and a monthly search review |
-| **No lock-in** | plain code in your repository; the same charts are made for your own Kubernetes or Oracle Cloud |
+| **No lock-in** | plain code in your repository; charts for your own Kubernetes or Oracle Cloud |
+
+### How it keeps Claude honest
+
+- **Five gates on every slice:** tests first, blind code review, security review, verification, merge. Risky code also gets an attacker.
+- **Reviewers with no hands.** The review and attack agents can only read. They have no tool to write, run or browse.
+- **"Deployed" is checked, not believed.** The exact image in every pod, no restarts, and real answers through the front door.
+  If not, you get the reason, and the command to go back when there is an earlier deploy.
+- **Guards on Claude itself.** Hooks block common commands that open `.env` files, force-push to `main`, run `terraform apply`, or
+  change a cluster that is not local. A safety net, not a sandbox.
+- **Attacks are planned for.** Each threat gets a fix, a place where it is enforced and a check, before building starts.
+- **Going live has a list.** 11 points, such as a restore tested in the cloud. Each needs a tick, or an exception you accepted in writing.
+
+### Do not take our word for it
+
+On every pull request, [our public CI](https://github.com/Marwan-G/pavedline/actions/workflows/ci.yml) makes a new product from the
+starter, builds and tests it, and deploys it to Kubernetes, where a real browser signs in *(next release)*.
+[A longer run](https://github.com/Marwan-G/pavedline/actions/workflows/starter-full.yml) uses three database copies, restores their backup into a new
+database, and sets off all three alerts. Lines from two real runs:
+
+```
+PASS  api-rls-check (0s)          PASS  cluster-deploy (166s)
+PASS  unit-playwright-axe (22s)   PASS  full-restore-drill (227s)
+PASS  static-helm-checkov (19s)   PASS  full-alerts (41s)
+```
 
 ## It learns from its mistakes
 
@@ -103,37 +151,14 @@ Day to day you need two commands: **`/pavedline:start`** once, then **`/pavedlin
 You never need to remember what comes next: every session ends by printing the next command. If your
 Claude Code does not know `/pavedline-next` yet, type `/clear`, then `/pavedline:continue`.
 
-## Continue, clear, continue: how you save tokens
-
-Claude Code sends the conversation again with every message. The longer the chat, the more each message uses (repeated
-text is cheaper, but it still counts), and the easier it is for a detail to get lost. So Pavedline keeps its memory
-**in your repository, not in the chat**, and you start each piece of work in a freshly cleared window.
-
-```
-/pavedline:continue  →  one piece of work  →  saved in Git  →  /pavedline-next  →  the next piece
-                                                               (clears, then continues)
-```
-
-**When do I clear?** Look at the last lines of the session. They tell you:
-
-| You see | Do this |
-|---|---|
-| `Clear-safe: yes` | type `/pavedline-next`; it clears the window and continues for you. If the result is `BLOCKED`, first do what it waits for |
-| `Clear-safe: no` and a reason | stay in this window and finish that first |
-| nothing yet, the piece is still going | do not clear; let it finish and save |
-| you closed the computer in the middle | open Claude Code in the project and type `/pavedline:continue`; it looks for unfinished work first |
-
-**What is saved, and why a new session starts small:**
-
-- `STATE.md` holds where you are and what comes next. A check stops Claude from growing it past 60 lines.
-- `decisions/INDEX.md` has one line per decision. Claude opens a full decision only when the work needs it.
-- `WAITING.md` lists what only you can do. `docs/CARRIED.md` keeps what is still open, so nothing is quietly dropped.
-- Your code, tests and plans are in Git, as always. Clearing the window deletes none of it.
+**Save tokens: continue, clear, continue.** Pavedline keeps its memory in your repository, not in the chat. When a session
+ends with `Clear-safe: yes`, type `/pavedline-next`: the next piece starts in a small, fresh window. You can close the
+computer in the middle, too. [When to clear, and what is saved](docs/sessions.md).
 
 ## Why Pavedline exists
 
 AI can write an app in an afternoon. Then come the real questions. Where does it run? Can one customer see another
-customer's data? What happens when the database dies, and who finds out? That is where AI-built products stop.
+customer's data? What happens when the database dies, and who finds out? That is where many AI-built products stop.
 
 > "Vibe coding is great for a PoC but we usually do a full rewrite until it's production ready."
 > — [Hacker News, 2026](https://news.ycombinator.com/item?id=47169540)
@@ -143,41 +168,16 @@ road between them, from the first idea to a product people pay for. It comes fro
 
 ## What we believe
 
-Pavedline has opinions, so you do not start from a blank page. These are the ones we defend.
+- **Production starts on day one, on your laptop.** Your first cloud bill comes after the product works.
+- **Git is the way in.** Every app version that reaches a cluster comes from a commit, with an author, a reason and a way back.
+- **Every limit is written down.** One file lists each security rule, limit and timeout, and where it is enforced. Reviewers reject a change that breaks one.
+- **Know what to watch before launch.** Code logs events as it is written, and CI fails when an event is not documented.
+- **A backup counts once it has been restored.** Practising it is part of the launch list.
+- **Every session ends.** One step or one slice, then a fresh window. What is left is a numbered list, not a feeling.
+- **You decide, once.** Claude recommends and you approve: only what matters, or every question. You choose on the first page.
 
-**Production starts on day one, on your laptop.**
-Kubernetes, Argo CD, Helm and PostgreSQL run on your computer from the first deploy. Once the downloads are done, the
-base stack is up in about a minute. Your first cloud bill comes after the product works.
-
-**Git is the only door.**
-Once a cluster is set up, your apps reach it only through Git. Every change has an author, a reason and a way back.
-
-**Every limit is written down.**
-One guardrails file lists each security rule, limit and timeout, where it is enforced, and the test that proves it. A
-change that breaks a guardrail is rejected.
-
-**Monitoring starts with the first feature.**
-Code logs events as it is written. CI fails when an event is not documented, and the deploy checks that a new event
-really shows up. At launch you already know what to watch.
-
-**The database keeps customers apart.**
-PostgreSQL itself refuses to show one customer's rows to another, and a test tries to get in before API code can merge.
-
-**Nobody reviews their own work.**
-The agent that writes the code never approves it. A second agent sees only the code. On risky changes, a third attacks it.
-
-**A backup counts once it has been restored.**
-Restoring is practised before launch, and the launch checklist blocks "go live" until it has passed.
-
-**Every session ends.**
-One step or one slice, then a fresh window. What is left is a numbered list, not a feeling. Decisions and next steps
-live in your repository, so you can close the session and continue next week.
-
-**You decide, once.**
-Claude recommends and you approve. Answer only what matters, or every question: your choice on the first page.
-
-The stack is an opinion too: FastAPI, PostgreSQL, Next.js, Expo, Logto for sign-in, Kubernetes and Argo CD. All open
-source. You can choose another sign-in provider or backend, but only FastAPI comes with a ready-made starter.
+The stack is an opinion too: FastAPI, PostgreSQL, Next.js, Expo, Logto, Kubernetes and Argo CD. All open source. You can
+choose another sign-in provider or backend, but only FastAPI comes with a ready-made starter.
 
 ## What you get
 
@@ -205,14 +205,13 @@ laptop. Every step has its own page: [start here](docs/steps/00-start.md).
 can read a pull request, and you want to make the decisions yourself.
 
 **No,** if you want a landing page by tonight, an app from one prompt, or an agent that merges code nobody has read.
-Other tools do that well. Windows is not supported yet.
+Other tools do that well. Windows is not supported yet, and Linux is tested on ARM only.
 
 ## Where it stands
 
-The latest release is **v0.2.2**: every step from the first question to production. On every pull request, CI builds a
-starter product and deploys its API, web app and website to local Kubernetes. For the next release, a real browser also
-signs in there and tests an example feature. No product has gone all the way to a live cloud with it yet, and we say so
-in the [known limits](CHANGELOG.md). Be one of the first, and [tell us what breaks](https://github.com/Marwan-G/pavedline/issues/new/choose).
+The latest release is **v0.2.2**: every step from the first question to production. No product has gone all the way to a
+live cloud with it yet, and we say so in the [known limits](CHANGELOG.md). Be one of the first, and
+[tell us what breaks](https://github.com/Marwan-G/pavedline/issues/new/choose).
 
 ## Read more
 
@@ -220,6 +219,7 @@ in the [known limits](CHANGELOG.md). Be one of the first, and [tell us what brea
 |---|---|
 | [Install](docs/install.md) | each command explained, requirements, problems and fixes |
 | [What you get](docs/what-you-get.md) | the local stack in detail, your repository, events and logs |
+| [Sessions and tokens](docs/sessions.md) | when to clear, what is saved, how to continue |
 | [The steps](docs/steps/00-start.md) | what each step asks, writes and hands over |
 | [Roadmap](docs/roadmap.md) | what is released and what comes next |
 | [FAQ](docs/faq.md) | cost, teams, safety, data |

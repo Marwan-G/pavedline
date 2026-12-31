@@ -144,6 +144,23 @@ class Docs(unittest.TestCase):
         self.assertIn("`ui-ux-pro-max` (optional)", arch)
         self.assertNotIn("five dependencies", arch)
 
+    def test_readme_shows_the_strengths(self):
+        t = (ROOT / "README.md").read_text()
+        for s in ("docs/designed-screens.png", "docs/sessions.md"):
+            self.assertIn(s, t)
+            self.assertTrue((ROOT / s).is_file(), s)
+        for s in ("### What comes with your product", "### How it keeps Claude honest", "### Do not take our word for it"):
+            self.assertIn(s, t)
+        # what is not in the latest release is marked, also in the first screen
+        top = t[:t.index("## Quick start")]
+        self.assertEqual(top.count("*(next release)*"), 2)
+        self.assertIn("comes with the next release", t)
+        # other tools do single parts of this too: never claim to be the only one or the first
+        self.assertNotRegex(t, r"(?i)\bthe only (tool|plugin|one)\b|\bthe first (tool|plugin)\b|no other tool")
+        sessions = (ROOT / "docs/sessions.md").read_text()
+        for s in ("STATE.md", "WAITING.md", "docs/CARRIED.md", "Clear-safe: yes", "/pavedline-next"):
+            self.assertIn(s, sessions)
+
     def test_no_design_tool_is_needed(self):
         t = " ".join((ROOT / "README.md").read_text().split())
         self.assertIn("Prefer Figma, or no design? You choose.", t)
