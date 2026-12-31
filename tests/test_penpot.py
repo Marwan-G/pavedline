@@ -26,6 +26,7 @@ class FakeDocker:
 
     def __init__(self):
         self.calls, self.inputs, self.boxes, self.free, self.running = [], [], {}, 6 * GB, True
+        self.volumes = set()
 
     def __call__(self, args, **kw):
         self.calls.append(list(args))
@@ -39,6 +40,10 @@ class FakeDocker:
             out = str(self.free)
         elif a[0] == "stats":
             out = ""
+        elif a[:2] == ["volume", "ls"]:
+            out = "\n".join(sorted(self.volumes))
+        elif a[:2] == ["volume", "create"]:
+            self.volumes.add(a[-1])
         elif a[:2] == ["container", "inspect"]:
             box = self.boxes.get(a[-1])
             rc, out = (0, "%s|%s" % (box["label"], "true" if box["up"] else "false")) if box else (1, "")
@@ -53,7 +58,7 @@ class FakeApi:
     """Penpot's API: one profile, files, one token."""
 
     def __init__(self):
-        self.password, self.made, self.log = None, 0, []
+        self.password, self.made, self.log, self.tokens = None, 0, [], 0
 
     def __call__(self, port):
         self.port = port
@@ -70,7 +75,8 @@ class FakeApi:
     def call(self, command, /, **params):
         self.log.append((command, params))
         if command == "create-access-token":
-            return {"token": "secret-token"}
+            self.tokens += 1
+            return {"id": "token-%d" % self.tokens, "token": "secret-token" + ("-%d" % self.tokens if self.tokens > 1 else "")}
         if command == "create-file":
             self.made += 1
             return {"id": "file-%d" % self.made}
@@ -140,7 +146,7 @@ class PenpotTests(unittest.TestCase):
             self.assertIn("pavedline=penpot", c)
             self.assertIn("--memory", c)
             self.assertFalse([a for a in c if a.startswith("--restart")], name)
-        self.assertIn("http://localhost:19001", out)
+        self.assertIn("http://127.0.0.1:19001", out)
 
     def flags(self):
         return re.search(r"PENPOT_FLAGS=(.*)", (self.home / "backend.env").read_text()).group(1).split()
@@ -218,8 +224,8 @@ class PenpotTests(unittest.TestCase):
         rc, out = self.run_cli("up")
         self.assertEqual(rc, 0, out)
         self.assertEqual(self.state()["files"], first["files"])
-        self.assertEqual(self.state()["token"], first["token"])
-        self.assertFalse([c for c in self.docker.calls if "volume" in c or "-v" in c[:3] or "prune" in c])
+        self.assertNotEqual(self.state()["token"], first["token"])      # each start has its own
+        self.assertFalse([c for c in self.docker.calls if c[1:3] == ["volume", "rm"] or "-v" in c[:3] or "prune" in c])
 
     def test_a_first_start_that_was_cut_off_can_go_on(self):
         with mock.patch.object(self.api, "ready", lambda: False), mock.patch.object(penpot, "WAIT", 2):
@@ -232,7 +238,7 @@ class PenpotTests(unittest.TestCase):
         self.busy = {19001, 19002}
         rc, out = self.run_cli("up")
         self.assertEqual((rc, self.state()["port"]), (0, 19003), out)
-        self.assertIn("PENPOT_PUBLIC_URI=http://localhost:19003\n", (self.home / "backend.env").read_text())
+        self.assertIn("PENPOT_PUBLIC_URI=http://127.0.0.1:19003\n", (self.home / "backend.env").read_text())
         self.busy = set(range(19001, 19011))
         self.run_cli("down")
         rc, out = self.run_cli("up")
@@ -344,6 +350,116 @@ class PenpotTests(unittest.TestCase):
         self.run_cli("up")
         self.assertFalse([c for c in self.docker.calls if c[0] in ("npm", "node")])
 
+    def test_only_the_address_that_docker_owns_is_used(self):
+        """`localhost` can also mean ::1, where another program may listen and would get the password."""
+        self.run_cli("up")
+        for f in [*self.home.glob("*.env"), self.home / "connector.json"]:
+            self.assertNotIn("localhost", f.read_text(), f.name)
+        self.assertNotIn("//localhost", pathlib.Path(penpot.__file__).read_text())
+
+    def test_a_stopped_penpot_leaves_no_token_to_send(self):
+        self.run_cli("up")
+        self.assertTrue((self.home / "connector.json").exists())
+        self.run_cli("down")
+        self.assertFalse((self.home / "connector.json").exists())
+        self.busy.add(19001)
+        self.run_cli("up")
+        self.assertIn(("delete-access-token", {"id": "token-1"}), self.api.log)     # the old one is worth nothing now
+        now = json.loads((self.home / "connector.json").read_text())
+        self.assertEqual((now["token"], now["baseUrl"]), ("secret-token-2", "http://127.0.0.1:19002"))
+
+    def test_a_wiped_docker_starts_fresh(self):
+        self.run_cli("up")
+        self.run_cli("file", "Acme", "--product", str(self.product))
+        self.docker.boxes.clear()
+        self.docker.volumes.clear()
+        self.api.password = None                # the account is gone with the volumes
+        rc, out = self.run_cli("up")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.state()["token"], "secret-token-2")
+        rc, out = self.run_cli("file", "Acme", "--product", str(self.product))
+        self.assertIn("fileId: file-2", out)
+
+    def test_an_old_backup_in_the_product_is_named(self):
+        self.run_cli("up")
+        self.run_cli("file", "Acme", "--product", str(self.product))
+        self.api.archive = b"x" * 100
+        self.run_cli("backup", "--product", str(self.product))
+        with mock.patch.object(penpot, "MAX_BACKUP", 10):
+            rc, out = self.run_cli("backup", "--product", str(self.product))
+        self.assertIn("older design", out)
+
+    def test_a_changed_lockfile_installs_again(self):
+        self.run_cli("up")
+        first = penpot.ready_mark()
+        with tempfile.TemporaryDirectory() as d:
+            other = pathlib.Path(d)
+            (other / "package.json").write_text((penpot.CONNECTOR / "package.json").read_text())
+            (other / "package-lock.json").write_text("{}")
+            with mock.patch.object(penpot, "CONNECTOR", other):
+                self.assertNotEqual(penpot.ready_mark(), first)
+                self.run_cli("up")
+        self.assertFalse((self.home / first).exists())      # going back installs again too
+
+    def test_the_database_stops_cleanly(self):
+        self.run_cli("up")
+        self.docker.calls.clear()
+        self.run_cli("down")
+        names = [c[1] for c in self.docker.calls if c[1] in ("stop", "rm")]
+        self.assertEqual(names[0], "stop")
+
+    def test_two_sessions_do_not_disturb_each_other(self):
+        self.home.mkdir(parents=True)
+        code = ("import sys; sys.path.insert(0, %r); import penpot\n"
+                "for i in range(150):\n with penpot.alone():\n  s = penpot.load(); s['n'] = s.get('n', 0) + 1; penpot.save(s)"
+                % str(ROOT / "plugins/pavedline/scripts"))
+        both = [subprocess.Popen([sys.executable, "-c", code], stderr=subprocess.PIPE, text=True) for _ in range(2)]
+        self.assertNotIn("Traceback", "".join(b.communicate(timeout=60)[1] for b in both))
+        self.assertEqual(self.state()["n"], 300)
+        self.assertEqual([f.name for f in self.home.iterdir() if f.name not in ("state.json", "lock")], [])
+
+    def test_a_broken_or_lost_state_is_said_plainly(self):
+        self.home.mkdir(parents=True)
+        (self.home / "state.json").write_text('{"port": 19')
+        rc, out = self.run_cli("up")
+        self.assertEqual(rc, 1)
+        self.assertIn("state.json", out)
+        (self.home / "state.json").unlink()
+        self.docker.volumes.add("pavedline-penpot-db")
+        rc, out = self.run_cli("up")
+        self.assertEqual(rc, 1)
+        self.assertIn("pavedline-penpot-db", out)
+        self.assertEqual(self.runs(), {})
+
+    def test_the_volumes_say_whose_they_are(self):
+        self.run_cli("up")
+        made = [c for c in self.docker.calls if c[1:3] == ["volume", "create"]]
+        self.assertEqual({c[-1] for c in made}, {"pavedline-penpot-db", "pavedline-penpot-assets"})
+        for c in made:
+            self.assertIn("pavedline.home=%s" % self.home, c)
+
+    def test_the_download_does_not_see_the_users_keys(self):
+        seen = []
+        real = penpot.subprocess.run
+        with mock.patch.dict(os.environ, {"SOME_API_KEY": "x", "HTTPS_PROXY": "http://proxy", "npm_config_registry": "https://r"}), \
+                mock.patch.object(penpot.subprocess, "run", lambda a, **k: (seen.append(k.get("env")) if a[0] in ("npm", "node") else None, real(a, **k))[1]):
+            self.run_cli("up")
+        self.assertEqual(len(seen), 2)
+        for env in seen:
+            self.assertNotIn("SOME_API_KEY", env)
+            self.assertEqual((env["HTTPS_PROXY"], env["npm_config_registry"]), ("http://proxy", "https://r"))
+
+    def test_a_backup_that_is_too_big_is_not_read(self):
+        self.run_cli("up")
+        path = self.product / "docs/design/design.penpot"
+        path.parent.mkdir(parents=True)
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("manifest.json", "{}")
+        with mock.patch.object(penpot, "MAX_BACKUP", 10):
+            rc, out = self.run_cli("restore", "Acme", "--product", str(self.product), "--yes")
+        self.assertEqual(rc, 1)
+        self.assertIn("MB", out)
+
     def test_an_old_node_is_named(self):
         with mock.patch.object(penpot, "node_version", lambda: (20, 11)):
             rc, out = self.run_cli("up")
@@ -354,7 +470,7 @@ class PenpotTests(unittest.TestCase):
     def test_the_connector_reads_a_private_file(self):
         self.run_cli("up")
         f = self.home / "connector.json"
-        self.assertEqual(json.loads(f.read_text()), {"token": "secret-token", "baseUrl": "http://localhost:19001", "editing": True})
+        self.assertEqual(json.loads(f.read_text()), {"token": "secret-token", "baseUrl": "http://127.0.0.1:19001", "editing": True})
         self.assertEqual(stat.S_IMODE(f.stat().st_mode), 0o600)
 
     def test_versions_are_plain_to_see(self):

@@ -59,10 +59,17 @@ def check(ok, what, detail=""):
     print("ok: " + what, flush=True)
 
 
+def made_here(volume, home):
+    r = subprocess.run(["docker", "volume", "inspect", "--format", '{{index .Labels "pavedline.home"}}', volume], capture_output=True, text=True)
+    return r.returncode == 0 and r.stdout.strip() == home
+
+
 def main():
-    for v in VOLUMES:
-        if subprocess.run(["docker", "volume", "inspect", v], capture_output=True).returncode == 0:
-            raise SystemExit("The volume %s exists: a Penpot with designs is on this computer. Nothing was done." % v)
+    listed = subprocess.run(["docker", "volume", "ls", "--quiet"], capture_output=True, text=True)
+    if listed.returncode != 0:
+        raise SystemExit("Docker does not answer. Nothing was done.")
+    if set(VOLUMES) & set(listed.stdout.split()):
+        raise SystemExit("A Penpot with designs is on this computer (%s). Nothing was done." % VOLUMES[0])
     with tempfile.TemporaryDirectory() as d:
         env = {**os.environ, "PAVEDLINE_PENPOT_HOME": d + "/penpot"}
         product = pathlib.Path(d) / "product"
@@ -106,9 +113,12 @@ def main():
         finally:
             if connector:
                 connector.p.kill()
-            subprocess.run([sys.executable, str(SCRIPT), "down"], env=env)
-            subprocess.run(["docker", "volume", "rm", *VOLUMES], capture_output=True)
-            subprocess.run(["docker", "network", "rm", NETWORK], capture_output=True)
+            if all(made_here(v, env["PAVEDLINE_PENPOT_HOME"]) for v in VOLUMES):      # never the designs of a real one
+                subprocess.run([sys.executable, str(SCRIPT), "down"], env=env)
+                subprocess.run(["docker", "volume", "rm", *VOLUMES], capture_output=True)
+                subprocess.run(["docker", "network", "rm", NETWORK], capture_output=True)
+            else:
+                print("Nothing was removed: the volumes were not made by this check.")
     print("Penpot check: all good")
 
 

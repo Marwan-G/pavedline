@@ -129,8 +129,8 @@ One line from the API template (wrapped here; on stdout it is a single line):
   then [the Grow loop](steps/grow.md).
 - **Memory in your repository:** `PRODUCT.md`, `STATE.md`, `WAITING.md`, `GLOSSARY.md` and numbered decision records,
   so a fresh session resumes from files.
-- **Twelve hooks:** block `.env` reads and secrets written into files; block cluster commands outside the local
-  `kind-pavedline-*` cluster; block `--no-verify` and force-pushes to the main branch; block a `STATE.md` over 60
+- **Thirteen hooks:** block `.env` reads and secrets written into files; block cluster commands outside the local
+  `kind-pavedline-*` cluster; block `--no-verify` and force-pushes to the main branch; let the Penpot tools save files only in `docs/design/`; block a `STATE.md` over 60
   lines or with very long lines; warn when `CLAUDE.md` passes 150 lines; warn when a pull request body lacks the gates line; warn when code
   changes under a folder whose `ARCHITECTURE.dot` did not; print the project state and the next command when a session starts; show each agent's name when it starts work; keep the key `STATE.md` lines through compaction; remind Claude to commit uncommitted records when a turn ends, and say when a piece of work is finished; warn when a builder agent's report lacks its status or gates line.
 - **`/pavedline:doctor`:** checks the machine and plugins; for anything missing it tells you what it will install and why, then installs it.

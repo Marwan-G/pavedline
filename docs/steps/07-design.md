@@ -28,7 +28,7 @@ Only what is undecided, one area at a time with options and a recommended defaul
 
 ## Output files
 
-`docs/design/DESIGN.md`, `docs/design/tokens.json` (light and dark), one decision per answer, and the gate's verdict in `docs/reviews/07-design-review.md` (`docs/reviews/07-figma-review.md` in a project started earlier). With Penpot also a picture of each screen in `docs/design/screens/` and a backup of the design, `docs/design/design.penpot`. With Figma also the private file, with its links in `DESIGN.md`, and Code Connect mappings or the name table.
+`docs/design/DESIGN.md`, `docs/design/tokens.json` (light and dark), one decision per answer, and the gate's verdict in `docs/reviews/07-design-review.md` (`docs/reviews/07-figma-review.md` in a project started earlier). With Penpot also a picture of each screen in `docs/design/screens/` and a backup of the design, `docs/design/design.penpot` (up to 20 MB; a larger one stays outside the product). With Figma also the private file, with its links in `DESIGN.md`, and Code Connect mappings or the name table.
 
 ## Checks and gate
 

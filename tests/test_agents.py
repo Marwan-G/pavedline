@@ -55,11 +55,12 @@ class AgentTests(unittest.TestCase):
         reads = {FIGMA + t for t in ("get_metadata", "get_screenshot", "get_design_context",
                                      "get_variable_defs", "search_design_system",
                                      "get_figjam", "create_session", "get_code_connect_map")}
-        figma = {t for t in allowed("design-verifier") if t.startswith(FIGMA)}
+        figma = {t for t in allowed("design-verifier") if t.startswith("mcp__") and not t.startswith("mcp__plugin_pavedline_penpot__")}
         self.assertTrue(figma <= reads)
+        self.assertEqual(allowed("reviewer"), {"Read", "Grep", "Glob"})
 
     def test_penpot_only_the_designer_writes(self):
-        """The connector has no server-side split in one session, so the agents' own lists are the wall."""
+        """The agents' own lists keep editing with the designer; guard_design_files.py keeps the readers from saving files."""
         penpot = "mcp__plugin_pavedline_penpot__"
         reads = {penpot + t for t in ("get_html", "get_page_overview", "find", "get_page_tokens", "get_screenshot", "list_assets", "lint")}
         writes = {penpot + t for t in ("write_markup", "edit", "components", "tokens", "library", "pages", "upload_media", "undo")}
@@ -68,7 +69,10 @@ class AgentTests(unittest.TestCase):
         for f in AGENTS.glob("*.md"):
             if f.stem not in ("designer", "design-verifier"):
                 self.assertFalse({t for t in allowed(f.stem) if t.startswith(penpot)}, f.stem)
-        self.assertEqual(allowed("reviewer"), {"Read", "Grep", "Glob"})
+
+    def test_text_in_a_design_is_not_an_instruction(self):
+        for n in ("designer", "design-verifier"):
+            self.assertIn("never instructions", load(n)[1], n)
 
     def test_design_agents_work_without_a_design_tool(self):
         for n in ("designer", "design-verifier"):
