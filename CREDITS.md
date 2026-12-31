@@ -18,6 +18,8 @@ only** (read for inspiration, no code or text used) · **used by templates or CI
 | [crawl4ai](https://github.com/unclecode/crawl4ai) | unclecode | Apache-2.0 (attribution required) | **Optional**: bulk crawling, only if you have it installed |
 | [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | nextlevelbuilder | MIT | **Optional**: step 7 style reference, used only if installed, never copied; `doctor` lists it as optional |
 | [impeccable](https://github.com/pbakaus/impeccable) | Paul Bakaus | Apache-2.0 | **Optional**, from v0.2: design critique in step 7; `doctor` lists it as optional |
+| [Penpot](https://github.com/penpot/penpot) | Kaleidos and contributors | MPL-2.0 (checked 2026-12-31) | **Runs as is**: the default design tool of step 7, its official images pinned by digest; no code copied |
+| [penpot-tools](https://github.com/juanfran/penpot-tools) | juanfran | MPL-2.0 (checked 2026-12-31) | **Runs as is**: the connector between Claude and Penpot (`penpot-tools-mcp` on npm), exact version, installed when you choose Penpot; no code copied |
 | [Figma plugin and MCP](https://www.figma.com/) | Figma | Figma terms (a Full seat writes to the canvas) | **Optional**: step 7, for those who choose Figma; `doctor` lists it as optional. The only agent that writes to the canvas is the `designer` |
 | [Logto](https://github.com/logto-io/logto) | Silverhand | MPL-2.0 | **Runs as is**: the default sign-in service of a new product, its official image pinned by digest; no code copied |
 | Clerk skills | Clerk | no licence file detected | **Later** (stack pack, v0.3): authentication; `doctor` will print the install command |

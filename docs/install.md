@@ -66,7 +66,7 @@ add the official marketplace, so on a machine that has never run `claude`, first
 Pavedline depends on it). For step 12 on OCI you also need OpenTofu or Terraform; the bring-your-own profile needs
 neither.
 
-**Optional, Figma:** only if you choose Figma as your design tool at step 7 (a paid account with a Full seat). Then add its
+**Optional, Figma:** only if you choose Figma instead of [Penpot](#penpot) at step 7 (a paid account with a Full seat). Then add its
 plugin with `/plugin install figma@claude-plugins-official`.
 
 **Optional, current library docs:** Claude reads the docs inside your installed packages first, then each library's own
@@ -98,6 +98,25 @@ If your product has the web app, the API and Logto but no browser tests yet, it 
 
 It is for projects started with Pavedline. It does not take over an app that was built without it.
 
+## Penpot
+
+Step 7 draws your screens in [Penpot](https://penpot.app), an open-source design tool. Pavedline sets it up when you choose
+it, and only then. It runs in four Docker containers that answer only on your own computer, with a local account.
+
+- **It needs** about 3.4 GB of disk, about 2.5 GB of memory while Claude designs, and Node.js 22.12 or newer. It stops after the step.
+- **Fonts:** Google's fonts load by name, from Google. Claude can add any other font from a file or a web address; check its
+  licence. No contact with Google: `penpot.py up --offline`. Penpot's telemetry is off.
+- **Versions:** each Pavedline release uses the newest stable Penpot and connector of that day, as exact versions, and an
+  update of Pavedline brings the newer ones. `penpot.py versions` shows them, and with `--newest` also what is newer.
+- **The connector** between Claude and Penpot is [penpot-tools](https://github.com/juanfran/penpot-tools), open source. It is
+  young, and it is not an official Penpot project.
+- **Your data:** passwords and the access token are in `~/.pavedline/penpot`, readable only by you. One Penpot serves all your
+  products, each with its own file.
+- **Remove it**, with all designs: run `penpot.py down`, then
+  `docker volume rm pavedline-penpot-db pavedline-penpot-assets`, and delete `~/.pavedline/penpot`.
+
+`penpot.py` is in the plugin's `scripts` folder; you can ask Claude to run it.
+
 ## Requirements
 
 Asked for **just in time**, never all on day one:
@@ -107,6 +126,7 @@ Asked for **just in time**, never all on day one:
 | GitHub account (+ GHCR) | step 0 | free for public repos; private-repo CI minutes are billed |
 | Claude Code | step 0 | your Claude plan or API |
 | A Mac or Linux machine, 16 GB memory (32 GB recommended), a container runtime | step 0 | — |
+| [Penpot](#penpot) (default; set up for you) | step 7 | free |
 | Figma, **Full seat** (optional: only if you choose Figma as your design tool) | step 7 | paid |
 | Sign-in: Logto by default (runs in your cluster, no account), or the provider you choose at step 4 (for example Clerk or Supabase) | first auth slice | free, or per provider pricing |
 | Apple Developer Program · Google Play Console | before the first mobile build | yearly fee · one-time fee |

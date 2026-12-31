@@ -73,6 +73,31 @@
         "plugins/pavedline/stacks/**/pack.yaml"
       ],
       "automerge": false
+    },
+    {
+      "description": "Penpot, its connector and its browser are raised by a person, together, after scripts/penpot_check.py",
+      "matchFileNames": [
+        "plugins/pavedline/scripts/penpot.py",
+        "plugins/pavedline/scripts/penpot-connector/package.json"
+      ],
+      "groupName": "penpot",
+      "automerge": false
+    },
+    {
+      "description": "PostgreSQL and Valkey of Penpot stay on the versions of Penpot's own set-up file; only their digests move",
+      "matchFileNames": [
+        "plugins/pavedline/scripts/penpot.py"
+      ],
+      "matchPackageNames": [
+        "postgres",
+        "valkey/valkey"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "enabled": false
     }
   ],
   "customManagers": [
@@ -262,6 +287,17 @@
       ],
       "matchStrings": [
         "(?:cluster|test): (?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Penpot's images (tag and digest) in penpot.py",
+      "managerFilePatterns": [
+        "/(^|/)penpot\\.py$/"
+      ],
+      "matchStrings": [
+        "\": \"(?<depName>[a-z/]+):(?<currentValue>[0-9.]+)@(?<currentDigest>sha256:[a-f0-9]+)\""
       ],
       "datasourceTemplate": "docker"
     }

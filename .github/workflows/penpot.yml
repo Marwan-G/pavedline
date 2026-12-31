@@ -1,0 +1,42 @@
+name: penpot
+
+# The real Penpot and its connector on Linux (scripts/penpot_check.py): set up, a design in light and dark, a picture, backup,
+# restart, restore. Only when a file of it changes, on demand and weekly. Never mark it as a required check: a pull request
+# that touches none of these paths would wait for it forever.
+on:
+  pull_request:
+    paths:
+      - "plugins/pavedline/scripts/penpot.py"
+      - "plugins/pavedline/scripts/penpot-connector/**"
+      - "scripts/penpot_check.py"
+      - ".github/workflows/penpot.yml"
+  push:
+    branches: [main, next]
+    paths:
+      - "plugins/pavedline/scripts/penpot.py"
+      - "plugins/pavedline/scripts/penpot-connector/**"
+      - "scripts/penpot_check.py"
+      - ".github/workflows/penpot.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 4"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: penpot-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  penpot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: python3 scripts/penpot_check.py

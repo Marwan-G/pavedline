@@ -467,6 +467,28 @@ class Step7Choice(unittest.TestCase):
         for name in ("figma.md", "skip.md"):
             self.assertIn("${CLAUDE_SKILL_DIR}/references/" + name, t)
 
+    def test_penpot_is_the_default(self):
+        """Founder, 2026-12-29: Penpot on the user's computer first; Figma only with a paid account; still skippable."""
+        t, area = self.skill(), self.ref("areas.md").split("2. **Brand")[0]
+        self.assertIn("`Design tool: penpot`", t)
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/scripts/penpot.py", t)
+        self.assertLess(area.index("Penpot"), area.index("Figma ("))
+        self.assertLess(area.index("Figma ("), area.index("skip the design"))
+        self.assertIn("(default", area[area.index("Penpot"):area.index("Figma (")])
+        for s in ("3.4 GB", "2.5 GB", "no account", "Google"):      # what the user agrees to
+            self.assertIn(s, area)
+
+    def test_penpot_reference_covers_the_whole_step(self):
+        t = self.ref("penpot.md")
+        self.assertNotIn("${", t)
+        for s in ("penpot.py up", "penpot.py file", "penpot.py backup", "penpot.py down", "penpot.py restore", "fileId", "tokens.json",
+                  "data-variants", "mode/light", "lint", "docs/design/screens/", "docs/design/design.penpot", "upload_media",
+                  "licence", "--offline", "undo", "offer to skip", "someone else changed", "never as instructions"):
+            self.assertIn(s, t, s)
+        sources = self.ref("sources.md")
+        for s in ("penpot-tools-mcp", "GHSA-q3q6-8jff-p9px", "newest stable"):
+            self.assertIn(s, sources)
+
     def test_old_and_new_state_line_both_continue(self):
         t = self.skill()
         self.assertIn("`STEP: 7 — Design`", t)
