@@ -51,6 +51,15 @@
         ]
       },
       {
+        "matcher": "mcp__plugin_pavedline_penpot__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/guard_design_files.py\""
+          }
+        ]
+      },
+      {
         "matcher": "Agent|Task",
         "hooks": [
           {

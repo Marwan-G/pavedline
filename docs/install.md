@@ -105,15 +105,17 @@ it, and only then. It runs in four Docker containers that answer only on your ow
 
 - **It needs** about 3.4 GB of disk, about 2.5 GB of memory while Claude designs, and Node.js 22.12 or newer. It stops after the step.
 - **Fonts:** Google's fonts load by name, from Google. Claude can add any other font from a file or a web address; check its
-  licence. No contact with Google: `penpot.py up --offline`. Penpot's telemetry is off.
+  licence. `penpot.py up --offline` stops Penpot from asking Google. Penpot's telemetry is off.
 - **Versions:** each Pavedline release uses the newest stable Penpot and connector of that day, as exact versions, and an
   update of Pavedline brings the newer ones. `penpot.py versions` shows them, and with `--newest` also what is newer.
 - **The connector** between Claude and Penpot is [penpot-tools](https://github.com/juanfran/penpot-tools), open source. It is
-  young, and it is not an official Penpot project.
+  young, and it is not an official Penpot project. Once set up, its tools are there in every Claude Code session on this
+  computer. A hook lets them save files only in `docs/design/` of the project.
 - **Your data:** passwords and the access token are in `~/.pavedline/penpot`, readable only by you. One Penpot serves all your
   products, each with its own file.
 - **Remove it**, with all designs: run `penpot.py down`, then
-  `docker volume rm pavedline-penpot-db pavedline-penpot-assets`, and delete `~/.pavedline/penpot`.
+  `docker volume rm pavedline-penpot-db pavedline-penpot-assets`, `docker network rm pavedline-penpot`, and delete
+  `~/.pavedline/penpot`. The four images (`docker image ls`) take most of the disk; remove them if nothing else uses them.
 
 `penpot.py` is in the plugin's `scripts` folder; you can ask Claude to run it.
 
