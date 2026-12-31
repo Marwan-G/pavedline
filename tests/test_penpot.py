@@ -380,6 +380,42 @@ class PenpotTests(unittest.TestCase):
         rc, out = self.run_cli("file", "Acme", "--product", str(self.product))
         self.assertIn("fileId: file-2", out)
 
+    def test_a_new_account_while_the_containers_run(self):
+        self.run_cli("up")
+        self.run_cli("file", "Acme", "--product", str(self.product))
+        self.api.password = None
+        real = self.api.call
+
+        def broken(command, /, **params):
+            if command == "create-access-token":
+                raise penpot.Stop("no")
+            return real(command, **params)
+        with mock.patch.object(self.api, "call", broken):
+            self.assertEqual(self.run_cli("up")[0], 1)
+        self.assertNotIn("files", self.state())             # saved at once, so a cut-off start cannot bring them back
+        rc, out = self.run_cli("up")
+        self.assertEqual(rc, 0, out)
+
+    def test_an_old_token_is_removed_later_if_not_now(self):
+        self.run_cli("up")
+        self.run_cli("down")
+        real = self.api.call
+
+        def broken(command, /, **params):
+            if command == "delete-access-token":
+                raise penpot.Stop("no")
+            return real(command, **params)
+        with mock.patch.object(self.api, "call", broken):
+            self.run_cli("up")
+        self.run_cli("up")
+        self.assertIn(("delete-access-token", {"id": "token-1"}), self.api.log)
+
+    def test_down_without_docker_still_removes_the_token(self):
+        self.run_cli("up")
+        self.docker.running = False
+        self.assertEqual(self.run_cli("down")[0], 1)
+        self.assertFalse((self.home / "connector.json").exists())
+
     def test_an_old_backup_in_the_product_is_named(self):
         self.run_cli("up")
         self.run_cli("file", "Acme", "--product", str(self.product))

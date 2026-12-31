@@ -47,6 +47,19 @@ class GuardDesignFiles(unittest.TestCase):
         (self.dir / "docs/design/out").symlink_to(self.dir.parent)
         self.assertEqual(self.run_hook("get_screenshot", "pavedline:designer", outputPath=str(self.dir / "docs/design/out/a.png")), 2)
 
+    def test_a_folder_is_a_place_to_save_too(self):
+        """download_asset takes `dir` instead of `outputPath`."""
+        self.assertEqual(self.run_hook("download_asset", dir=str(self.dir / "src"), ids=["1"]), 2)
+        self.assertEqual(self.run_hook("download_asset", dir=str(self.dir / "docs/design/screens"), ids=["1"]), 0)
+        self.assertEqual(self.run_hook("download_asset", dir=str(self.dir / "docs/design"), ids=["1"]), 0)
+        self.assertEqual(self.run_hook("download_asset", outputPath="docs/design/a.png", dir="src"), 2)
+        self.assertEqual(self.run_hook("download_asset", "pavedline:design-verifier", dir="docs/design"), 2)
+
+    def test_dots_after_a_link_do_not_lead_out(self):
+        (self.dir / "docs/design/sub").mkdir()
+        (self.dir / "x").symlink_to(self.dir / "docs/design/sub")
+        self.assertEqual(self.run_hook("get_page_tokens", outputPath=str(self.dir) + "/x/../escaped.json"), 2)
+
     def test_a_path_of_another_kind_is_refused(self):
         self.assertEqual(self.run_hook("get_screenshot", "pavedline:designer", outputPath=["a"]), 2)
 
